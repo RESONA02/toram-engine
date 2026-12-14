@@ -7,10 +7,21 @@ export const clock = new THREE.Clock();
 export const container = document.getElementById('viewport');
 export const scene = new THREE.Scene();
 
-export const perspCamera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
+export const STUDIO_FOG_COLOR = new THREE.Color(0x3e4148);
+scene.fog = new THREE.FogExp2(0x3e4148, 0.048);
+
+export const perspCamera = new THREE.PerspectiveCamera(36, 1, 0.1, 400);
 studioRefs.activeCamera = perspCamera;
-export const orthoCamera = new THREE.OrthographicCamera(-1.2, 1.2, 1.2, -1.2, 0.1, 100);
+export const orthoCamera = new THREE.OrthographicCamera(-1.2, 1.2, 1.2, -1.2, 0.1, 400);
 export const camTargetY = 0.92;
+export const camLerp = {
+  active: false,
+  theta: 0.22,
+  phi: 1.32,
+  dist: 3.9,
+  target: new THREE.Vector3(0, camTargetY, 0),
+  curTarget: new THREE.Vector3(0, camTargetY, 0)
+};
 export const CAM_VIEWS = ['Persp', 'Front', 'Side', 'Back', 'Top', 'Quad'];
 export const cageGroup = new THREE.Group();
 scene.add(cageGroup);
@@ -27,27 +38,141 @@ export const LIGHT_PRESETS = [
   { name: 'Cool',   dir: new THREE.Vector3(-0.62, 0.60, 0.50).normalize(), rim: new THREE.Color(0x60a5fa), shadowTint: new THREE.Color(0xb0bdd4) }
 ];
 
-// Studio Grid + Plinth
-export const studioGrid = new THREE.GridHelper(6, 16, 0x2d2e35, 0x22232a);
-studioGrid.position.y = -0.01;
-scene.add(studioGrid);
+// Blender-Style Infinite Procedural Grid + Thick Atmospheric Horizon Fog
+const studioGridMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uFogColor:    { value: STUDIO_FOG_COLOR },
+    uSubColor:    { value: new THREE.Color(0x4b4e57) },
+    uMinorColor:  { value: new THREE.Color(0x575b64) },
+    uMeterColor:  { value: new THREE.Color(0x6a6e78) },
+    uMajorColor:  { value: new THREE.Color(0x828794) },
+    uAxisXColor:  { value: new THREE.Color(0xe04656) }, // Blender Red (+X / -X)
+    uAxisZColor:  { value: new THREE.Color(0x3a8af5) }, // Godot/Three Blue (+Z / -Z)
+    uFogDensity:  { value: 0.056 }
+  },
+  vertexShader: `
+    varying vec3 vWorldPos;
+    varying vec2 vLocalXZ;
+    void main() {
+      vLocalXZ = position.xy;
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vWorldPos = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 uFogColor;
+    uniform vec3 uSubColor;
+    uniform vec3 uMinorColor;
+    uniform vec3 uMeterColor;
+    uniform vec3 uMajorColor;
+    uniform vec3 uAxisXColor;
+    uniform vec3 uAxisZColor;
+    uniform float uFogDensity;
+    varying vec3 vWorldPos;
+    varying vec2 vLocalXZ;
 
-const plinthGeo = new THREE.CylinderGeometry(0.95, 1.0, 0.06, 24);
-const plinthMat = new THREE.MeshBasicMaterial({ color: 0x26272e });
-export const plinthMesh = new THREE.Mesh(plinthGeo, plinthMat);
-plinthMesh.position.y = -0.04;
-scene.add(plinthMesh);
+    float gridLine(vec2 coord, float stepSize, float widthPx) {
+      vec2 scaled = coord / stepSize;
+      vec2 deriv = max(fwidth(scaled), vec2(0.0001));
+      vec2 distToLine = abs(fract(scaled - 0.5) - 0.5) / deriv;
+      float line = 1.0 - min(min(distToLine.x, distToLine.y) / widthPx, 1.0);
+      // Anti-moire damping when cells shrink below ~2px at grazing horizon angles
+      float nyquist = smoothstep(0.65, 0.08, max(deriv.x, deriv.y));
+      return line * nyquist;
+    }
+
+    void main() {
+      vec2 coord = vWorldPos.xz;
+      vec3 toCam = cameraPosition - vWorldPos;
+      float dist = length(toCam);
+      vec3 viewDir = toCam / max(dist, 0.0001);
+
+      // Multi-scale Blender grid: 0.1m close-up sub-grid, 0.5m cells, 1.0m meters, 5.0m major blocks
+      float subFade = smoothstep(6.5, 1.8, dist);
+      float gSub   = gridLine(coord, 0.1, 0.95) * 0.28 * subFade;
+      float gMinor = gridLine(coord, 0.5, 1.05) * 0.50;
+      float gMeter = gridLine(coord, 1.0, 1.12) * 0.72;
+      float gMajor = gridLine(coord, 5.0, 1.25) * 0.90;
+
+      // Infinite crisp Blender-style colored origin axes (X = Red, Z = Blue)
+      vec2 axisDeriv = max(fwidth(coord), vec2(0.0001));
+      float xAxis = (1.0 - min(abs(coord.y) / (axisDeriv.y * 1.7), 1.0)) * smoothstep(0.75, 0.06, axisDeriv.y);
+      float zAxis = (1.0 - min(abs(coord.x) / (axisDeriv.x * 1.7), 1.0)) * smoothstep(0.75, 0.06, axisDeriv.x);
+
+      // Thick atmospheric fog curves (lines dissolve smoothly into dense mist toward horizon)
+      float fogLin = 1.0 - exp(-pow(max(0.0, dist - 2.2) * uFogDensity, 1.55));
+      float axisFog = 1.0 - exp(-pow(max(0.0, dist - 3.5) * (uFogDensity * 0.78), 1.48));
+      float planeRadius = length(vLocalXZ);
+      float edgeFade = smoothstep(168.0, 88.0, planeRadius);
+      float angleFade = smoothstep(0.008, 0.12, abs(viewDir.y));
+
+      // Combine grid hierarchy color & alpha
+      vec3 lineCol = uSubColor;
+      float lineAlpha = gSub;
+
+      if (gMinor > lineAlpha) {
+        lineCol = mix(lineCol, uMinorColor, gMinor);
+        lineAlpha = max(lineAlpha, gMinor);
+      }
+      if (gMeter > 0.01) {
+        lineCol = mix(lineCol, uMeterColor, gMeter);
+        lineAlpha = max(lineAlpha, gMeter);
+      }
+      if (gMajor > 0.01) {
+        lineCol = mix(lineCol, uMajorColor, gMajor);
+        lineAlpha = max(lineAlpha, gMajor);
+      }
+
+      // Blend grid lines into thick fog color + attenuate opacity
+      lineCol = mix(lineCol, uFogColor, fogLin * 0.82);
+      lineAlpha *= (1.0 - fogLin) * angleFade * edgeFade;
+
+      // Layer colored X / Z axes cleanly on top of grey grid lines
+      float axisStrength = max(xAxis, zAxis);
+      if (axisStrength > 0.001) {
+        vec3 axisCol = xAxis >= zAxis ? uAxisXColor : uAxisZColor;
+        axisCol = mix(axisCol, uFogColor, axisFog * 0.72);
+        float axisAlpha = axisStrength * (1.0 - axisFog) * smoothstep(0.005, 0.08, abs(viewDir.y)) * edgeFade;
+        lineCol = mix(lineCol, axisCol, clamp(axisStrength * 1.15, 0.0, 1.0));
+        lineAlpha = max(lineAlpha, axisAlpha);
+      }
+
+      // Visible thick low-lying atmospheric horizon mist veil (only when viewing from above ground)
+      float aboveGround = smoothstep(-0.02, 0.18, cameraPosition.y);
+      float mistDensity = smoothstep(4.5, 24.0, dist) * 0.76 * edgeFade * aboveGround;
+
+      float outAlpha = clamp(max(lineAlpha, mistDensity), 0.0, 1.0);
+      if (outAlpha < 0.003) discard;
+
+      vec3 outCol = mix(uFogColor, lineCol, clamp(lineAlpha / max(outAlpha, 0.001), 0.0, 1.0));
+      gl_FragColor = vec4(outCol, outAlpha);
+    }
+  `,
+  transparent: true,
+  depthWrite: false,
+  side: THREE.DoubleSide,
+  extensions: { derivatives: true }
+});
+
+const studioGridGeo = new THREE.PlaneGeometry(360, 360, 1, 1);
+export const studioGrid = new THREE.Mesh(studioGridGeo, studioGridMat);
+studioGrid.rotation.x = -Math.PI / 2;
+studioGrid.position.y = -0.002;
+studioGrid.renderOrder = 1;
+studioGrid.frustumCulled = false;
+scene.add(studioGrid);
 
 const floorShadowCanvas = document.createElement('canvas');
 floorShadowCanvas.width = 128; floorShadowCanvas.height = 128;
 const fctx = floorShadowCanvas.getContext('2d');
 // Crisp 2-band Anime Cel Ground Shadow (sharp stylized oval, zero blurry 3D gradient!)
 fctx.clearRect(0, 0, 128, 128);
-fctx.fillStyle = 'rgba(10, 10, 18, 0.34)';
+fctx.fillStyle = 'rgba(10, 10, 18, 0.30)';
 fctx.beginPath();
 fctx.ellipse(64, 64, 52, 40, 0, 0, Math.PI * 2);
 fctx.fill();
-fctx.fillStyle = 'rgba(8, 8, 16, 0.44)';
+fctx.fillStyle = 'rgba(8, 8, 16, 0.40)';
 fctx.beginPath();
 fctx.ellipse(64, 64, 34, 24, 0, 0, Math.PI * 2);
 fctx.fill();
@@ -56,6 +181,7 @@ export const floorShadowMat = new THREE.MeshBasicMaterial({ map: floorShadowTex,
 export const floorShadowMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.95), floorShadowMat);
 floorShadowMesh.rotation.x = -Math.PI / 2;
 floorShadowMesh.position.y = 0.002;
+floorShadowMesh.renderOrder = 2;
 scene.add(floorShadowMesh);
 
 export const charRoot = new THREE.Group();
@@ -69,22 +195,29 @@ export function makeClayMat(colorHex) {
   const mat = new THREE.ShaderMaterial({
     wireframe: state.wireframe,
     uniforms: {
-      uColor: { value: new THREE.Color(colorHex) }
+      uColor: { value: new THREE.Color(colorHex) },
+      uFogColor: { value: STUDIO_FOG_COLOR },
+      uFogDensity: { value: 0.052 }
     },
     vertexShader: `
       varying vec3 vNormalView;
       varying vec3 vViewDir;
+      varying float vFogDist;
       void main() {
         vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
         vNormalView = normalize(normalMatrix * normal);
         vViewDir = normalize(-mvPos.xyz);
+        vFogDist = length(mvPos.xyz);
         gl_Position = projectionMatrix * mvPos;
       }
     `,
     fragmentShader: `
       uniform vec3 uColor;
+      uniform vec3 uFogColor;
+      uniform float uFogDensity;
       varying vec3 vNormalView;
       varying vec3 vViewDir;
+      varying float vFogDist;
       void main() {
         vec3 N = normalize(vNormalView);
         vec3 V = normalize(vViewDir);
@@ -111,7 +244,10 @@ export function makeClayMat(colorHex) {
 
         // Richer underside occlusion (under-bust, under-chin, under-glute)
         float ao = mix(0.68, 1.04, smoothstep(-0.7, 0.65, N.y));
-        gl_FragColor = vec4(lit * ao, 1.0);
+        vec3 finalCol = lit * ao;
+        float fogAmt = 1.0 - exp(-pow(max(0.0, vFogDist - 5.5) * uFogDensity, 1.5));
+        finalCol = mix(finalCol, uFogColor, clamp(fogAmt, 0.0, 0.96));
+        gl_FragColor = vec4(finalCol, 1.0);
       }
     `
   });
@@ -134,19 +270,23 @@ export function makeAnimeMat(colorHex, opts = {}) {
       uIsFace: { value: isFace ? 1.0 : 0.0 },
       uIsHair: { value: isHair ? 1.0 : 0.0 },
       uMap: { value: map },
-      uUseMap: { value: map ? 1.0 : 0.0 }
+      uUseMap: { value: map ? 1.0 : 0.0 },
+      uFogColor: { value: STUDIO_FOG_COLOR },
+      uFogDensity: { value: 0.052 }
     },
     vertexShader: `
       varying vec3 vNormalView;
       varying vec3 vNormalWorld;
       varying vec3 vViewDir;
       varying vec2 vUv;
+      varying float vFogDist;
       void main() {
         vUv = uv;
         vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
         vNormalView = normalize(normalMatrix * normal);
         vNormalWorld = normalize(mat3(modelMatrix) * normal);
         vViewDir = normalize(-mvPos.xyz);
+        vFogDist = length(mvPos.xyz);
         gl_Position = projectionMatrix * mvPos;
       }
     `,
@@ -159,10 +299,13 @@ export function makeAnimeMat(colorHex, opts = {}) {
       uniform float uIsHair;
       uniform sampler2D uMap;
       uniform float uUseMap;
+      uniform vec3 uFogColor;
+      uniform float uFogDensity;
       varying vec3 vNormalView;
       varying vec3 vNormalWorld;
       varying vec3 vViewDir;
       varying vec2 vUv;
+      varying float vFogDist;
 
       void main() {
         vec3 V = normalize(vViewDir);
@@ -213,6 +356,9 @@ export function makeAnimeMat(colorHex, opts = {}) {
         float rimStep = smoothstep(0.62, 0.68, rim) * cel * (1.0 - underStep) * (uIsFace > 0.5 ? 0.07 : 0.20);
         base += uRimColor * rimStep;
 
+        float fogAmt = 1.0 - exp(-pow(max(0.0, vFogDist - 5.5) * uFogDensity, 1.5));
+        base = mix(base, uFogColor, clamp(fogAmt, 0.0, 0.96));
+
         gl_FragColor = vec4(base, 1.0);
       }
     `
@@ -226,13 +372,18 @@ export const inkShaderMat = new THREE.ShaderMaterial({
   uniforms: {
     uColor: { value: new THREE.Color(0x050507) },
     uThickness: { value: 0.0022 },
-    uAspect: { value: 1.0 }
+    uAspect: { value: 1.0 },
+    uFogColor: { value: STUDIO_FOG_COLOR },
+    uFogDensity: { value: 0.052 }
   },
   vertexShader: `
     uniform float uThickness;
     uniform float uAspect;
+    varying float vFogDist;
     void main() {
-      vec4 clipPos = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+      vFogDist = length(mvPos.xyz);
+      vec4 clipPos = projectionMatrix * mvPos;
       vec3 viewNormal = normalize(normalMatrix * normal);
       vec2 projN = (projectionMatrix * vec4(viewNormal, 0.0)).xy;
       float lenN = length(projN);
@@ -245,8 +396,13 @@ export const inkShaderMat = new THREE.ShaderMaterial({
   `,
   fragmentShader: `
     uniform vec3 uColor;
+    uniform vec3 uFogColor;
+    uniform float uFogDensity;
+    varying float vFogDist;
     void main() {
-      gl_FragColor = vec4(uColor, 1.0);
+      float fogAmt = 1.0 - exp(-pow(max(0.0, vFogDist - 5.5) * uFogDensity, 1.5));
+      vec3 col = mix(uColor, uFogColor, clamp(fogAmt, 0.0, 0.96));
+      gl_FragColor = vec4(col, 1.0);
     }
   `,
   side: THREE.BackSide,

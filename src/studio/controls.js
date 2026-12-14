@@ -1,7 +1,7 @@
 import { state, POSES, EXPRESSIONS, studioRefs } from './state.js';
 import {
-  container, scene, perspCamera, orthoCamera, camTargetY, CAM_VIEWS,
-  cageGroup, renderer, LIGHT_PRESETS, studioGrid, plinthMesh, floorShadowMesh,
+  container, scene, perspCamera, orthoCamera, camTargetY, camLerp, CAM_VIEWS,
+  cageGroup, renderer, LIGHT_PRESETS, studioGrid, floorShadowMesh,
   charRoot, allMeshes, inkShaderMat
 } from './viewport.js';
 import { rebuildCharacter } from './character-builder.js';
@@ -12,29 +12,157 @@ import {
 import {
   FACE_OPTIONS, FACE_PRESETS, FaceEngineAPI, focusFaceCamera, getFaceSpec, setFaceSpec, syncFaceDrawerUI
 } from './face-engine.js';
+import {
+  HAND_PRESETS, HandEngineAPI, focusHandCamera
+} from './hand-engine.js';
+import {
+  PianoEngineAPI, focusPianoCamera, triggerPianoNote, releasePianoNote,
+  stopAllPianoNotes, handlePianoPointerDown, handlePianoPointerMove, handlePianoPointerUp
+} from './piano-engine.js';
+import { PC_TREBLE_MAP, PC_BASS_MAP } from './piano-songs.js';
+import { HAND_POSES, GLOVE_STYLES } from '../shared/hand-builder.js';
 
 // 3. CAMERA ORBIT, ANIMATIONS & AUTO-BLINK LOOP
 // =========================================================
 
-container.addEventListener('pointerdown', (e) => { studioRefs.isDragging = true; studioRefs.prevX = e.clientX; studioRefs.prevY = e.clientY; });
-window.addEventListener('pointerup', () => { studioRefs.isDragging = false; });
+const _panRight = new THREE.Vector3();
+const _panUp = new THREE.Vector3();
+
+function syncPanCursor() {
+  if (!container) return;
+  const panHeld = !!studioRefs.keys.Space;
+  const activePan = studioRefs.isDragging && (studioRefs.isPanning || panHeld);
+  container.classList.toggle('is-pan-ready', panHeld && !activePan);
+  container.classList.toggle('is-panning', activePan);
+}
+
+container.addEventListener('pointerdown', (e) => {
+  if (studioRefs.activeIKKey) return;
+  if (e.button === 0 && !studioRefs.keys.Space && handlePianoPointerDown(e)) return;
+  if (e.button === 1) e.preventDefault();
+  camLerp.active = false;
+  studioRefs.isDragging = true;
+  studioRefs.isPanning = (e.button === 1) || !!studioRefs.keys.Space;
+  studioRefs.prevX = e.clientX;
+  studioRefs.prevY = e.clientY;
+  syncPanCursor();
+});
+window.addEventListener('pointerup', () => {
+  handlePianoPointerUp();
+  studioRefs.isDragging = false;
+  studioRefs.isPanning = false;
+  syncPanCursor();
+});
 window.addEventListener('pointermove', (e) => {
-  if (!studioRefs.isDragging) return;
+  if (handlePianoPointerMove(e)) return;
+  if (!studioRefs.isDragging || studioRefs.activeIKKey) return;
   const dx = e.clientX - studioRefs.prevX;
   const dy = e.clientY - studioRefs.prevY;
   studioRefs.prevX = e.clientX; studioRefs.prevY = e.clientY;
+
+  if (studioRefs.isPanning || studioRefs.keys.Space) {
+    const cam = studioRefs.activeCamera || perspCamera;
+    cam.updateMatrixWorld();
+    _panRight.setFromMatrixColumn(cam.matrixWorld, 0).normalize();
+    _panUp.setFromMatrixColumn(cam.matrixWorld, 1).normalize();
+    const vh = Math.max(1, container.clientHeight || window.innerHeight || 1);
+    let worldPerPx;
+    if (cam.isPerspectiveCamera) {
+      const worldH = 2 * studioRefs.camDist * Math.tan(THREE.MathUtils.degToRad(cam.fov * 0.5));
+      worldPerPx = worldH / vh;
+    } else {
+      worldPerPx = (cam.top - cam.bottom) / vh;
+    }
+    camLerp.curTarget.addScaledVector(_panRight, -dx * worldPerPx);
+    camLerp.curTarget.addScaledVector(_panUp, dy * worldPerPx);
+    return;
+  }
+
   studioRefs.camTheta -= dx * 0.01;
-  studioRefs.camPhi = Math.max(0.45, Math.min(2.15, studioRefs.camPhi - dy * 0.008));
+  studioRefs.camPhi = Math.max(0.08, Math.min(Math.PI - 0.08, studioRefs.camPhi - dy * 0.008));
 });
 container.addEventListener('wheel', (e) => {
   e.preventDefault();
+  camLerp.active = false;
   if (state.camView === 'Persp') {
-    studioRefs.camDist = Math.max(2.0, Math.min(7.5, studioRefs.camDist + e.deltaY * 0.003));
+    const minDist = (state.faceFocus || state.handFocus || state.pianoFocus) ? 0.32 : 1.5;
+    studioRefs.camDist = Math.max(minDist, Math.min(16.0, studioRefs.camDist + e.deltaY * 0.003));
   } else {
     studioRefs.orthoZoom = Math.max(0.55, Math.min(2.2, studioRefs.orthoZoom - e.deltaY * 0.0012));
     updateOrthoFrustum();
   }
 }, { passive: false });
+
+const FREE_CAM_CODES = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight']);
+function isTypingElement(el) {
+  if (!el) return false;
+  const tag = el.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+}
+const activeKbdNotes = new Map();
+function resolvePianoKeyMidi(code) {
+  const octShift = ((state.pianoEngine.baseOctave || 4) - 4) * 12;
+  if (code in PC_TREBLE_MAP) return { midi: PC_TREBLE_MAP[code] + octShift, hand: 'R' };
+  if (code in PC_BASS_MAP) return { midi: PC_BASS_MAP[code] + octShift, hand: 'L' };
+  return null;
+}
+
+window.addEventListener('keydown', (e) => {
+  if (isTypingElement(document.activeElement) || e.ctrlKey || e.metaKey || e.altKey) return;
+  studioRefs.keys.shift = e.shiftKey;
+  if (e.code === 'Space') {
+    e.preventDefault();
+    if (!studioRefs.keys.Space) {
+      studioRefs.keys.Space = true;
+      camLerp.active = false;
+      syncPanCursor();
+    }
+    return;
+  }
+  if (state.pianoEngine.enabled && state.pianoEngine.keyboardInput) {
+    const mapped = resolvePianoKeyMidi(e.code);
+    if (mapped) {
+      e.preventDefault();
+      if (!e.repeat && !activeKbdNotes.has(e.code)) {
+        activeKbdNotes.set(e.code, mapped.midi);
+        triggerPianoNote(mapped.midi, { hand: mapped.hand, vel: 0.84, source: 'kbd' });
+      }
+      return;
+    }
+  }
+  if (FREE_CAM_CODES.has(e.code)) {
+    studioRefs.keys[e.code] = true;
+    if (e.code === 'KeyW' || e.code === 'KeyA' || e.code === 'KeyS' || e.code === 'KeyD') {
+      camLerp.active = false;
+    }
+  }
+});
+window.addEventListener('keyup', (e) => {
+  studioRefs.keys.shift = e.shiftKey;
+  if (e.code === 'Space') {
+    studioRefs.keys.Space = false;
+    if (!studioRefs.isDragging) studioRefs.isPanning = false;
+    syncPanCursor();
+    return;
+  }
+  if (activeKbdNotes.has(e.code)) {
+    const midi = activeKbdNotes.get(e.code);
+    activeKbdNotes.delete(e.code);
+    releasePianoNote(midi, 'kbd');
+  }
+  if (FREE_CAM_CODES.has(e.code)) {
+    studioRefs.keys[e.code] = false;
+  }
+});
+window.addEventListener('blur', () => {
+  activeKbdNotes.clear();
+  stopAllPianoNotes('kbd');
+  handlePianoPointerUp();
+  Object.keys(studioRefs.keys).forEach((k) => { studioRefs.keys[k] = false; });
+  studioRefs.isDragging = false;
+  studioRefs.isPanning = false;
+  syncPanCursor();
+});
 
 export function updateOrthoFrustum() {
   const w = container.clientWidth || 1;
@@ -134,31 +262,125 @@ if (btnFaceCopyJson) {
     showToast('คัดลอก Face Engine JSON แล้ว');
   });
 }
-document.querySelectorAll('#facePresetsRow [data-face-preset]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const name = btn.getAttribute('data-face-preset');
-    FaceEngineAPI.applyPreset(name);
-    showToast(`Preset: ${name}`);
+const btnFaceReset = document.getElementById('btnFaceReset');
+if (btnFaceReset) {
+  btnFaceReset.addEventListener('click', () => {
+    FaceEngineAPI.applyPreset('Default');
+    FaceEngineAPI.setSpec({ expression: 'Neutral', skinColor: '#f7cbb0' });
+    showToast('รีเซ็ต Face Engine เป็นค่าเริ่มต้นแล้ว');
   });
-});
-document.querySelectorAll('#faceStudioDrawer [data-face-group]').forEach((grp) => {
-  const key = grp.getAttribute('data-face-group');
-  grp.querySelectorAll('[data-face-val]').forEach((btn) => {
+}
+const btnFaceCollapseAll = document.getElementById('btnFaceCollapseAll');
+if (btnFaceCollapseAll) {
+  btnFaceCollapseAll.addEventListener('click', () => {
+    const secs = Array.from(document.querySelectorAll('#faceStudioDrawer details.gd-section'));
+    const anyOpen = secs.some((d) => d.open);
+    secs.forEach((d) => { d.open = !anyOpen; });
+  });
+}
+
+// Godot Preset Dropdown + Left/Right Cycle
+const presetWrap = document.querySelector('#faceStudioDrawer [data-gd-preset]');
+if (presetWrap) {
+  const presetSel = presetWrap.querySelector('select');
+  if (presetSel) {
+    presetSel.addEventListener('change', () => {
+      if (FACE_PRESETS[presetSel.value]) {
+        FaceEngineAPI.applyPreset(presetSel.value);
+        showToast(`Preset: ${presetSel.value}`);
+      }
+    });
+  }
+  presetWrap.querySelectorAll('[data-cycle]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      FaceEngineAPI.setSpec({ [key]: btn.getAttribute('data-face-val') });
+      const presetNames = Object.keys(FACE_PRESETS);
+      const dir = parseInt(btn.getAttribute('data-cycle') || '1', 10);
+      const curIdx = presetSel ? presetNames.indexOf(presetSel.value) : -1;
+      const nextIdx = (curIdx === -1 ? (dir > 0 ? 0 : presetNames.length - 1) : (curIdx + dir + presetNames.length) % presetNames.length);
+      const nextName = presetNames[nextIdx];
+      FaceEngineAPI.applyPreset(nextName);
+      showToast(`Preset: ${nextName}`);
+    });
+  });
+}
+
+// Godot Enum Dropdowns + Left/Right Cycle Buttons
+document.querySelectorAll('#faceStudioDrawer [data-gd-enum]').forEach((wrap) => {
+  const key = wrap.getAttribute('data-gd-enum');
+  const sel = wrap.querySelector('select');
+  if (!sel) return;
+  sel.addEventListener('change', () => {
+    FaceEngineAPI.setSpec({ [key]: sel.value });
+  });
+  wrap.querySelectorAll('[data-cycle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const dir = parseInt(btn.getAttribute('data-cycle') || '1', 10);
+      const opts = Array.from(sel.options);
+      const curIdx = Math.max(0, sel.selectedIndex);
+      const nextIdx = (curIdx + dir + opts.length) % opts.length;
+      const nextVal = opts[nextIdx].value;
+      sel.value = nextVal;
+      FaceEngineAPI.setSpec({ [key]: nextVal });
     });
   });
 });
-[
-  ['rngFaceSpacing', 'eyeSpacing'],
-  ['rngFaceEyeScale', 'eyeScale'],
-  ['rngFaceEyeY', 'eyeY'],
-  ['rngFacePupil', 'pupilScale'],
-  ['rngFaceMouthScale', 'mouthScale']
-].forEach(([id, key]) => {
-  const el = document.getElementById(id);
-  if (el) el.addEventListener('input', () => FaceEngineAPI.setSpec({ [key]: parseFloat(el.value) }));
+
+// Godot SpinSliders (Range Slider + Up/Down Step Buttons + Revert Arrow + Double-Click Reset)
+function clampStepValue(val, min, max, step, digits) {
+  const clamped = Math.max(min, Math.min(max, val));
+  const snapped = min + Math.round((clamped - min) / step) * step;
+  return Number(Math.max(min, Math.min(max, snapped)).toFixed(digits));
+}
+document.querySelectorAll('#faceStudioDrawer [data-gd-slider]').forEach((wrap) => {
+  const key = wrap.getAttribute('data-gd-slider');
+  const digits = parseInt(wrap.getAttribute('data-digits') || '2', 10);
+  const defVal = parseFloat(wrap.getAttribute('data-default') || '0');
+  const inp = wrap.querySelector('input[type="range"]');
+  if (!inp) return;
+  const min = parseFloat(inp.min);
+  const max = parseFloat(inp.max);
+  const step = parseFloat(inp.step) || 0.01;
+
+  inp.addEventListener('input', () => {
+    FaceEngineAPI.setSpec({ [key]: Number(parseFloat(inp.value).toFixed(digits)) });
+  });
+  inp.addEventListener('dblclick', () => {
+    FaceEngineAPI.setSpec({ [key]: defVal });
+  });
+  wrap.querySelectorAll('[data-step]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const dir = parseInt(btn.getAttribute('data-step') || '1', 10);
+      const cur = Number(state.faceEngine[key]);
+      const next = clampStepValue(cur + dir * step, min, max, step, digits);
+      FaceEngineAPI.setSpec({ [key]: next });
+    });
+  });
+  const revBtn = wrap.querySelector('[data-revert]');
+  if (revBtn) {
+    revBtn.addEventListener('click', () => {
+      FaceEngineAPI.setSpec({ [key]: defVal });
+    });
+  }
 });
+
+// Compact Eye Nudge Pad (Left / Right / Up / Down / Reset)
+document.querySelectorAll('#faceStudioDrawer [data-nudge]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const dir = btn.getAttribute('data-nudge');
+    if (dir === 'left') {
+      FaceEngineAPI.setSpec({ eyeSpacing: clampStepValue(state.faceEngine.eyeSpacing - 0.02, 0.80, 1.28, 0.02, 2) });
+    } else if (dir === 'right') {
+      FaceEngineAPI.setSpec({ eyeSpacing: clampStepValue(state.faceEngine.eyeSpacing + 0.02, 0.80, 1.28, 0.02, 2) });
+    } else if (dir === 'up') {
+      FaceEngineAPI.setSpec({ eyeY: clampStepValue(state.faceEngine.eyeY + 0.005, -0.04, 0.04, 0.005, 3) });
+    } else if (dir === 'down') {
+      FaceEngineAPI.setSpec({ eyeY: clampStepValue(state.faceEngine.eyeY - 0.005, -0.04, 0.04, 0.005, 3) });
+    } else if (dir === 'reset') {
+      FaceEngineAPI.setSpec({ eyeSpacing: 1.0, eyeY: 0.0 });
+    }
+  });
+});
+
 const elLeftCol = document.getElementById('faceLeftEyeCol');
 if (elLeftCol) elLeftCol.addEventListener('input', () => FaceEngineAPI.setSpec({ leftEyeColor: elLeftCol.value }));
 const elRightCol = document.getElementById('faceRightEyeCol');
@@ -167,7 +389,253 @@ const elSkinCol = document.getElementById('faceSkinCol');
 if (elSkinCol) elSkinCol.addEventListener('input', () => FaceEngineAPI.setSpec({ skinColor: elSkinCol.value }));
 const elOddChk = document.getElementById('faceOddEyeChk');
 if (elOddChk) elOddChk.addEventListener('change', () => FaceEngineAPI.setSpec({ oddEye: elOddChk.checked }));
-syncFaceDrawerUI();
+
+// Godot HandEngine Inspector Wiring
+export const btnToggleHandStudio = document.getElementById('btnToggleHandStudio');
+if (btnToggleHandStudio) {
+  btnToggleHandStudio.addEventListener('click', () => focusHandCamera(!state.handFocus, true));
+}
+const btnHandClose = document.getElementById('btnHandClose');
+if (btnHandClose) {
+  btnHandClose.addEventListener('click', () => focusHandCamera(false, true));
+}
+const btnHandRandom = document.getElementById('btnHandRandom');
+if (btnHandRandom) {
+  btnHandRandom.addEventListener('click', () => {
+    HandEngineAPI.randomize();
+    showToast('สุ่มสไตล์และท่ามือใหม่แล้ว');
+  });
+}
+const btnHandCopyJson = document.getElementById('btnHandCopyJson');
+if (btnHandCopyJson) {
+  btnHandCopyJson.addEventListener('click', () => {
+    const txt = JSON.stringify(HandEngineAPI.getSpec(), null, 2);
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
+    showToast('คัดลอก Hand Engine JSON แล้ว');
+  });
+}
+const btnHandReset = document.getElementById('btnHandReset');
+if (btnHandReset) {
+  btnHandReset.addEventListener('click', () => {
+    HandEngineAPI.applyPreset('Default');
+    showToast('รีเซ็ต Hand Engine เป็นค่าเริ่มต้นแล้ว');
+  });
+}
+const btnHandCollapseAll = document.getElementById('btnHandCollapseAll');
+if (btnHandCollapseAll) {
+  btnHandCollapseAll.addEventListener('click', () => {
+    const secs = Array.from(document.querySelectorAll('#handStudioDrawer details.gd-section'));
+    const anyOpen = secs.some((d) => d.open);
+    secs.forEach((d) => { d.open = !anyOpen; });
+  });
+}
+
+// Godot Hand Preset Dropdown + Left/Right Cycle
+const handPresetWrap = document.querySelector('#handStudioDrawer [data-gd-hand-preset]');
+if (handPresetWrap) {
+  const handPresetSel = handPresetWrap.querySelector('select');
+  if (handPresetSel) {
+    handPresetSel.addEventListener('change', () => {
+      if (HAND_PRESETS[handPresetSel.value]) {
+        HandEngineAPI.applyPreset(handPresetSel.value);
+        showToast(`Hand Preset: ${handPresetSel.value}`);
+      }
+    });
+  }
+  handPresetWrap.querySelectorAll('[data-cycle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const presetNames = Object.keys(HAND_PRESETS);
+      const dir = parseInt(btn.getAttribute('data-cycle') || '1', 10);
+      const curIdx = handPresetSel ? presetNames.indexOf(handPresetSel.value) : -1;
+      const nextIdx = (curIdx === -1 ? (dir > 0 ? 0 : presetNames.length - 1) : (curIdx + dir + presetNames.length) % presetNames.length);
+      const nextName = presetNames[nextIdx];
+      HandEngineAPI.applyPreset(nextName);
+      showToast(`Hand Preset: ${nextName}`);
+    });
+  });
+}
+
+// Godot Hand Enum Dropdowns + Left/Right Cycle Buttons
+document.querySelectorAll('#handStudioDrawer [data-gd-hand-enum]').forEach((wrap) => {
+  const key = wrap.getAttribute('data-gd-hand-enum');
+  const sel = wrap.querySelector('select');
+  if (!sel) return;
+  sel.addEventListener('change', () => {
+    HandEngineAPI.setSpec({ [key]: sel.value });
+  });
+  wrap.querySelectorAll('[data-cycle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const dir = parseInt(btn.getAttribute('data-cycle') || '1', 10);
+      const opts = Array.from(sel.options);
+      const curIdx = Math.max(0, sel.selectedIndex);
+      const nextIdx = (curIdx + dir + opts.length) % opts.length;
+      const nextVal = opts[nextIdx].value;
+      sel.value = nextVal;
+      HandEngineAPI.setSpec({ [key]: nextVal });
+    });
+  });
+});
+
+// Godot Hand SpinSliders (Proportions, 5-Finger Curls, Spread & Wrist Rotation)
+document.querySelectorAll('#handStudioDrawer [data-gd-hand-slider]').forEach((wrap) => {
+  const key = wrap.getAttribute('data-gd-hand-slider');
+  const digits = parseInt(wrap.getAttribute('data-digits') || '2', 10);
+  const defVal = parseFloat(wrap.getAttribute('data-default') || '0');
+  const inp = wrap.querySelector('input[type="range"]');
+  if (!inp) return;
+  const min = parseFloat(inp.min);
+  const max = parseFloat(inp.max);
+  const step = parseFloat(inp.step) || 0.01;
+
+  const readCurrentVal = () => {
+    const he = state.handEngine;
+    const bucket = (!he.mirror && he.editHand === 'Left') ? he.customL : he.customR;
+    return (key in bucket) ? Number(bucket[key]) : Number(he[key]);
+  };
+
+  inp.addEventListener('input', () => {
+    HandEngineAPI.setSpec({ [key]: Number(parseFloat(inp.value).toFixed(digits)) });
+  });
+  inp.addEventListener('dblclick', () => {
+    HandEngineAPI.setSpec({ [key]: defVal });
+  });
+  wrap.querySelectorAll('[data-step]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const dir = parseInt(btn.getAttribute('data-step') || '1', 10);
+      const cur = readCurrentVal();
+      const next = clampStepValue(cur + dir * step, min, max, step, digits);
+      HandEngineAPI.setSpec({ [key]: next });
+    });
+  });
+  const revBtn = wrap.querySelector('[data-revert]');
+  if (revBtn) {
+    revBtn.addEventListener('click', () => {
+      HandEngineAPI.setSpec({ [key]: defVal });
+    });
+  }
+});
+
+const elHandGloveCol = document.getElementById('handGloveCol');
+if (elHandGloveCol) elHandGloveCol.addEventListener('input', () => HandEngineAPI.setSpec({ gloveColor: elHandGloveCol.value }));
+const elHandTrimCol = document.getElementById('handTrimCol');
+if (elHandTrimCol) elHandTrimCol.addEventListener('input', () => HandEngineAPI.setSpec({ gloveTrimColor: elHandTrimCol.value }));
+const elHandGauntletCol = document.getElementById('handGauntletCol');
+if (elHandGauntletCol) elHandGauntletCol.addEventListener('input', () => HandEngineAPI.setSpec({ gauntletColor: elHandGauntletCol.value }));
+const elHandMirrorChk = document.getElementById('handMirrorChk');
+if (elHandMirrorChk) elHandMirrorChk.addEventListener('change', () => HandEngineAPI.setSpec({ mirror: elHandMirrorChk.checked }));
+const elHandWristbandChk = document.getElementById('handWristbandChk');
+if (elHandWristbandChk) elHandWristbandChk.addEventListener('change', () => HandEngineAPI.setSpec({ showWristband: elHandWristbandChk.checked }));
+
+// Godot PianoEngine Inspector Wiring
+export const btnTogglePianoStudio = document.getElementById('btnTogglePianoStudio');
+if (btnTogglePianoStudio) {
+  btnTogglePianoStudio.addEventListener('click', () => focusPianoCamera(!state.pianoFocus, true));
+}
+const btnPianoClose = document.getElementById('btnPianoClose');
+if (btnPianoClose) {
+  btnPianoClose.addEventListener('click', () => focusPianoCamera(false, true));
+}
+const btnPianoHeaderPlay = document.getElementById('btnPianoHeaderPlay');
+if (btnPianoHeaderPlay) {
+  btnPianoHeaderPlay.addEventListener('click', () => PianoEngineAPI.togglePlay());
+}
+const btnPianoPlayToggle = document.getElementById('btnPianoPlayToggle');
+if (btnPianoPlayToggle) {
+  btnPianoPlayToggle.addEventListener('click', () => PianoEngineAPI.togglePlay());
+}
+const btnPianoReset = document.getElementById('btnPianoReset');
+if (btnPianoReset) {
+  btnPianoReset.addEventListener('click', () => {
+    PianoEngineAPI.reset();
+    showToast('รีเซ็ต Piano Engine เป็นค่าเริ่มต้นแล้ว');
+  });
+}
+const btnPianoCopyJson = document.getElementById('btnPianoCopyJson');
+if (btnPianoCopyJson) {
+  btnPianoCopyJson.addEventListener('click', () => {
+    const txt = JSON.stringify(PianoEngineAPI.getSpec(), null, 2);
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
+    showToast('คัดลอก Piano Engine JSON แล้ว');
+  });
+}
+const btnPianoCollapseAll = document.getElementById('btnPianoCollapseAll');
+if (btnPianoCollapseAll) {
+  btnPianoCollapseAll.addEventListener('click', () => {
+    const secs = Array.from(document.querySelectorAll('#pianoStudioDrawer details.gd-section'));
+    const anyOpen = secs.some((d) => d.open);
+    secs.forEach((d) => { d.open = !anyOpen; });
+  });
+}
+
+// Godot Piano Enum Dropdowns + Left/Right Cycle Buttons
+document.querySelectorAll('#pianoStudioDrawer [data-gd-piano-enum]').forEach((wrap) => {
+  const key = wrap.getAttribute('data-gd-piano-enum');
+  const sel = wrap.querySelector('select');
+  if (!sel) return;
+  const applyVal = (raw) => {
+    const parsed = key === 'baseOctave' ? parseInt(raw, 10) : raw;
+    PianoEngineAPI.setSpec({ [key]: parsed });
+  };
+  sel.addEventListener('change', () => applyVal(sel.value));
+  wrap.querySelectorAll('[data-cycle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const dir = parseInt(btn.getAttribute('data-cycle') || '1', 10);
+      const opts = Array.from(sel.options);
+      const curIdx = Math.max(0, sel.selectedIndex);
+      const nextIdx = (curIdx + dir + opts.length) % opts.length;
+      sel.value = opts[nextIdx].value;
+      applyVal(sel.value);
+    });
+  });
+});
+
+// Godot Piano SpinSliders (Tempo BPM, Volume, Stand Height, Bench Height, Distance, Key Scale)
+document.querySelectorAll('#pianoStudioDrawer [data-gd-piano-slider]').forEach((wrap) => {
+  const key = wrap.getAttribute('data-gd-piano-slider');
+  const digits = parseInt(wrap.getAttribute('data-digits') || '2', 10);
+  const defVal = parseFloat(wrap.getAttribute('data-default') || '0');
+  const inp = wrap.querySelector('input[type="range"]');
+  if (!inp) return;
+  const min = parseFloat(inp.min);
+  const max = parseFloat(inp.max);
+  const step = parseFloat(inp.step) || 0.01;
+
+  inp.addEventListener('input', () => {
+    PianoEngineAPI.setSpec({ [key]: Number(parseFloat(inp.value).toFixed(digits)) });
+  });
+  inp.addEventListener('dblclick', () => {
+    PianoEngineAPI.setSpec({ [key]: defVal });
+  });
+  wrap.querySelectorAll('[data-step]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const dir = parseInt(btn.getAttribute('data-step') || '1', 10);
+      const cur = Number(state.pianoEngine[key]);
+      const next = clampStepValue(cur + dir * step, min, max, step, digits);
+      PianoEngineAPI.setSpec({ [key]: next });
+    });
+  });
+  const revBtn = wrap.querySelector('[data-revert]');
+  if (revBtn) {
+    revBtn.addEventListener('click', () => {
+      PianoEngineAPI.setSpec({ [key]: defVal });
+    });
+  }
+});
+
+const pianoCheckBindings = [
+  ['pianoAutoFitChk', 'autoFitHeight'],
+  ['pianoAudioChk', 'audioEnabled'],
+  ['pianoKeyInputChk', 'keyboardInput'],
+  ['pianoHighlightChk', 'keyHighlight'],
+  ['pianoShowStandChk', 'showStand'],
+  ['pianoShowBenchChk', 'showBench'],
+  ['pianoMusicRestChk', 'showMusicRest'],
+  ['pianoPedalsChk', 'showPedals']
+];
+pianoCheckBindings.forEach(([elId, prop]) => {
+  const el = document.getElementById(elId);
+  if (el) el.addEventListener('change', () => PianoEngineAPI.setSpec({ [prop]: el.checked }));
+});
 
 document.getElementById('btnCycleBodyType').addEventListener('click', () => {
   window.TORAM_ENGINE.setBodyType(state.bodyType === 'Female' ? 'Male' : 'Female');
@@ -203,16 +671,27 @@ document.getElementById('btnCycleCamView').addEventListener('click', (e) => {
   syncBuiltinRefImage();
 });
 
+document.getElementById('btnCycleGloveStyle').addEventListener('click', () => {
+  const idx = (GLOVE_STYLES.indexOf(state.gloveStyle) + 1) % GLOVE_STYLES.length;
+  HandEngineAPI.setSpec({ gloveStyle: GLOVE_STYLES[idx] });
+});
+
 document.getElementById('btnCyclePose').addEventListener('click', () => {
   const idx = (POSES.indexOf(state.pose) + 1) % POSES.length;
   state.pose = POSES[idx];
   rebuildCharacter();
 });
 
+document.getElementById('btnCycleHandPose').addEventListener('click', () => {
+  const idx = (HAND_POSES.indexOf(state.handPose) + 1) % HAND_POSES.length;
+  HandEngineAPI.setSpec({ poseR: HAND_POSES[idx] });
+});
+
 document.getElementById('btnCycleExpr').addEventListener('click', () => {
   const idx = (EXPRESSIONS.indexOf(state.expression) + 1) % EXPRESSIONS.length;
   state.expression = EXPRESSIONS[idx];
   rebuildCharacter();
+  syncFaceDrawerUI();
 });
 
 document.getElementById('btnCycleLight').addEventListener('click', () => {
@@ -369,6 +848,13 @@ document.getElementById('btnClearRef').addEventListener('click', () => {
 });
 
 document.getElementById('btnResetCam').addEventListener('click', () => {
+  if (state.faceFocus) focusFaceCamera(false, true);
+  if (state.handFocus) focusHandCamera(false, true);
+  if (state.pianoFocus) focusPianoCamera(false, true);
+  camLerp.active = false;
+  camLerp.curTarget.set(0, camTargetY, 0);
+  camLerp.target.set(0, camTargetY, 0);
+  studioRefs.savedBodyCam = null;
   state.camView = 'Persp';
   document.getElementById('camViewLabel').textContent = 'Persp';
   document.getElementById('btnCycleCamView').classList.remove('is-active');
@@ -497,3 +983,49 @@ if (btnExportDropdown && exportDropdownMenu) {
     if (exportDropdownWrap && !exportDropdownWrap.contains(e.target)) closeExportMenu();
   });
 }
+
+// Godot Studio Bottom Dock Drop-Up Menus (single-open, edge-safe, stays open on multi-toggle)
+const dropupWraps = Array.from(document.querySelectorAll('[data-gd-dropup]'));
+function closeAllDropups(exceptWrap = null) {
+  dropupWraps.forEach((wrap) => {
+    if (wrap === exceptWrap) return;
+    const menu = wrap.querySelector('[data-dropup-menu]');
+    const trigger = wrap.querySelector('[data-dropup-trigger]');
+    if (menu) menu.classList.add('hidden');
+    if (trigger) {
+      trigger.classList.remove('is-open');
+      trigger.setAttribute('aria-expanded', 'false');
+    }
+  });
+}
+dropupWraps.forEach((wrap) => {
+  const trigger = wrap.querySelector('[data-dropup-trigger]');
+  const menu = wrap.querySelector('[data-dropup-menu]');
+  if (!trigger || !menu) return;
+  trigger.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const willOpen = menu.classList.contains('hidden');
+    closeAllDropups(wrap);
+    menu.classList.toggle('hidden', !willOpen);
+    trigger.classList.toggle('is-open', willOpen);
+    trigger.setAttribute('aria-expanded', String(willOpen));
+    if (willOpen) {
+      // Keep drop-up inside viewport bounds on narrow screens
+      menu.style.left = '0';
+      menu.style.right = 'auto';
+      const rect = menu.getBoundingClientRect();
+      if (rect.right > window.innerWidth - 8) {
+        menu.style.left = 'auto';
+        menu.style.right = '0';
+      }
+    }
+  });
+  menu.addEventListener('click', (e) => {
+    e.stopPropagation();
+  });
+});
+document.addEventListener('click', () => closeAllDropups());
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Escape') closeAllDropups();
+});
+

@@ -1,5 +1,5 @@
 import { SFX } from './audio.js';
-import { showToast } from './state.js';
+import { showToast } from '../ui/hud.js';
 import { renderer, targetMaxPR } from './scene.js';
 
 // 3B. 60 FPS GAMEPLAY VIDEO RECORDER (Canvas 60 FPS + Web Audio SFX)

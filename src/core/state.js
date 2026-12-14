@@ -1,52 +1,12 @@
 // =========================================================================
-// 2. UI REFS & GAME STATE
+// CORE GAME STATE & LIGHTING PRESETS (Pure State — Zero DOM Coupling)
 // =========================================================================
-export const toastEl = document.getElementById('toast');
-export const hurtVignetteEl = document.getElementById('hurt-vignette');
-export const impactFlashEl = document.getElementById('impact-flash');
 export const hudState = {
   impactFlashTimer: 0,
   hudCombatTimer: 0.0,
   touchWakeTimer: 0.0,
   isDesktopInput: !('ontouchstart' in window) && (navigator.maxTouchPoints || 0) === 0
 };
-export function triggerImpactFlash(intensity) {
-  hudState.impactFlashTimer = Math.max(impactFlashTimer, intensity || 0.92);
-  if (impactFlashEl) impactFlashEl.style.opacity = Math.min(0.95, impactFlashTimer).toFixed(2);
-}
-export const grabHudEl = document.getElementById('grab-hud');
-export const grabFillEl = document.getElementById('grab-fill');
-export const grabTimeFillEl = document.getElementById('grab-time-fill');
-export const worldUiLayer = document.getElementById('world-ui-layer');
-export const hpFillEl = document.getElementById('hp-fill');
-export const crystalCountEl = document.getElementById('crystal-count');
-export const koCountEl = document.getElementById('ko-count');
-export const modelBadgeEl = document.getElementById('model-badge');
-export const cdDashEl = document.getElementById('cd-dash');
-export const cdCastEl = document.getElementById('cd-cast');
-export const kataReadoutEl = document.getElementById('kata-readout');
-export const combatHudEl = document.getElementById('combat-hud');
-export const touchControlsEl = document.getElementById('touch-controls');
-if (touchControlsEl) {
-  touchControlsEl.addEventListener('pointerdown', (ev) => {
-    if (ev.pointerType === 'touch') hudState.isDesktopInput = false;
-    hudState.touchWakeTimer = 2.6;
-  }, { passive: true });
-  touchControlsEl.addEventListener('pointermove', (ev) => {
-    if (ev.pointerType === 'touch' && ev.buttons > 0) {
-      hudState.isDesktopInput = false;
-      hudState.touchWakeTimer = 2.6;
-    }
-  }, { passive: true });
-}
-
-let toastTimer = null;
-export function showToast(msg, ms) {
-  toastEl.textContent = msg;
-  toastEl.style.opacity = '1';
-  if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { toastEl.style.opacity = '0'; }, ms || 2400);
-}
 
 export const LIGHT_PRESETS = [
   {
@@ -127,6 +87,7 @@ export const charRefs = {
   r16EyeGroups: [],
   r16BrowGroups: [],
   r16HairSprings: [],
+  handRig: { L: null, R: null },
   boneRigRef: null,
   rig: {},
   isImportedGLB: false,

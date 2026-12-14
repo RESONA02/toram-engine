@@ -246,7 +246,7 @@ const ikDragPlane = new THREE.Plane();
 const ikHitPoint = new THREE.Vector3();
 
 function getActiveCameraForPick() {
-  return state.camView === 'Persp' ? camera : orthoCamera;
+  return state.camView === 'Persp' ? perspCamera : orthoCamera;
 }
 
 function updatePointerNDC(ev) {
@@ -267,7 +267,7 @@ renderer.domElement.addEventListener('pointerdown', (ev) => {
     const camDir = new THREE.Vector3();
     cam.getWorldDirection(camDir);
     ikDragPlane.setFromNormalAndCoplanarPoint(camDir.negate(), hPos);
-    controls.enabled = false;
+    studioRefs.isDragging = false;
     renderer.domElement.style.cursor = 'grabbing';
     ev.stopPropagation();
   }
@@ -288,7 +288,6 @@ window.addEventListener('pointermove', (ev) => {
 const releaseIKDrag = () => {
   if (!studioRefs.activeIKKey) return;
   studioRefs.activeIKKey = null;
-  controls.enabled = true;
   renderer.domElement.style.cursor = '';
 };
 window.addEventListener('pointerup', releaseIKDrag);

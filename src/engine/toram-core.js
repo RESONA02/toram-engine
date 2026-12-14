@@ -164,6 +164,8 @@ export const state = {
   backSlot: 'None',
   weaponColor: '#7c4a2d',
   pose: 'Idle',
+  handPose: 'Auto',
+  gloveStyle: 'Fingerless',
   heightCm: 142,
   weightKg: 39,
   bodyType: 'Female',

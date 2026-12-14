@@ -3,7 +3,7 @@
 export const SFX = {
   ctx: null,
   recDest: null,
-  muted: false,
+  muted: true,
   unlock() {
     if (!this.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;

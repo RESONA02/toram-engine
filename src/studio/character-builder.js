@@ -2,11 +2,11 @@ import { Biometrics } from './math-kernel.js';
 import { state, studioRefs } from './state.js';
 import {
   scene, cageGroup, charRoot, allMeshes, makeClayMat, makeAnimeMat,
-  inkShaderMat, addPart, createFaceTexture, createGeometryByShape, hairKinState
+  inkShaderMat, addPart, createFaceTexture, createGeometryByShape, hairKinState, camLerp
 } from './viewport.js';
 import { syncIKHandlesToRig } from './skeleton-ik.js';
-import { camLerp } from './face-engine.js';
 import { updateRefOverlay } from './controls.js';
+import { buildStylizedBlockyHand } from '../shared/hand-builder.js';
 
 /**
  * Standalone Three.js r128 helper for sculpting a semi-realistic anime base head,
@@ -3162,9 +3162,12 @@ export function buildR16BlockyCharacter(sk, mats) {
     const lBlockH = Math.max(0.08, lowerArmLen) + overlap;
     addPart(elbow, createTaperedBlockGeo(armW * 0.72, armD * 0.74, armW * 0.84, armD * 0.84, lBlockH, 0.006, 0.003), bodyMatMid, [0, -(lBlockH - overlap) * 0.5, 0], [0, 0, 0], true, `Body_LowerArm_${label}`);
 
+    const he = state.handEngine || {};
+
     // Crisp 3D Leather Wristband / Bracer detail in dressed mode
-    if (!isBare) {
-      addPart(elbow, createTaperedBlockGeo(armW * 0.79, armD * 0.81, armW * 0.82, armD * 0.84, 0.024, 0.006, 0.003), clothLeatherMat, [0, -lowerArmLen + 0.020, 0], [0, 0, 0], true, `Cloth_Wristband_${label}`);
+    if (!isBare && he.showWristband !== false) {
+      const wristBandMat = he.gloveTrimColor ? makeAnimeMat(he.gloveTrimColor) : clothLeatherMat;
+      addPart(elbow, createTaperedBlockGeo(armW * 0.79, armD * 0.81, armW * 0.82, armD * 0.84, 0.024, 0.006, 0.003), wristBandMat, [0, -lowerArmLen + 0.020, 0], [0, 0, 0], true, `Cloth_Wristband_${label}`);
     }
 
     const hand = new THREE.Group();
@@ -3172,11 +3175,34 @@ export function buildR16BlockyCharacter(sk, mats) {
     hand.position.set(0, -lowerArmLen, 0);
     elbow.add(hand);
 
-    addJointPlug(hand, armW * 0.32, armW * 0.26, armD * 0.33, bodyMatEnd, [0, 0, 0], `WristJoint_${label}`);
-    const hBlockH = Math.max(0.048, handLen * 0.92) + overlap * 0.55;
-    addPart(hand, createTaperedBlockGeo(armW * 0.72, armD * 0.76, armW * 0.74, armD * 0.78, hBlockH, 0.006, 0.004), bodyMatEnd, [0, -(hBlockH - overlap * 0.55) * 0.5, 0], [0, 0, 0], true, `Body_Hand_${label}`);
+    const customGloveMat = isBare ? null : (he.gloveColor ? makeAnimeMat(he.gloveColor) : clothLeatherDark);
+    const customTrimMat = isBare ? null : (he.gloveTrimColor ? makeAnimeMat(he.gloveTrimColor) : clothLeatherMat);
+    const gauntletPlateMat = isBare ? null : makeAnimeMat(he.gauntletColor || '#7b8494');
+    const handHandle = buildStylizedBlockyHand({
+      hand,
+      sideSign,
+      label,
+      armW,
+      armD,
+      handLen,
+      overlap,
+      isMale,
+      isBare,
+      gloveStyle: state.gloveStyle,
+      handScale: he.handScale ?? 1.0,
+      palmWidth: he.palmWidth ?? 1.0,
+      fingerLength: he.fingerLength ?? 1.0,
+      fingerThickness: he.fingerThickness ?? 1.0,
+      skinMat: bodyMatEnd,
+      gloveMat: customGloveMat,
+      gloveTrimMat: customTrimMat,
+      gauntletPlateMat,
+      addPart,
+      addJointPlug,
+      createTaperedBlockGeo
+    });
 
-    return { arm, elbow, hand };
+    return { arm, elbow, hand, handHandle };
   }
 
   const lArmRig = buildBlockyArm(1, 'L');
@@ -3268,7 +3294,8 @@ export function buildR16BlockyCharacter(sk, mats) {
     lHand: lArmRig.hand, rHand: rArmRig.hand,
     lLeg: lLegRig.leg, rLeg: rLegRig.leg,
     lKnee: lLegRig.knee, rKnee: rLegRig.knee,
-    lFoot: lLegRig.foot, rFoot: rLegRig.foot
+    lFoot: lLegRig.foot, rFoot: rLegRig.foot,
+    handRig: { L: lArmRig.handHandle, R: rArmRig.handHandle }
   };
 }
 
@@ -3285,6 +3312,7 @@ export function rebuildCharacter() {
   studioRefs.r16EyeGroups = [];
   studioRefs.r16BrowGroups = [];
   studioRefs.r16HairSprings = [];
+  studioRefs.handRig = { L: null, R: null };
   hairKinState.initialized = false;
 
   const baseClayMat = makeClayMat('#c8bfb6');
@@ -3314,6 +3342,7 @@ export function rebuildCharacter() {
     root = r16.root; hips = r16.hips; chest = r16.chest; neck = r16.neck; head = r16.head;
     lArm = r16.lArm; rArm = r16.rArm; lElbow = r16.lElbow; rElbow = r16.rElbow; lHand = r16.lHand; rHand = r16.rHand;
     lLeg = r16.lLeg; rLeg = r16.rLeg; lKnee = r16.lKnee; rKnee = r16.rKnee; lFoot = r16.lFoot; rFoot = r16.rFoot;
+    studioRefs.handRig = r16.handRig || { L: null, R: null };
   } else {
   // 1) Hips / Pelvis (Center of Gravity)
   hips = new THREE.Group();
@@ -3632,7 +3661,11 @@ export function rebuildCharacter() {
     const hOff = 0.125 * (state.heightCm / 158);
     hPos.y += hOff;
     camLerp.target.copy(hPos);
-    camLerp.pos.set(hPos.x + 0.08, hPos.y + 0.02, hPos.z + 0.82);
+    if (!camLerp.active) {
+      camLerp.theta = studioRefs.camTheta;
+      camLerp.phi = studioRefs.camPhi;
+      camLerp.dist = studioRefs.camDist;
+    }
     camLerp.active = true;
   }
   if (typeof updateRefOverlay === 'function') updateRefOverlay();

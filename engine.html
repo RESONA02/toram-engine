@@ -27,6 +27,10 @@
     </div>
 
     <div class="flex items-center gap-1.5 shrink-0">
+      <a href="/?game=1" class="studio-btn no-underline" title="สลับไปหน้า Toram 3D Game">
+        <i data-lucide="gamepad-2" class="w-3.5 h-3.5"></i>
+        <span>3D Game</span>
+      </a>
       <button id="btnOpenModal" type="button" class="studio-btn" title="ดู/โหลด JSON และ AI Prompt">
         <i data-lucide="braces" class="w-3.5 h-3.5"></i>
         <span>JSON</span>
@@ -86,9 +90,13 @@
   </header>
 
   <!-- Full-Stage 3D Viewport -->
-  <main class="relative flex-1 min-h-0 w-full bg-[#1c1d22] overflow-hidden">
+  <main class="relative flex-1 min-h-0 w-full studio-viewport-bg overflow-hidden">
     <img id="refOverlayImg" alt="Reference Overlay" class="hidden absolute inset-0 m-auto h-full w-auto max-w-none max-h-none pointer-events-none select-none z-0" style="opacity: 0.40; transform: translate(0%, 0%) scale(1);" />
     <div id="viewport" class="relative z-10 w-full h-full cursor-grab active:cursor-grabbing touch-none"></div>
+    <!-- Interactive 3D Axis Orientation Gizmo -->
+    <div id="axisGizmoWrap" class="gd-gizmo-wrap" title="คลิกแกน X/Y/Z เพื่อล็อกมุมกล้อง หรือลากเพื่อหมุนมุมมอง">
+      <canvas id="axisGizmoCanvas"></canvas>
+    </div>
   </main>
 
   <!-- Docked Blender-Style Reference Image Bar (hidden until Ref Img toggled) -->
@@ -136,219 +144,1325 @@
     </div>
     <div class="mt-1 text-[10px] text-zinc-400">ลากวงกลมสีฟ้า/เขียว (มือ) • เหลือง/ชมพู (เท้า) • ม่วง (สายตา)</div>
   </div>
-    <!-- Docked Studio Face Engine Customizer Drawer (hidden until Face mode active) -->
-  <aside id="faceStudioDrawer" class="hidden fixed right-2 z-40 w-[272px] max-w-[calc(100vw-16px)] max-h-[calc(100dvh-104px)] bg-[#18181c]/95 border border-[#27272d] rounded-lg shadow-2xl backdrop-blur-md flex flex-col overflow-hidden text-xs select-none" style="top: 52px;">
-    <div class="px-3 py-2 border-b border-[#27272d] flex items-center justify-between shrink-0">
-      <div class="flex items-center gap-1.5">
-        <i data-lucide="scan-face" class="w-3.5 h-3.5 text-sky-400"></i>
-        <span class="font-semibold text-[#f4f4f5] text-[12px]">Face Engine</span>
-        <span class="mono text-[10px] text-[#71717a]">Headless</span>
+    <!-- Docked Godot Studio Style Face Engine Inspector (hidden until Face mode active) -->
+  <aside id="faceStudioDrawer" class="hidden fixed right-2 z-40 w-[268px] max-w-[calc(100vw-16px)] max-h-[calc(100dvh-100px)] gd-inspector flex flex-col overflow-hidden select-none" style="top: 50px;">
+    <!-- Godot Inspector Header Bar -->
+    <div class="gd-header shrink-0">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-[#6ab0e8] shrink-0"></i>
+        <span class="font-semibold text-[#eef3fa] text-[11px] truncate">FaceEngine</span>
+        <span class="text-[#5d6b7e] text-[10px]">·</span>
+        <span class="text-[#8a99ad] text-[10px] truncate">Inspector</span>
       </div>
-      <div class="flex items-center gap-1">
-        <button id="btnFaceRandom" type="button" class="px-1.5 py-0.5 rounded bg-[#27272d] hover:bg-[#32323a] text-[#e4e4e7] text-[10px]" title="สุ่มใบหน้าใหม่">Random</button>
-        <button id="btnFaceCopyJson" type="button" class="px-1.5 py-0.5 rounded bg-[#27272d] hover:bg-[#32323a] text-sky-400 text-[10px] mono" title="คัดลอก Face JSON">JSON</button>
-        <button id="btnFaceClose" type="button" class="p-1 rounded hover:bg-[#2d2e35] text-[#a1a1aa]" title="ปิดและซูมกลับเต็มตัว">
+      <div class="flex items-center gap-0.5 shrink-0">
+        <button id="btnFaceCollapseAll" type="button" class="gd-icon-btn" title="พับ/กางหมวดหมู่ทั้งหมด">
+          <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="btnFaceRandom" type="button" class="gd-icon-btn" title="สุ่มใบหน้าใหม่">
+          <i data-lucide="dices" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="btnFaceReset" type="button" class="gd-icon-btn" title="รีเซ็ตค่าเริ่มต้น">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="btnFaceCopyJson" type="button" class="gd-icon-btn" title="คัดลอก Face JSON">
+          <i data-lucide="braces" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="btnFaceClose" type="button" class="gd-icon-btn" title="ปิดและซูมกลับเต็มตัว">
           <i data-lucide="x" class="w-3.5 h-3.5"></i>
         </button>
       </div>
     </div>
 
-    <div class="p-2.5 overflow-y-auto space-y-3 flex-1">
-      <div>
-        <div class="text-[10px] uppercase tracking-wider text-[#71717a] mb-1">Presets</div>
-        <div id="facePresetsRow" class="grid grid-cols-5 gap-1">
-          <button type="button" data-face-preset="Default" class="face-pill px-1 py-1 rounded bg-[#27272d] hover:bg-[#34353e] text-[10px] text-[#e4e4e7]">Default</button>
-          <button type="button" data-face-preset="Kawaii" class="face-pill px-1 py-1 rounded bg-[#27272d] hover:bg-[#34353e] text-[10px] text-[#e4e4e7]">Kawaii</button>
-          <button type="button" data-face-preset="Cool" class="face-pill px-1 py-1 rounded bg-[#27272d] hover:bg-[#34353e] text-[10px] text-[#e4e4e7]">Cool</button>
-          <button type="button" data-face-preset="Battle" class="face-pill px-1 py-1 rounded bg-[#27272d] hover:bg-[#34353e] text-[10px] text-[#e4e4e7]">Battle</button>
-          <button type="button" data-face-preset="Scholar" class="face-pill px-1 py-1 rounded bg-[#27272d] hover:bg-[#34353e] text-[10px] text-[#e4e4e7]">Scholar</button>
+    <!-- Categorized Collapsible Godot Inspector Body -->
+    <div class="gd-scroll flex-1">
+      <!-- Category 1: Base & Head -->
+      <details class="gd-section" open>
+        <summary class="gd-section-header">
+          <span class="flex items-center gap-1.5">
+            <i data-lucide="chevron-right" class="gd-caret"></i>
+            <span>Base &amp; Head</span>
+          </span>
+        </summary>
+        <div class="gd-body">
+          <div class="gd-row">
+            <span class="gd-label">Preset</span>
+            <div class="gd-enum" data-gd-preset>
+              <button type="button" class="gd-step-btn" data-cycle="-1" title="Preset ก่อนหน้า"><i data-lucide="chevron-left" class="w-3 h-3"></i></button>
+              <select id="selFacePreset" class="gd-select" aria-label="Face Preset">
+                <option value="Default">Default</option>
+                <option value="Kawaii">Kawaii</option>
+                <option value="Cool">Cool</option>
+                <option value="Battle">Battle</option>
+                <option value="Scholar">Scholar</option>
+                <option value="Custom">Custom</option>
+              </select>
+              <button type="button" class="gd-step-btn" data-cycle="1" title="Preset ถัดไป"><i data-lucide="chevron-right" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Head Shape</span>
+            <div class="gd-enum" data-gd-enum="headShape">
+              <button type="button" class="gd-step-btn" data-cycle="-1" title="ก่อนหน้า"><i data-lucide="chevron-left" class="w-3 h-3"></i></button>
+              <select class="gd-select" aria-label="Head Shape">
+                <option value="Roblox">Roblox Rounded</option>
+                <option value="Cube">Square Cube</option>
+              </select>
+              <button type="button" class="gd-step-btn" data-cycle="1" title="ถัดไป"><i data-lucide="chevron-right" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Expression</span>
+            <div class="gd-enum" data-gd-enum="expression">
+              <button type="button" class="gd-step-btn" data-cycle="-1" title="ก่อนหน้า"><i data-lucide="chevron-left" class="w-3 h-3"></i></button>
+              <select class="gd-select" aria-label="Expression">
+                <option value="Neutral">Neutral</option>
+                <option value="Happy">Happy</option>
+                <option value="Angry">Angry</option>
+                <option value="Surprised">Surprised</option>
+              </select>
+              <button type="button" class="gd-step-btn" data-cycle="1" title="ถัดไป"><i data-lucide="chevron-right" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Skin Tone</span>
+            <label class="gd-color-field">
+              <input id="faceSkinCol" type="color" value="#f7cbb0" class="gd-color-input" />
+              <span id="hexFaceSkin" class="gd-color-hex">#F7CBB0</span>
+            </label>
+          </div>
         </div>
-      </div>
+      </details>
 
-      <div>
-        <div class="text-[10px] uppercase tracking-wider text-[#71717a] mb-1">Head Shape</div>
-        <div class="grid grid-cols-2 gap-1" data-face-group="headShape">
-          <button type="button" data-face-val="Roblox" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Roblox Rounded</button>
-          <button type="button" data-face-val="Cube" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Square Cube</button>
+      <!-- Category 2: Eyes -->
+      <details class="gd-section" open>
+        <summary class="gd-section-header">
+          <span class="flex items-center gap-1.5">
+            <i data-lucide="chevron-right" class="gd-caret"></i>
+            <span>Eyes</span>
+          </span>
+        </summary>
+        <div class="gd-body">
+          <div class="gd-row">
+            <span class="gd-label">Eye Style</span>
+            <div class="gd-enum" data-gd-enum="eyeStyle">
+              <button type="button" class="gd-step-btn" data-cycle="-1" title="ก่อนหน้า"><i data-lucide="chevron-left" class="w-3 h-3"></i></button>
+              <select class="gd-select" aria-label="Eye Style">
+                <option value="Roblox">Roblox UGC</option>
+                <option value="Anime">Anime</option>
+                <option value="Sharp">Sharp</option>
+                <option value="Cute">Cute</option>
+                <option value="Sleepy">Sleepy</option>
+                <option value="Starry">Starry</option>
+                <option value="Minimal">Minimal</option>
+              </select>
+              <button type="button" class="gd-step-btn" data-cycle="1" title="ถัดไป"><i data-lucide="chevron-right" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Odd-Eye</span>
+            <label class="gd-check-field">
+              <input id="faceOddEyeChk" type="checkbox" checked class="accent-[#478cbf] cursor-pointer" />
+              <span id="lblFaceOddEye">On</span>
+            </label>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Left Eye</span>
+            <label class="gd-color-field">
+              <input id="faceLeftEyeCol" type="color" value="#10b981" class="gd-color-input" />
+              <span id="hexFaceLeftEye" class="gd-color-hex">#10B981</span>
+            </label>
+          </div>
+
+          <div id="rowFaceRightEye" class="gd-row">
+            <span class="gd-label">Right Eye</span>
+            <label class="gd-color-field">
+              <input id="faceRightEyeCol" type="color" value="#f59e0b" class="gd-color-input" />
+              <span id="hexFaceRightEye" class="gd-color-hex">#F59E0B</span>
+            </label>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Eye Spacing</span>
+            <div class="gd-spin-wrap" data-gd-slider="eyeSpacing" data-default="1.00" data-digits="2">
+              <div class="gd-slider">
+                <div class="gd-slider-track">
+                  <div class="gd-slider-fill" style="--pct: 41.7%"></div>
+                  <span id="valFaceSpacing" class="gd-slider-val">1.00</span>
+                  <input id="rngFaceSpacing" type="range" min="0.80" max="1.28" step="0.02" value="1.00" class="gd-range-overlay" />
+                </div>
+                <div class="gd-spin-btns">
+                  <button type="button" class="gd-step-btn" data-step="1" title="เพิ่ม"><i data-lucide="chevron-up" class="w-2.5 h-2.5"></i></button>
+                  <button type="button" class="gd-step-btn" data-step="-1" title="ลด"><i data-lucide="chevron-down" class="w-2.5 h-2.5"></i></button>
+                </div>
+              </div>
+              <button type="button" class="gd-revert-btn is-default" data-revert title="คืนค่าเริ่มต้น"><i data-lucide="rotate-ccw" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Eye Scale</span>
+            <div class="gd-spin-wrap" data-gd-slider="eyeScale" data-default="1.00" data-digits="2">
+              <div class="gd-slider">
+                <div class="gd-slider-track">
+                  <div class="gd-slider-fill" style="--pct: 47.2%"></div>
+                  <span id="valFaceEyeScale" class="gd-slider-val">1.00</span>
+                  <input id="rngFaceEyeScale" type="range" min="0.75" max="1.28" step="0.02" value="1.00" class="gd-range-overlay" />
+                </div>
+                <div class="gd-spin-btns">
+                  <button type="button" class="gd-step-btn" data-step="1" title="เพิ่ม"><i data-lucide="chevron-up" class="w-2.5 h-2.5"></i></button>
+                  <button type="button" class="gd-step-btn" data-step="-1" title="ลด"><i data-lucide="chevron-down" class="w-2.5 h-2.5"></i></button>
+                </div>
+              </div>
+              <button type="button" class="gd-revert-btn is-default" data-revert title="คืนค่าเริ่มต้น"><i data-lucide="rotate-ccw" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Eye Height</span>
+            <div class="gd-spin-wrap" data-gd-slider="eyeY" data-default="0.000" data-digits="3">
+              <div class="gd-slider">
+                <div class="gd-slider-track">
+                  <div class="gd-slider-fill" style="--pct: 50%"></div>
+                  <span id="valFaceEyeY" class="gd-slider-val">0.000</span>
+                  <input id="rngFaceEyeY" type="range" min="-0.04" max="0.04" step="0.005" value="0.00" class="gd-range-overlay" />
+                </div>
+                <div class="gd-spin-btns">
+                  <button type="button" class="gd-step-btn" data-step="1" title="เลื่อนขึ้น"><i data-lucide="chevron-up" class="w-2.5 h-2.5"></i></button>
+                  <button type="button" class="gd-step-btn" data-step="-1" title="เลื่อนลง"><i data-lucide="chevron-down" class="w-2.5 h-2.5"></i></button>
+                </div>
+              </div>
+              <button type="button" class="gd-revert-btn is-default" data-revert title="คืนค่าเริ่มต้น"><i data-lucide="rotate-ccw" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Eye Nudge</span>
+            <div class="gd-nudge-group">
+              <button type="button" class="gd-nudge-btn" data-nudge="left" title="ชิดเข้า (Spacing -)"><i data-lucide="arrow-left" class="w-3 h-3"></i></button>
+              <button type="button" class="gd-nudge-btn" data-nudge="right" title="ห่างออก (Spacing +)"><i data-lucide="arrow-right" class="w-3 h-3"></i></button>
+              <button type="button" class="gd-nudge-btn" data-nudge="up" title="ขยับขึ้น (Eye Y +)"><i data-lucide="arrow-up" class="w-3 h-3"></i></button>
+              <button type="button" class="gd-nudge-btn" data-nudge="down" title="ขยับลง (Eye Y -)"><i data-lucide="arrow-down" class="w-3 h-3"></i></button>
+              <button type="button" class="gd-nudge-btn" data-nudge="reset" title="รีเซ็ตตำแหน่งตา"><i data-lucide="rotate-ccw" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Pupil Scale</span>
+            <div class="gd-spin-wrap" data-gd-slider="pupilScale" data-default="1.00" data-digits="2">
+              <div class="gd-slider">
+                <div class="gd-slider-track">
+                  <div class="gd-slider-fill" style="--pct: 53.3%"></div>
+                  <span id="valFacePupil" class="gd-slider-val">1.00</span>
+                  <input id="rngFacePupil" type="range" min="0.60" max="1.35" step="0.05" value="1.00" class="gd-range-overlay" />
+                </div>
+                <div class="gd-spin-btns">
+                  <button type="button" class="gd-step-btn" data-step="1" title="เพิ่ม"><i data-lucide="chevron-up" class="w-2.5 h-2.5"></i></button>
+                  <button type="button" class="gd-step-btn" data-step="-1" title="ลด"><i data-lucide="chevron-down" class="w-2.5 h-2.5"></i></button>
+                </div>
+              </div>
+              <button type="button" class="gd-revert-btn is-default" data-revert title="คืนค่าเริ่มต้น"><i data-lucide="rotate-ccw" class="w-3 h-3"></i></button>
+            </div>
+          </div>
         </div>
-      </div>
+      </details>
 
-      <div>
-        <div class="text-[10px] uppercase tracking-wider text-[#71717a] mb-1">Eye Style</div>
-        <div class="grid grid-cols-3 gap-1" data-face-group="eyeStyle">
-          <button type="button" data-face-val="Roblox" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Roblox UGC</button>
-          <button type="button" data-face-val="Anime" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Anime</button>
-          <button type="button" data-face-val="Sharp" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Sharp</button>
-          <button type="button" data-face-val="Cute" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Cute</button>
-          <button type="button" data-face-val="Sleepy" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Sleepy</button>
-          <button type="button" data-face-val="Starry" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Starry</button>
+      <!-- Category 3: Brows, Nose & Mouth -->
+      <details class="gd-section" open>
+        <summary class="gd-section-header">
+          <span class="flex items-center gap-1.5">
+            <i data-lucide="chevron-right" class="gd-caret"></i>
+            <span>Brows, Nose &amp; Mouth</span>
+          </span>
+        </summary>
+        <div class="gd-body">
+          <div class="gd-row">
+            <span class="gd-label">Eyebrows</span>
+            <div class="gd-enum" data-gd-enum="browStyle">
+              <button type="button" class="gd-step-btn" data-cycle="-1" title="ก่อนหน้า"><i data-lucide="chevron-left" class="w-3 h-3"></i></button>
+              <select class="gd-select" aria-label="Eyebrows">
+                <option value="Normal">Normal</option>
+                <option value="Thick">Thick</option>
+                <option value="Thin">Thin</option>
+                <option value="Arched">Arched</option>
+                <option value="Short">Short</option>
+              </select>
+              <button type="button" class="gd-step-btn" data-cycle="1" title="ถัดไป"><i data-lucide="chevron-right" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Nose</span>
+            <div class="gd-enum" data-gd-enum="noseStyle">
+              <button type="button" class="gd-step-btn" data-cycle="-1" title="ก่อนหน้า"><i data-lucide="chevron-left" class="w-3 h-3"></i></button>
+              <select class="gd-select" aria-label="Nose">
+                <option value="None">None</option>
+                <option value="Blocky">Blocky</option>
+                <option value="Button">Button</option>
+                <option value="Sharp">Sharp</option>
+              </select>
+              <button type="button" class="gd-step-btn" data-cycle="1" title="ถัดไป"><i data-lucide="chevron-right" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Mouth</span>
+            <div class="gd-enum" data-gd-enum="mouthStyle">
+              <button type="button" class="gd-step-btn" data-cycle="-1" title="ก่อนหน้า"><i data-lucide="chevron-left" class="w-3 h-3"></i></button>
+              <select class="gd-select" aria-label="Mouth">
+                <option value="Line">Line</option>
+                <option value="Smile">Smile</option>
+                <option value="Blep">Blep :3</option>
+                <option value="Smirk">Smirk</option>
+                <option value="Open">Open</option>
+                <option value="Pout">Pout</option>
+              </select>
+              <button type="button" class="gd-step-btn" data-cycle="1" title="ถัดไป"><i data-lucide="chevron-right" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Mouth Scale</span>
+            <div class="gd-spin-wrap" data-gd-slider="mouthScale" data-default="1.00" data-digits="2">
+              <div class="gd-slider">
+                <div class="gd-slider-track">
+                  <div class="gd-slider-fill" style="--pct: 42.9%"></div>
+                  <span id="valFaceMouthScale" class="gd-slider-val">1.00</span>
+                  <input id="rngFaceMouthScale" type="range" min="0.70" max="1.40" step="0.05" value="1.00" class="gd-range-overlay" />
+                </div>
+                <div class="gd-spin-btns">
+                  <button type="button" class="gd-step-btn" data-step="1" title="เพิ่ม"><i data-lucide="chevron-up" class="w-2.5 h-2.5"></i></button>
+                  <button type="button" class="gd-step-btn" data-step="-1" title="ลด"><i data-lucide="chevron-down" class="w-2.5 h-2.5"></i></button>
+                </div>
+              </div>
+              <button type="button" class="gd-revert-btn is-default" data-revert title="คืนค่าเริ่มต้น"><i data-lucide="rotate-ccw" class="w-3 h-3"></i></button>
+            </div>
+          </div>
         </div>
-      </div>
+      </details>
 
-      <div class="grid grid-cols-3 gap-1.5 items-center bg-[#121216] border border-[#27272d] rounded p-2">
-        <label class="flex flex-col gap-0.5 text-[10px] text-[#a1a1aa]">
-          <span>Eye L</span>
-          <input id="faceLeftEyeCol" type="color" value="#10b981" class="w-full h-6 rounded bg-transparent border border-[#3f3f46] cursor-pointer" />
-        </label>
-        <label class="flex flex-col gap-0.5 text-[10px] text-[#a1a1aa]">
-          <span>Eye R</span>
-          <input id="faceRightEyeCol" type="color" value="#f59e0b" class="w-full h-6 rounded bg-transparent border border-[#3f3f46] cursor-pointer" />
-        </label>
-        <label class="flex flex-col gap-0.5 text-[10px] text-[#a1a1aa]">
-          <span>Skin</span>
-          <input id="faceSkinCol" type="color" value="#f7cbb0" class="w-full h-6 rounded bg-transparent border border-[#3f3f46] cursor-pointer" />
-        </label>
-        <label class="col-span-3 flex items-center justify-between pt-1 text-[10px] text-[#a1a1aa] cursor-pointer">
-          <span>Odd-Eye (ตาสองสี)</span>
-          <input id="faceOddEyeChk" type="checkbox" checked class="accent-sky-400 cursor-pointer" />
-        </label>
-      </div>
+      <!-- Category 4: Blush & Accessory -->
+      <details class="gd-section">
+        <summary class="gd-section-header">
+          <span class="flex items-center gap-1.5">
+            <i data-lucide="chevron-right" class="gd-caret"></i>
+            <span>Blush &amp; Accessory</span>
+          </span>
+        </summary>
+        <div class="gd-body">
+          <div class="gd-row">
+            <span class="gd-label">Blush</span>
+            <div class="gd-enum" data-gd-enum="blushStyle">
+              <button type="button" class="gd-step-btn" data-cycle="-1" title="ก่อนหน้า"><i data-lucide="chevron-left" class="w-3 h-3"></i></button>
+              <select class="gd-select" aria-label="Blush">
+                <option value="Soft">Soft</option>
+                <option value="Lines">Lines</option>
+                <option value="Full">Full</option>
+                <option value="None">None</option>
+              </select>
+              <button type="button" class="gd-step-btn" data-cycle="1" title="ถัดไป"><i data-lucide="chevron-right" class="w-3 h-3"></i></button>
+            </div>
+          </div>
 
-      <div class="space-y-2 bg-[#121216] border border-[#27272d] rounded p-2">
-        <label class="block">
-          <div class="flex justify-between text-[10px] text-[#a1a1aa]"><span>Eye Spacing</span><span id="valFaceSpacing" class="mono text-[#f4f4f5]">1.00</span></div>
-          <input id="rngFaceSpacing" type="range" min="0.80" max="1.28" step="0.02" value="1.00" class="w-full accent-sky-400 cursor-pointer" />
-        </label>
-        <label class="block">
-          <div class="flex justify-between text-[10px] text-[#a1a1aa]"><span>Eye Size</span><span id="valFaceEyeScale" class="mono text-[#f4f4f5]">1.00</span></div>
-          <input id="rngFaceEyeScale" type="range" min="0.75" max="1.28" step="0.02" value="1.00" class="w-full accent-sky-400 cursor-pointer" />
-        </label>
-        <label class="block">
-          <div class="flex justify-between text-[10px] text-[#a1a1aa]"><span>Eye Height</span><span id="valFaceEyeY" class="mono text-[#f4f4f5]">0.00</span></div>
-          <input id="rngFaceEyeY" type="range" min="-0.04" max="0.04" step="0.005" value="0.00" class="w-full accent-sky-400 cursor-pointer" />
-        </label>
-        <label class="block">
-          <div class="flex justify-between text-[10px] text-[#a1a1aa]"><span>Pupil Size</span><span id="valFacePupil" class="mono text-[#f4f4f5]">1.00</span></div>
-          <input id="rngFacePupil" type="range" min="0.60" max="1.35" step="0.05" value="1.00" class="w-full accent-sky-400 cursor-pointer" />
-        </label>
-        <label class="block">
-          <div class="flex justify-between text-[10px] text-[#a1a1aa]"><span>Mouth Size</span><span id="valFaceMouthScale" class="mono text-[#f4f4f5]">1.00</span></div>
-          <input id="rngFaceMouthScale" type="range" min="0.70" max="1.40" step="0.05" value="1.00" class="w-full accent-sky-400 cursor-pointer" />
-        </label>
-      </div>
-
-      <div>
-        <div class="text-[10px] uppercase tracking-wider text-[#71717a] mb-1">Eyebrows</div>
-        <div class="grid grid-cols-5 gap-1" data-face-group="browStyle">
-          <button type="button" data-face-val="Normal" class="face-opt px-1 py-1 rounded bg-[#27272d] text-[10px]">Norm</button>
-          <button type="button" data-face-val="Thick" class="face-opt px-1 py-1 rounded bg-[#27272d] text-[10px]">Thick</button>
-          <button type="button" data-face-val="Thin" class="face-opt px-1 py-1 rounded bg-[#27272d] text-[10px]">Thin</button>
-          <button type="button" data-face-val="Arched" class="face-opt px-1 py-1 rounded bg-[#27272d] text-[10px]">Arch</button>
-          <button type="button" data-face-val="Short" class="face-opt px-1 py-1 rounded bg-[#27272d] text-[10px]">Short</button>
+          <div class="gd-row">
+            <span class="gd-label">Accessory</span>
+            <div class="gd-enum" data-gd-enum="accessory">
+              <button type="button" class="gd-step-btn" data-cycle="-1" title="ก่อนหน้า"><i data-lucide="chevron-left" class="w-3 h-3"></i></button>
+              <select class="gd-select" aria-label="Accessory">
+                <option value="None">None</option>
+                <option value="Glasses">Glasses</option>
+                <option value="RoundGlasses">Round Glasses</option>
+                <option value="EyePatch">Eye Patch</option>
+                <option value="Bandaid">Bandaid</option>
+                <option value="Scar">Scar</option>
+              </select>
+              <button type="button" class="gd-step-btn" data-cycle="1" title="ถัดไป"><i data-lucide="chevron-right" class="w-3 h-3"></i></button>
+            </div>
+          </div>
         </div>
-      </div>
-
-      <div>
-        <div class="text-[10px] uppercase tracking-wider text-[#71717a] mb-1">Nose</div>
-        <div class="grid grid-cols-4 gap-1" data-face-group="noseStyle">
-          <button type="button" data-face-val="Blocky" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Blocky</button>
-          <button type="button" data-face-val="Button" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Button</button>
-          <button type="button" data-face-val="Sharp" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Sharp</button>
-          <button type="button" data-face-val="None" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">None</button>
-        </div>
-      </div>
-
-      <div>
-        <div class="text-[10px] uppercase tracking-wider text-[#71717a] mb-1">Mouth</div>
-        <div class="grid grid-cols-3 gap-1" data-face-group="mouthStyle">
-          <button type="button" data-face-val="Line" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Line</button>
-          <button type="button" data-face-val="Smile" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Smile</button>
-          <button type="button" data-face-val="Blep" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Blep :3</button>
-          <button type="button" data-face-val="Smirk" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Smirk</button>
-          <button type="button" data-face-val="Open" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Open</button>
-          <button type="button" data-face-val="Pout" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Pout</button>
-        </div>
-      </div>
-
-      <div>
-        <div class="text-[10px] uppercase tracking-wider text-[#71717a] mb-1">Blush</div>
-        <div class="grid grid-cols-4 gap-1" data-face-group="blushStyle">
-          <button type="button" data-face-val="Soft" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Soft</button>
-          <button type="button" data-face-val="Lines" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Lines</button>
-          <button type="button" data-face-val="Full" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Full</button>
-          <button type="button" data-face-val="None" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">None</button>
-        </div>
-      </div>
-
-      <div>
-        <div class="text-[10px] uppercase tracking-wider text-[#71717a] mb-1">Face Accessory</div>
-        <div class="grid grid-cols-3 gap-1" data-face-group="accessory">
-          <button type="button" data-face-val="None" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">None</button>
-          <button type="button" data-face-val="Glasses" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Glasses</button>
-          <button type="button" data-face-val="RoundGlasses" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Round</button>
-          <button type="button" data-face-val="EyePatch" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">EyePatch</button>
-          <button type="button" data-face-val="Bandaid" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Bandaid</button>
-          <button type="button" data-face-val="Scar" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Scar</button>
-        </div>
-      </div>
+      </details>
     </div>
   </aside>
-  <footer class="h-11 px-2 sm:px-3 bg-[#18181c] border-t border-[#27272d] flex items-center justify-between gap-1 shrink-0 overflow-x-auto">
-    <div class="flex items-center gap-0.5 sm:gap-1">
-      <button id="btnToggleSpin" type="button" class="studio-btn">
-        <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
-        <span>Spin</span>
-      </button>
-      <button id="btnToggleWire" type="button" class="studio-btn">
-        <i data-lucide="grid" class="w-3.5 h-3.5"></i>
-        <span>Wire</span>
-      </button>
-      <button id="btnToggleOutline" type="button" class="studio-btn is-active">
-        <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i>
-        <span>Line Art</span>
-      </button>
-      <button id="btnToggleSkel" type="button" class="studio-btn">
-        <i data-lucide="bone" class="w-3.5 h-3.5"></i>
-        <span>Bones</span>
-      </button>
-      <button id="btnToggleIK" type="button" class="studio-btn" title="เปิดระบบ Kinematics (2-Bone IK) ลากจุดควบคุมมือ เท้า และสายตาได้ทันที">
-        <i data-lucide="crosshair" class="w-3.5 h-3.5"></i>
-        <span>IK</span>
-      </button>
-      <button id="btnToggleFaceStudio" type="button" class="studio-btn" title="ซูมไปที่ใบหน้าเพื่อปรับแต่งด้วย Face Engine (Headless)">
-        <i data-lucide="scan-face" class="w-3.5 h-3.5"></i>
+
+  <!-- Godot 4 Style HandEngine Inspector Dock -->
+  <aside id="handStudioDrawer" class="hidden fixed right-2 z-40 w-[268px] max-w-[calc(100vw-16px)] max-h-[calc(100dvh-100px)] gd-inspector flex flex-col overflow-hidden select-none" style="top: 50px;">
+    <!-- Godot Inspector Header Bar -->
+    <div class="gd-header shrink-0">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <i data-lucide="hand" class="w-3.5 h-3.5 text-[#6ab0e8] shrink-0"></i>
+        <span class="font-semibold text-[#eef3fa] text-[11px] truncate">HandEngine</span>
+        <span class="text-[#5d6b7e] text-[10px]">·</span>
+        <span class="text-[#8a99ad] text-[10px] truncate">Inspector</span>
+      </div>
+      <div class="flex items-center gap-0.5 shrink-0">
+        <button id="btnHandCollapseAll" type="button" class="gd-icon-btn" title="พับ/กางหมวดหมู่ทั้งหมด">
+          <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="btnHandRandom" type="button" class="gd-icon-btn" title="สุ่มสไตล์มือและท่ามือ">
+          <i data-lucide="dices" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="btnHandReset" type="button" class="gd-icon-btn" title="รีเซ็ตค่าเริ่มต้น">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="btnHandCopyJson" type="button" class="gd-icon-btn" title="คัดลอก Hand JSON">
+          <i data-lucide="braces" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="btnHandClose" type="button" class="gd-icon-btn" title="ปิดและซูมกลับเต็มตัว">
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Categorized Collapsible Godot Inspector Body -->
+    <div class="gd-scroll flex-1">
+      <!-- Category 1: Pose & Focus -->
+      <details class="gd-section" open>
+        <summary class="gd-section-header">
+          <span class="flex items-center gap-1.5">
+            <i data-lucide="chevron-right" class="gd-caret"></i>
+            <span>Pose &amp; Focus</span>
+          </span>
+        </summary>
+        <div class="gd-body">
+          <div class="gd-row">
+            <span class="gd-label">Preset</span>
+            <div class="gd-enum" data-gd-hand-preset>
+              <button type="button" class="gd-step-btn" data-cycle="-1" title="Preset ก่อนหน้า"><i data-lucide="chevron-left" class="w-3 h-3"></i></button>
+              <select id="selHandPreset" class="gd-select" aria-label="Hand Preset">
+                <option value="Default">Default</option>
+                <option value="SwordGrip">Sword Grip</option>
+                <option value="Brawler">Brawler</option>
+                <option value="Knight">Knight Gauntlet</option>
+                <option value="Spellcaster">Spellcaster</option>
+                <option value="PeaceSign">Peace Sign</option>
+                <option value="MagicOrb">Magic Orb</option>
+                <option value="NinjaSeal">Ninja Seal</option>
+                <option value="RockStar">Rock Star</option>
+                <option value="KawaiiHeart">Kawaii Heart</option>
+                <option value="Custom">Custom</option>
+              </select>
+              <button type="button" class="gd-step-btn" data-cycle="1" title="Preset ถัดไป"><i data-lucide="chevron-right" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Focus Side</span>
+            <div class="gd-enum" data-gd-hand-enum="focusSide">
+              <button type="button" class="gd-step-btn" data-cycle="-1" title="ก่อนหน้า"><i data-lucide="chevron-left" class="w-3 h-3"></i></button>
+              <select class="gd-select" aria-label="Focus Side">
+                <option value="Right">Right Hand</option>
+                <option value="Left">Left Hand</option>
+                <option value="Both">Both Hands</option>
+              </select>
+              <button type="button" class="gd-step-btn" data-cycle="1" title="ถัดไป"><i data-lucide="chevron-right" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Mirror L/R</span>
+            <label class="gd-check-field">
+              <input id="handMirrorChk" type="checkbox" checked class="accent-[#478cbf]" />
+              <span id="lblHandMirror">On</span>
+            </label>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Right Pose</span>
+            <div class="gd-enum" data-gd-hand-enum="poseR">
+              <button type="button" class="gd-step-btn" data-cycle="-1" title="ก่อนหน้า"><i data-lucide="chevron-left" class="w-3 h-3"></i></button>
+              <select class="gd-select" aria-label="Right Hand Pose">
+                <option value="Auto">Auto (By Body)</option>
+                <optgroup label="Basic">
+                  <option value="Relaxed">Relaxed</option>
+                  <option value="Open">Open Palm</option>
+                  <option value="Flat">Flat / Knife Hand</option>
+                  <option value="Fist">Fist</option>
+                </optgroup>
+                <optgroup label="Combat &amp; Grips">
+                  <option value="Grip">Sword Grip</option>
+                  <option value="Trigger">Trigger Grip</option>
+                  <option value="Sphere">Sphere / Orb</option>
+                  <option value="Pinch">Precision Pinch</option>
+                  <option value="Claw">Beast / Dark Claw</option>
+                  <option value="PenGrip">Wand / Pen Grip</option>
+                </optgroup>
+                <optgroup label="VR &amp; Gestures">
+                  <option value="Point">Point</option>
+                  <option value="Peace">Peace / V-Sign</option>
+                  <option value="ThumbsUp">Thumbs Up</option>
+                  <option value="FingerGun">Finger Gun</option>
+                  <option value="Rock">Rock Horns</option>
+                  <option value="Love">ILY / Web Sign</option>
+                  <option value="OK">OK Sign</option>
+                  <option value="Shaka">Shaka / Call Me</option>
+                </optgroup>
+                <optgroup label="Magic &amp; Emotes">
+                  <option value="SpellSeal">Spell Seal (2-Finger)</option>
+                  <option value="Snap">Finger Snap</option>
+                  <option value="FingerHeart">Finger Heart</option>
+                  <option value="Vulcan">Vulcan Salute</option>
+                  <option value="Crossed">Crossed Fingers</option>
+                  <option value="Three">Count 3</option>
+                  <option value="Four">Count 4</option>
+                  <option value="PinkyPromise">Pinky Promise</option>
+                </optgroup>
+                <option value="Custom">Custom</option>
+              </select>
+              <button type="button" class="gd-step-btn" data-cycle="1" title="ถัดไป"><i data-lucide="chevron-right" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div id="rowHandPoseL" class="gd-row is-dimmed">
+            <span class="gd-label">Left Pose</span>
+            <div class="gd-enum" data-gd-hand-enum="poseL">
+              <button type="button" class="gd-step-btn" data-cycle="-1" title="ก่อนหน้า"><i data-lucide="chevron-left" class="w-3 h-3"></i></button>
+              <select class="gd-select" aria-label="Left Hand Pose">
+                <option value="Auto">Auto (By Body)</option>
+                <optgroup label="Basic">
+                  <option value="Relaxed">Relaxed</option>
+                  <option value="Open">Open Palm</option>
+                  <option value="Flat">Flat / Knife Hand</option>
+                  <option value="Fist">Fist</option>
+                </optgroup>
+                <optgroup label="Combat &amp; Grips">
+                  <option value="Grip">Sword Grip</option>
+                  <option value="Trigger">Trigger Grip</option>
+                  <option value="Sphere">Sphere / Orb</option>
+                  <option value="Pinch">Precision Pinch</option>
+                  <option value="Claw">Beast / Dark Claw</option>
+                  <option value="PenGrip">Wand / Pen Grip</option>
+                </optgroup>
+                <optgroup label="VR &amp; Gestures">
+                  <option value="Point">Point</option>
+                  <option value="Peace">Peace / V-Sign</option>
+                  <option value="ThumbsUp">Thumbs Up</option>
+                  <option value="FingerGun">Finger Gun</option>
+                  <option value="Rock">Rock Horns</option>
+                  <option value="Love">ILY / Web Sign</option>
+                  <option value="OK">OK Sign</option>
+                  <option value="Shaka">Shaka / Call Me</option>
+                </optgroup>
+                <optgroup label="Magic &amp; Emotes">
+                  <option value="SpellSeal">Spell Seal (2-Finger)</option>
+                  <option value="Snap">Finger Snap</option>
+                  <option value="FingerHeart">Finger Heart</option>
+                  <option value="Vulcan">Vulcan Salute</option>
+                  <option value="Crossed">Crossed Fingers</option>
+                  <option value="Three">Count 3</option>
+                  <option value="Four">Count 4</option>
+                  <option value="PinkyPromise">Pinky Promise</option>
+                </optgroup>
+                <option value="Custom">Custom</option>
+              </select>
+              <button type="button" class="gd-step-btn" data-cycle="1" title="ถัดไป"><i data-lucide="chevron-right" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Category 2: Gloves & Materials -->
+      <details class="gd-section" open>
+        <summary class="gd-section-header">
+          <span class="flex items-center gap-1.5">
+            <i data-lucide="chevron-right" class="gd-caret"></i>
+            <span>Gloves &amp; Materials</span>
+          </span>
+        </summary>
+        <div class="gd-body">
+          <div class="gd-row">
+            <span class="gd-label">Glove Style</span>
+            <div class="gd-enum" data-gd-hand-enum="gloveStyle">
+              <button type="button" class="gd-step-btn" data-cycle="-1" title="ก่อนหน้า"><i data-lucide="chevron-left" class="w-3 h-3"></i></button>
+              <select class="gd-select" aria-label="Glove Style">
+                <option value="None">None (Bare)</option>
+                <option value="Fingerless">Fingerless</option>
+                <option value="Tactical">Tactical</option>
+                <option value="Gauntlet">Gauntlet</option>
+              </select>
+              <button type="button" class="gd-step-btn" data-cycle="1" title="ถัดไป"><i data-lucide="chevron-right" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div id="rowHandGloveCol" class="gd-row">
+            <span class="gd-label">Glove Color</span>
+            <label class="gd-color-field">
+              <input id="handGloveCol" type="color" value="#2c221c" class="gd-color-input" />
+              <span id="hexHandGlove" class="gd-color-hex">#2C221C</span>
+            </label>
+          </div>
+
+          <div id="rowHandTrimCol" class="gd-row">
+            <span class="gd-label">Trim Color</span>
+            <label class="gd-color-field">
+              <input id="handTrimCol" type="color" value="#4a3222" class="gd-color-input" />
+              <span id="hexHandTrim" class="gd-color-hex">#4A3222</span>
+            </label>
+          </div>
+
+          <div id="rowHandGauntletCol" class="gd-row is-dimmed">
+            <span class="gd-label">Armor Plate</span>
+            <label class="gd-color-field">
+              <input id="handGauntletCol" type="color" value="#7b8494" class="gd-color-input" />
+              <span id="hexHandGauntlet" class="gd-color-hex">#7B8494</span>
+            </label>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Wristband</span>
+            <label class="gd-check-field">
+              <input id="handWristbandChk" type="checkbox" checked class="accent-[#478cbf]" />
+              <span id="lblHandWristband">On</span>
+            </label>
+          </div>
+        </div>
+      </details>
+
+      <!-- Category 3: Finger Articulation -->
+      <details class="gd-section" open>
+        <summary class="gd-section-header">
+          <span class="flex items-center gap-1.5">
+            <i data-lucide="chevron-right" class="gd-caret"></i>
+            <span>Finger Articulation</span>
+          </span>
+        </summary>
+        <div class="gd-body">
+          <div id="rowHandEditTarget" class="gd-row is-dimmed">
+            <span class="gd-label">Edit Hand</span>
+            <div class="gd-enum" data-gd-hand-enum="editHand">
+              <button type="button" class="gd-step-btn" data-cycle="-1" title="ก่อนหน้า"><i data-lucide="chevron-left" class="w-3 h-3"></i></button>
+              <select class="gd-select" aria-label="Edit Hand">
+                <option value="Right">Right</option>
+                <option value="Left">Left</option>
+              </select>
+              <button type="button" class="gd-step-btn" data-cycle="1" title="ถัดไป"><i data-lucide="chevron-right" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Thumb Curl</span>
+            <div class="gd-spin-wrap" data-gd-hand-slider="thumbCurl" data-default="0.34" data-digits="2">
+              <div class="gd-slider">
+                <div class="gd-slider-track">
+                  <div class="gd-slider-fill"></div>
+                  <span class="gd-slider-val">0.34</span>
+                  <input type="range" min="0.00" max="1.50" step="0.02" value="0.34" class="gd-range-overlay" aria-label="Thumb Curl" />
+                </div>
+                <div class="gd-spin-btns">
+                  <button type="button" class="gd-step-btn" data-step="1" title="เพิ่ม (+0.02)"><i data-lucide="chevron-up" class="w-2.5 h-2.5"></i></button>
+                  <button type="button" class="gd-step-btn" data-step="-1" title="ลด (-0.02)"><i data-lucide="chevron-down" class="w-2.5 h-2.5"></i></button>
+                </div>
+              </div>
+              <button type="button" class="gd-revert-btn is-default" data-revert title="คืนค่าเริ่มต้น (0.34)"><i data-lucide="rotate-ccw" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Index Curl</span>
+            <div class="gd-spin-wrap" data-gd-hand-slider="indexCurl" data-default="0.26" data-digits="2">
+              <div class="gd-slider">
+                <div class="gd-slider-track">
+                  <div class="gd-slider-fill"></div>
+                  <span class="gd-slider-val">0.26</span>
+                  <input type="range" min="0.00" max="1.60" step="0.02" value="0.26" class="gd-range-overlay" aria-label="Index Curl" />
+                </div>
+                <div class="gd-spin-btns">
+                  <button type="button" class="gd-step-btn" data-step="1" title="เพิ่ม (+0.02)"><i data-lucide="chevron-up" class="w-2.5 h-2.5"></i></button>
+                  <button type="button" class="gd-step-btn" data-step="-1" title="ลด (-0.02)"><i data-lucide="chevron-down" class="w-2.5 h-2.5"></i></button>
+                </div>
+              </div>
+              <button type="button" class="gd-revert-btn is-default" data-revert title="คืนค่าเริ่มต้น (0.26)"><i data-lucide="rotate-ccw" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Middle Curl</span>
+            <div class="gd-spin-wrap" data-gd-hand-slider="middleCurl" data-default="0.32" data-digits="2">
+              <div class="gd-slider">
+                <div class="gd-slider-track">
+                  <div class="gd-slider-fill"></div>
+                  <span class="gd-slider-val">0.32</span>
+                  <input type="range" min="0.00" max="1.60" step="0.02" value="0.32" class="gd-range-overlay" aria-label="Middle Curl" />
+                </div>
+                <div class="gd-spin-btns">
+                  <button type="button" class="gd-step-btn" data-step="1" title="เพิ่ม (+0.02)"><i data-lucide="chevron-up" class="w-2.5 h-2.5"></i></button>
+                  <button type="button" class="gd-step-btn" data-step="-1" title="ลด (-0.02)"><i data-lucide="chevron-down" class="w-2.5 h-2.5"></i></button>
+                </div>
+              </div>
+              <button type="button" class="gd-revert-btn is-default" data-revert title="คืนค่าเริ่มต้น (0.32)"><i data-lucide="rotate-ccw" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Ring Curl</span>
+            <div class="gd-spin-wrap" data-gd-hand-slider="ringCurl" data-default="0.38" data-digits="2">
+              <div class="gd-slider">
+                <div class="gd-slider-track">
+                  <div class="gd-slider-fill"></div>
+                  <span class="gd-slider-val">0.38</span>
+                  <input type="range" min="0.00" max="1.60" step="0.02" value="0.38" class="gd-range-overlay" aria-label="Ring Curl" />
+                </div>
+                <div class="gd-spin-btns">
+                  <button type="button" class="gd-step-btn" data-step="1" title="เพิ่ม (+0.02)"><i data-lucide="chevron-up" class="w-2.5 h-2.5"></i></button>
+                  <button type="button" class="gd-step-btn" data-step="-1" title="ลด (-0.02)"><i data-lucide="chevron-down" class="w-2.5 h-2.5"></i></button>
+                </div>
+              </div>
+              <button type="button" class="gd-revert-btn is-default" data-revert title="คืนค่าเริ่มต้น (0.38)"><i data-lucide="rotate-ccw" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Pinky Curl</span>
+            <div class="gd-spin-wrap" data-gd-hand-slider="pinkyCurl" data-default="0.44" data-digits="2">
+              <div class="gd-slider">
+                <div class="gd-slider-track">
+                  <div class="gd-slider-fill"></div>
+                  <span class="gd-slider-val">0.44</span>
+                  <input type="range" min="0.00" max="1.60" step="0.02" value="0.44" class="gd-range-overlay" aria-label="Pinky Curl" />
+                </div>
+                <div class="gd-spin-btns">
+                  <button type="button" class="gd-step-btn" data-step="1" title="เพิ่ม (+0.02)"><i data-lucide="chevron-up" class="w-2.5 h-2.5"></i></button>
+                  <button type="button" class="gd-step-btn" data-step="-1" title="ลด (-0.02)"><i data-lucide="chevron-down" class="w-2.5 h-2.5"></i></button>
+                </div>
+              </div>
+              <button type="button" class="gd-revert-btn is-default" data-revert title="คืนค่าเริ่มต้น (0.44)"><i data-lucide="rotate-ccw" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Finger Spread</span>
+            <div class="gd-spin-wrap" data-gd-hand-slider="spread" data-default="0.00" data-digits="2">
+              <div class="gd-slider">
+                <div class="gd-slider-track">
+                  <div class="gd-slider-fill"></div>
+                  <span class="gd-slider-val">0.00</span>
+                  <input type="range" min="-0.10" max="0.35" step="0.01" value="0.00" class="gd-range-overlay" aria-label="Finger Spread" />
+                </div>
+                <div class="gd-spin-btns">
+                  <button type="button" class="gd-step-btn" data-step="1" title="เพิ่ม (+0.01)"><i data-lucide="chevron-up" class="w-2.5 h-2.5"></i></button>
+                  <button type="button" class="gd-step-btn" data-step="-1" title="ลด (-0.01)"><i data-lucide="chevron-down" class="w-2.5 h-2.5"></i></button>
+                </div>
+              </div>
+              <button type="button" class="gd-revert-btn is-default" data-revert title="คืนค่าเริ่มต้น (0.00)"><i data-lucide="rotate-ccw" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Wrist Pitch</span>
+            <div class="gd-spin-wrap" data-gd-hand-slider="wristPitch" data-default="0.00" data-digits="2">
+              <div class="gd-slider">
+                <div class="gd-slider-track">
+                  <div class="gd-slider-fill"></div>
+                  <span class="gd-slider-val">0.00</span>
+                  <input type="range" min="-0.70" max="0.70" step="0.02" value="0.00" class="gd-range-overlay" aria-label="Wrist Pitch" />
+                </div>
+                <div class="gd-spin-btns">
+                  <button type="button" class="gd-step-btn" data-step="1" title="เพิ่ม (+0.02)"><i data-lucide="chevron-up" class="w-2.5 h-2.5"></i></button>
+                  <button type="button" class="gd-step-btn" data-step="-1" title="ลด (-0.02)"><i data-lucide="chevron-down" class="w-2.5 h-2.5"></i></button>
+                </div>
+              </div>
+              <button type="button" class="gd-revert-btn is-default" data-revert title="คืนค่าเริ่มต้น (0.00)"><i data-lucide="rotate-ccw" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Wrist Twist</span>
+            <div class="gd-spin-wrap" data-gd-hand-slider="wristTwist" data-default="0.00" data-digits="2">
+              <div class="gd-slider">
+                <div class="gd-slider-track">
+                  <div class="gd-slider-fill"></div>
+                  <span class="gd-slider-val">0.00</span>
+                  <input type="range" min="-0.80" max="0.80" step="0.02" value="0.00" class="gd-range-overlay" aria-label="Wrist Twist" />
+                </div>
+                <div class="gd-spin-btns">
+                  <button type="button" class="gd-step-btn" data-step="1" title="เพิ่ม (+0.02)"><i data-lucide="chevron-up" class="w-2.5 h-2.5"></i></button>
+                  <button type="button" class="gd-step-btn" data-step="-1" title="ลด (-0.02)"><i data-lucide="chevron-down" class="w-2.5 h-2.5"></i></button>
+                </div>
+              </div>
+              <button type="button" class="gd-revert-btn is-default" data-revert title="คืนค่าเริ่มต้น (0.00)"><i data-lucide="rotate-ccw" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Category 4: Proportions (collapsed by default) -->
+      <details class="gd-section">
+        <summary class="gd-section-header">
+          <span class="flex items-center gap-1.5">
+            <i data-lucide="chevron-right" class="gd-caret"></i>
+            <span>Proportions</span>
+          </span>
+        </summary>
+        <div class="gd-body">
+          <div class="gd-row">
+            <span class="gd-label">Hand Scale</span>
+            <div class="gd-spin-wrap" data-gd-hand-slider="handScale" data-default="1.00" data-digits="2">
+              <div class="gd-slider">
+                <div class="gd-slider-track">
+                  <div class="gd-slider-fill"></div>
+                  <span class="gd-slider-val">1.00</span>
+                  <input type="range" min="0.75" max="1.35" step="0.02" value="1.00" class="gd-range-overlay" aria-label="Hand Scale" />
+                </div>
+                <div class="gd-spin-btns">
+                  <button type="button" class="gd-step-btn" data-step="1" title="เพิ่ม (+0.02)"><i data-lucide="chevron-up" class="w-2.5 h-2.5"></i></button>
+                  <button type="button" class="gd-step-btn" data-step="-1" title="ลด (-0.02)"><i data-lucide="chevron-down" class="w-2.5 h-2.5"></i></button>
+                </div>
+              </div>
+              <button type="button" class="gd-revert-btn is-default" data-revert title="คืนค่าเริ่มต้น (1.00)"><i data-lucide="rotate-ccw" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Palm Width</span>
+            <div class="gd-spin-wrap" data-gd-hand-slider="palmWidth" data-default="1.00" data-digits="2">
+              <div class="gd-slider">
+                <div class="gd-slider-track">
+                  <div class="gd-slider-fill"></div>
+                  <span class="gd-slider-val">1.00</span>
+                  <input type="range" min="0.80" max="1.30" step="0.02" value="1.00" class="gd-range-overlay" aria-label="Palm Width" />
+                </div>
+                <div class="gd-spin-btns">
+                  <button type="button" class="gd-step-btn" data-step="1" title="เพิ่ม (+0.02)"><i data-lucide="chevron-up" class="w-2.5 h-2.5"></i></button>
+                  <button type="button" class="gd-step-btn" data-step="-1" title="ลด (-0.02)"><i data-lucide="chevron-down" class="w-2.5 h-2.5"></i></button>
+                </div>
+              </div>
+              <button type="button" class="gd-revert-btn is-default" data-revert title="คืนค่าเริ่มต้น (1.00)"><i data-lucide="rotate-ccw" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Finger Length</span>
+            <div class="gd-spin-wrap" data-gd-hand-slider="fingerLength" data-default="1.00" data-digits="2">
+              <div class="gd-slider">
+                <div class="gd-slider-track">
+                  <div class="gd-slider-fill"></div>
+                  <span class="gd-slider-val">1.00</span>
+                  <input type="range" min="0.75" max="1.35" step="0.02" value="1.00" class="gd-range-overlay" aria-label="Finger Length" />
+                </div>
+                <div class="gd-spin-btns">
+                  <button type="button" class="gd-step-btn" data-step="1" title="เพิ่ม (+0.02)"><i data-lucide="chevron-up" class="w-2.5 h-2.5"></i></button>
+                  <button type="button" class="gd-step-btn" data-step="-1" title="ลด (-0.02)"><i data-lucide="chevron-down" class="w-2.5 h-2.5"></i></button>
+                </div>
+              </div>
+              <button type="button" class="gd-revert-btn is-default" data-revert title="คืนค่าเริ่มต้น (1.00)"><i data-lucide="rotate-ccw" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Finger Thick</span>
+            <div class="gd-spin-wrap" data-gd-hand-slider="fingerThickness" data-default="1.00" data-digits="2">
+              <div class="gd-slider">
+                <div class="gd-slider-track">
+                  <div class="gd-slider-fill"></div>
+                  <span class="gd-slider-val">1.00</span>
+                  <input type="range" min="0.75" max="1.35" step="0.02" value="1.00" class="gd-range-overlay" aria-label="Finger Thickness" />
+                </div>
+                <div class="gd-spin-btns">
+                  <button type="button" class="gd-step-btn" data-step="1" title="เพิ่ม (+0.02)"><i data-lucide="chevron-up" class="w-2.5 h-2.5"></i></button>
+                  <button type="button" class="gd-step-btn" data-step="-1" title="ลด (-0.02)"><i data-lucide="chevron-down" class="w-2.5 h-2.5"></i></button>
+                </div>
+              </div>
+              <button type="button" class="gd-revert-btn is-default" data-revert title="คืนค่าเริ่มต้น (1.00)"><i data-lucide="rotate-ccw" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+        </div>
+      </details>
+    </div>
+  </aside>
+
+  <!-- Godot 4 Style PianoEngine Inspector Dock -->
+  <aside id="pianoStudioDrawer" class="hidden fixed right-2 z-40 w-[268px] max-w-[calc(100vw-16px)] max-h-[calc(100dvh-100px)] gd-inspector flex flex-col overflow-hidden select-none" style="top: 50px;">
+    <!-- Godot Inspector Header Bar -->
+    <div class="gd-header shrink-0">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <i data-lucide="music" class="w-3.5 h-3.5 text-[#6ab0e8] shrink-0"></i>
+        <span class="font-semibold text-[#eef3fa] text-[11px] truncate">PianoEngine</span>
+        <span class="text-[#5d6b7e] text-[10px]">·</span>
+        <span class="text-[#8a99ad] text-[10px] truncate">88-Key</span>
+      </div>
+      <div class="flex items-center gap-0.5 shrink-0">
+        <button id="btnPianoCollapseAll" type="button" class="gd-icon-btn" title="พับ/กางหมวดหมู่ทั้งหมด">
+          <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="btnPianoHeaderPlay" type="button" class="gd-icon-btn" title="เล่น / หยุดเพลงสาธิต">
+          <i data-lucide="play" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="btnPianoReset" type="button" class="gd-icon-btn" title="รีเซ็ตค่าเริ่มต้นเปียโน">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="btnPianoCopyJson" type="button" class="gd-icon-btn" title="คัดลอก Piano JSON">
+          <i data-lucide="braces" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="btnPianoClose" type="button" class="gd-icon-btn" title="ปิดโหมดเปียโนและซูมกลับเต็มตัว">
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Categorized Collapsible Godot Inspector Body -->
+    <div class="gd-scroll flex-1">
+      <!-- Category 1: Performance & Playback -->
+      <details class="gd-section" open>
+        <summary class="gd-section-header">
+          <span class="flex items-center gap-1.5">
+            <i data-lucide="chevron-right" class="gd-caret"></i>
+            <span>Performance &amp; Playback</span>
+          </span>
+        </summary>
+        <div class="gd-body">
+          <div class="gd-row">
+            <span class="gd-label">Demo Play</span>
+            <button id="btnPianoPlayToggle" type="button" class="gd-toggle-btn" title="เริ่ม / หยุดเล่นเพลงสาธิตพร้อมอนิเมชั่นนิ้วมือ">
+              <i data-lucide="play" class="w-3 h-3 text-[#6ab0e8]"></i>
+              <span id="lblPianoPlayState">Stopped</span>
+            </button>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Demo Song</span>
+            <div class="gd-enum" data-gd-piano-enum="songId">
+              <button type="button" class="gd-step-btn" data-cycle="-1" title="เพลงก่อนหน้า"><i data-lucide="chevron-left" class="w-3 h-3"></i></button>
+              <select class="gd-select" aria-label="Demo Song">
+                <option value="FingerExercise">5-Finger Exercise</option>
+                <option value="Twinkle">Twinkle Star Duet</option>
+                <option value="FurElise">Für Elise Theme</option>
+                <option value="CanonFlow">Canon in C Flow</option>
+                <option value="HeroicAnime">Anime Piano Fantasy</option>
+              </select>
+              <button type="button" class="gd-step-btn" data-cycle="1" title="เพลงถัดไป"><i data-lucide="chevron-right" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Tempo BPM</span>
+            <div class="gd-spin-wrap" data-gd-piano-slider="bpm" data-default="108" data-digits="0">
+              <div class="gd-slider">
+                <div class="gd-slider-track">
+                  <div class="gd-slider-fill"></div>
+                  <span class="gd-slider-val">108</span>
+                  <input type="range" min="50" max="180" step="2" value="108" class="gd-range-overlay" aria-label="Tempo BPM" />
+                </div>
+                <div class="gd-spin-btns">
+                  <button type="button" class="gd-step-btn" data-step="1" title="เพิ่ม (+2 BPM)"><i data-lucide="chevron-up" class="w-2.5 h-2.5"></i></button>
+                  <button type="button" class="gd-step-btn" data-step="-1" title="ลด (-2 BPM)"><i data-lucide="chevron-down" class="w-2.5 h-2.5"></i></button>
+                </div>
+              </div>
+              <button type="button" class="gd-revert-btn is-default" data-revert title="คืนค่าเริ่มต้น (108)"><i data-lucide="rotate-ccw" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Camera View</span>
+            <div class="gd-enum" data-gd-piano-enum="cameraView">
+              <button type="button" class="gd-step-btn" data-cycle="-1" title="มุมก่อนหน้า"><i data-lucide="chevron-left" class="w-3 h-3"></i></button>
+              <select class="gd-select" aria-label="Piano Camera View">
+                <option value="Pianist">Pianist 3/4</option>
+                <option value="Overhead">Overhead Keys</option>
+                <option value="Right">Right Hand Close</option>
+                <option value="Left">Left Hand Close</option>
+                <option value="Front">Stage Front</option>
+              </select>
+              <button type="button" class="gd-step-btn" data-cycle="1" title="มุมถัดไป"><i data-lucide="chevron-right" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Piano Audio</span>
+            <label class="gd-check-field">
+              <input id="pianoAudioChk" type="checkbox" checked class="accent-[#478cbf]" />
+              <span id="lblPianoAudio">On</span>
+            </label>
+          </div>
+
+          <div id="rowPianoVolume" class="gd-row">
+            <span class="gd-label">Volume</span>
+            <div class="gd-spin-wrap" data-gd-piano-slider="volume" data-default="0.65" data-digits="2">
+              <div class="gd-slider">
+                <div class="gd-slider-track">
+                  <div class="gd-slider-fill"></div>
+                  <span class="gd-slider-val">0.65</span>
+                  <input type="range" min="0.00" max="1.00" step="0.05" value="0.65" class="gd-range-overlay" aria-label="Piano Volume" />
+                </div>
+                <div class="gd-spin-btns">
+                  <button type="button" class="gd-step-btn" data-step="1" title="เพิ่ม (+0.05)"><i data-lucide="chevron-up" class="w-2.5 h-2.5"></i></button>
+                  <button type="button" class="gd-step-btn" data-step="-1" title="ลด (-0.05)"><i data-lucide="chevron-down" class="w-2.5 h-2.5"></i></button>
+                </div>
+              </div>
+              <button type="button" class="gd-revert-btn is-default" data-revert title="คืนค่าเริ่มต้น (0.65)"><i data-lucide="rotate-ccw" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Category 2: Posture & Adjustable Height -->
+      <details class="gd-section" open>
+        <summary class="gd-section-header">
+          <span class="flex items-center gap-1.5">
+            <i data-lucide="chevron-right" class="gd-caret"></i>
+            <span>Posture &amp; Height</span>
+          </span>
+        </summary>
+        <div class="gd-body">
+          <div class="gd-row">
+            <span class="gd-label">Posture</span>
+            <div class="gd-enum" data-gd-piano-enum="posture">
+              <button type="button" class="gd-step-btn" data-cycle="-1" title="สลับท่า"><i data-lucide="chevron-left" class="w-3 h-3"></i></button>
+              <select class="gd-select" aria-label="Pianist Posture">
+                <option value="Seated">Seated (Bench)</option>
+                <option value="Standing">Standing (Stage)</option>
+              </select>
+              <button type="button" class="gd-step-btn" data-cycle="1" title="สลับท่า"><i data-lucide="chevron-right" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Auto-Fit</span>
+            <label class="gd-check-field" title="ปรับความสูงขาตั้งและเก้าอี้ให้พอดีกับสัดส่วนตัวละครอัตโนมัติ">
+              <input id="pianoAutoFitChk" type="checkbox" checked class="accent-[#478cbf]" />
+              <span id="lblPianoAutoFit">On</span>
+            </label>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Stand Height</span>
+            <div class="gd-spin-wrap" data-gd-piano-slider="standHeight" data-default="0.64" data-digits="2">
+              <div class="gd-slider">
+                <div class="gd-slider-track">
+                  <div class="gd-slider-fill"></div>
+                  <span class="gd-slider-val">0.64</span>
+                  <input type="range" min="0.54" max="1.12" step="0.01" value="0.64" class="gd-range-overlay" aria-label="Stand Height (m)" />
+                </div>
+                <div class="gd-spin-btns">
+                  <button type="button" class="gd-step-btn" data-step="1" title="ยกขาตั้งสูงขึ้น (+0.01m)"><i data-lucide="chevron-up" class="w-2.5 h-2.5"></i></button>
+                  <button type="button" class="gd-step-btn" data-step="-1" title="ลดความสูงขาตั้ง (-0.01m)"><i data-lucide="chevron-down" class="w-2.5 h-2.5"></i></button>
+                </div>
+              </div>
+              <button type="button" class="gd-revert-btn is-default" data-revert title="คืนค่าเริ่มต้น (0.64)"><i data-lucide="rotate-ccw" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div id="rowPianoBenchHeight" class="gd-row">
+            <span class="gd-label">Bench Height</span>
+            <div class="gd-spin-wrap" data-gd-piano-slider="benchHeight" data-default="0.42" data-digits="2">
+              <div class="gd-slider">
+                <div class="gd-slider-track">
+                  <div class="gd-slider-fill"></div>
+                  <span class="gd-slider-val">0.42</span>
+                  <input type="range" min="0.36" max="0.62" step="0.01" value="0.42" class="gd-range-overlay" aria-label="Bench Height (m)" />
+                </div>
+                <div class="gd-spin-btns">
+                  <button type="button" class="gd-step-btn" data-step="1" title="ยกเก้าอี้สูงขึ้น (+0.01m)"><i data-lucide="chevron-up" class="w-2.5 h-2.5"></i></button>
+                  <button type="button" class="gd-step-btn" data-step="-1" title="ลดความสูงเก้าอี้ (-0.01m)"><i data-lucide="chevron-down" class="w-2.5 h-2.5"></i></button>
+                </div>
+              </div>
+              <button type="button" class="gd-revert-btn is-default" data-revert title="คืนค่าเริ่มต้น (0.42)"><i data-lucide="rotate-ccw" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Distance</span>
+            <div class="gd-spin-wrap" data-gd-piano-slider="pianoDistance" data-default="0.43" data-digits="2">
+              <div class="gd-slider">
+                <div class="gd-slider-track">
+                  <div class="gd-slider-fill"></div>
+                  <span class="gd-slider-val">0.43</span>
+                  <input type="range" min="0.32" max="0.68" step="0.01" value="0.43" class="gd-range-overlay" aria-label="Piano Distance (m)" />
+                </div>
+                <div class="gd-spin-btns">
+                  <button type="button" class="gd-step-btn" data-step="1" title="ขยับออก (+0.01m)"><i data-lucide="chevron-up" class="w-2.5 h-2.5"></i></button>
+                  <button type="button" class="gd-step-btn" data-step="-1" title="ขยับเข้า (+0.01m)"><i data-lucide="chevron-down" class="w-2.5 h-2.5"></i></button>
+                </div>
+              </div>
+              <button type="button" class="gd-revert-btn is-default" data-revert title="คืนค่าเริ่มต้น (0.43)"><i data-lucide="rotate-ccw" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Category 3: Keyboard & Live Input -->
+      <details class="gd-section" open>
+        <summary class="gd-section-header">
+          <span class="flex items-center gap-1.5">
+            <i data-lucide="chevron-right" class="gd-caret"></i>
+            <span>Keyboard &amp; Live Input</span>
+          </span>
+        </summary>
+        <div class="gd-body">
+          <div class="gd-row">
+            <span class="gd-label">PC Keyboard</span>
+            <label class="gd-check-field" title="กดปุ่มคีย์บอร์ดคอมพิวเตอร์เล่นเปียโนสด (A-; มือขวา, Z-M มือซ้าย)">
+              <input id="pianoKeyInputChk" type="checkbox" checked class="accent-[#478cbf]" />
+              <span id="lblPianoKeyInput">On</span>
+            </label>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Base Octave</span>
+            <div class="gd-enum" data-gd-piano-enum="baseOctave">
+              <button type="button" class="gd-step-btn" data-cycle="-1" title="ลดอ็อกเทฟ"><i data-lucide="chevron-left" class="w-3 h-3"></i></button>
+              <select class="gd-select" aria-label="Base Octave">
+                <option value="3">C3 – E4 (Low)</option>
+                <option value="4" selected>C4 – E5 (Mid)</option>
+                <option value="5">C5 – E6 (High)</option>
+              </select>
+              <button type="button" class="gd-step-btn" data-cycle="1" title="เพิ่มอ็อกเทฟ"><i data-lucide="chevron-right" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Key Glow</span>
+            <label class="gd-check-field">
+              <input id="pianoHighlightChk" type="checkbox" checked class="accent-[#478cbf]" />
+              <span id="lblPianoHighlight">On</span>
+            </label>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Key Scale</span>
+            <div class="gd-spin-wrap" data-gd-piano-slider="keyScale" data-default="0.88" data-digits="2">
+              <div class="gd-slider">
+                <div class="gd-slider-track">
+                  <div class="gd-slider-fill"></div>
+                  <span class="gd-slider-val">0.88</span>
+                  <input type="range" min="0.70" max="1.15" step="0.02" value="0.88" class="gd-range-overlay" aria-label="Keybed Scale" />
+                </div>
+                <div class="gd-spin-btns">
+                  <button type="button" class="gd-step-btn" data-step="1" title="ขยาย (+0.02)"><i data-lucide="chevron-up" class="w-2.5 h-2.5"></i></button>
+                  <button type="button" class="gd-step-btn" data-step="-1" title="ย่อ (-0.02)"><i data-lucide="chevron-down" class="w-2.5 h-2.5"></i></button>
+                </div>
+              </div>
+              <button type="button" class="gd-revert-btn is-default" data-revert title="คืนค่าเริ่มต้น (0.88)"><i data-lucide="rotate-ccw" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div class="gd-hint-bar" title="กด A-S-D-F-G-H-J-K-L-; (และ W-E-T-Y-U-O-P คีย์ดำ) สำหรับมือขวา, Z-X-C-V-B-N-M สำหรับมือซ้าย หรือคลิกคีย์ 3D โดยตรง">
+            Z–M Bass · A–; Treble · Click 3D Keys
+          </div>
+        </div>
+      </details>
+
+      <!-- Category 4: Piano Model & Style (collapsed by default) -->
+      <details class="gd-section">
+        <summary class="gd-section-header">
+          <span class="flex items-center gap-1.5">
+            <i data-lucide="chevron-right" class="gd-caret"></i>
+            <span>Piano Model &amp; Style</span>
+          </span>
+        </summary>
+        <div class="gd-body">
+          <div class="gd-row">
+            <span class="gd-label">Finish</span>
+            <div class="gd-enum" data-gd-piano-enum="finish">
+              <button type="button" class="gd-step-btn" data-cycle="-1" title="สีก่อนหน้า"><i data-lucide="chevron-left" class="w-3 h-3"></i></button>
+              <select class="gd-select" aria-label="Piano Finish">
+                <option value="StudioBlack">Studio Black</option>
+                <option value="PearlWhite">Pearl White</option>
+                <option value="WalnutWood">Walnut Wood</option>
+                <option value="CyberNavy">Cyber Navy</option>
+              </select>
+              <button type="button" class="gd-step-btn" data-cycle="1" title="สีถัดไป"><i data-lucide="chevron-right" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Show Stand</span>
+            <label class="gd-check-field">
+              <input id="pianoShowStandChk" type="checkbox" checked class="accent-[#478cbf]" />
+              <span id="lblPianoShowStand">On</span>
+            </label>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Show Bench</span>
+            <label class="gd-check-field">
+              <input id="pianoShowBenchChk" type="checkbox" checked class="accent-[#478cbf]" />
+              <span id="lblPianoShowBench">On</span>
+            </label>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">Music Rest</span>
+            <label class="gd-check-field">
+              <input id="pianoMusicRestChk" type="checkbox" checked class="accent-[#478cbf]" />
+              <span id="lblPianoMusicRest">On</span>
+            </label>
+          </div>
+
+          <div class="gd-row">
+            <span class="gd-label">3-Pedals</span>
+            <label class="gd-check-field">
+              <input id="pianoPedalsChk" type="checkbox" checked class="accent-[#478cbf]" />
+              <span id="lblPianoPedals">On</span>
+            </label>
+          </div>
+        </div>
+      </details>
+    </div>
+  </aside>
+  <footer class="gd-footer shrink-0">
+    <div class="flex items-center gap-1">
+      <!-- Group 1: Mesh & Body -->
+      <div class="gd-dropup-wrap" data-gd-dropup="mesh">
+        <button type="button" class="gd-dock-btn" data-dropup-trigger aria-haspopup="true" aria-expanded="false" title="โครงสร้างโมเดล รูปร่าง และสัดส่วน">
+          <i data-lucide="cuboid" class="w-3.5 h-3.5 text-[#6ab0e8]"></i>
+          <span>Mesh</span>
+          <i data-lucide="chevron-up" class="gd-dock-caret"></i>
+        </button>
+        <div class="gd-dropup-menu hidden" data-dropup-menu>
+          <div class="gd-dropup-header">
+            <span>Mesh &amp; Body</span>
+            <span class="mono text-[9px] text-[#64748b]">Geometry</span>
+          </div>
+          <div class="gd-dropup-list">
+            <button id="btnToggleMeshStyle" type="button" class="gd-menu-item is-active" title="สลับโหมดหุ่นบล็อก R16 Roblox / ปั้นละเอียด Sculpt">
+              <span class="gd-menu-item-left"><i data-lucide="cuboid" class="w-3.5 h-3.5"></i><span>Mesh Style</span></span>
+              <span id="meshStyleLabel" class="gd-menu-val">R16</span>
+            </button>
+            <button id="btnCycleBodyType" type="button" class="gd-menu-item" title="สลับสัดส่วนร่างกาย Female / Male">
+              <span class="gd-menu-item-left"><i data-lucide="users" class="w-3.5 h-3.5"></i><span>Body Type</span></span>
+              <span id="bodyTypeLabel" class="gd-menu-val">Female</span>
+            </button>
+            <button id="btnCycleGloveStyle" type="button" class="gd-menu-item" title="สลับแบบถุงมือ (None / Fingerless / Tactical / Gauntlet)">
+              <span class="gd-menu-item-left"><i data-lucide="hand" class="w-3.5 h-3.5"></i><span>Gloves</span></span>
+              <span id="gloveStyleLabel" class="gd-menu-val">Fingerless</span>
+            </button>
+            <div class="gd-menu-sep"></div>
+            <button id="btnToggleBase" type="button" class="gd-menu-item" title="โหมดหุ่นปั้นพื้นฐาน (Mannequin)">
+              <span class="gd-menu-item-left"><i data-lucide="user" class="w-3.5 h-3.5"></i><span>Mannequin Base</span></span>
+              <span class="gd-state-txt"></span>
+            </button>
+            <button id="btnToggleCage" type="button" class="gd-menu-item" title="แสดงกรอบวัดสัดส่วน (Cage)">
+              <span class="gd-menu-item-left"><i data-lucide="box" class="w-3.5 h-3.5"></i><span>Proportion Cage</span></span>
+              <span class="gd-state-txt"></span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Group 2: Rig, Pose & Expression -->
+      <div class="gd-dropup-wrap" data-gd-dropup="rig">
+        <button type="button" class="gd-dock-btn" data-dropup-trigger aria-haspopup="true" aria-expanded="false" title="ท่าทาง สีหน้า กระดูก และระบบ IK">
+          <i data-lucide="bone" class="w-3.5 h-3.5 text-[#6ab0e8]"></i>
+          <span>Rig</span>
+          <i data-lucide="chevron-up" class="gd-dock-caret"></i>
+        </button>
+        <div class="gd-dropup-menu hidden" data-dropup-menu>
+          <div class="gd-dropup-header">
+            <span>Rig &amp; Animation</span>
+            <span class="mono text-[9px] text-[#64748b]">16-Bone</span>
+          </div>
+          <div class="gd-dropup-list">
+            <button id="btnCyclePose" type="button" class="gd-menu-item" title="เปลี่ยนท่าทางตัวละคร">
+              <span class="gd-menu-item-left"><i data-lucide="person-standing" class="w-3.5 h-3.5"></i><span>Pose</span></span>
+              <span id="poseBtnLabel" class="gd-menu-val">Idle</span>
+            </button>
+            <button id="btnCycleHandPose" type="button" class="gd-menu-item" title="สลับท่าทางมือครบ 26 รูปแบบ (Basic / Combat / VR / Magic & Emotes)">
+              <span class="gd-menu-item-left"><i data-lucide="hand" class="w-3.5 h-3.5"></i><span>Hand Pose</span></span>
+              <span id="handPoseLabel" class="gd-menu-val">Auto</span>
+            </button>
+            <button id="btnCycleExpr" type="button" class="gd-menu-item" title="เปลี่ยนสีหน้าตัวละคร">
+              <span class="gd-menu-item-left"><i data-lucide="smile" class="w-3.5 h-3.5"></i><span>Expression</span></span>
+              <span id="exprBtnLabel" class="gd-menu-val">Neutral</span>
+            </button>
+            <div class="gd-menu-sep"></div>
+            <button id="btnToggleSkel" type="button" class="gd-menu-item" title="แสดงโครงกระดูก 16-Bone">
+              <span class="gd-menu-item-left"><i data-lucide="bone" class="w-3.5 h-3.5"></i><span>Show Bones</span></span>
+              <span class="gd-state-txt"></span>
+            </button>
+            <button id="btnToggleIK" type="button" class="gd-menu-item" title="เปิดระบบ Kinematics (2-Bone IK) ลากจุดควบคุมมือ เท้า และสายตาได้ทันที">
+              <span class="gd-menu-item-left"><i data-lucide="crosshair" class="w-3.5 h-3.5"></i><span>2-Bone IK</span></span>
+              <span class="gd-state-txt"></span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Group 3: Display, Shading & Light -->
+      <div class="gd-dropup-wrap" data-gd-dropup="shading">
+        <button type="button" class="gd-dock-btn" data-dropup-trigger aria-haspopup="true" aria-expanded="false" title="การแสดงผลเส้นขอบ โครงลวด และแสงสตูดิโอ">
+          <i data-lucide="contrast" class="w-3.5 h-3.5 text-[#6ab0e8]"></i>
+          <span>Shading</span>
+          <i data-lucide="chevron-up" class="gd-dock-caret"></i>
+        </button>
+        <div class="gd-dropup-menu hidden" data-dropup-menu>
+          <div class="gd-dropup-header">
+            <span>Shading &amp; Light</span>
+            <span class="mono text-[9px] text-[#64748b]">Render</span>
+          </div>
+          <div class="gd-dropup-list">
+            <button id="btnToggleOutline" type="button" class="gd-menu-item is-active" title="เปิด/ปิดเส้นตัดขอบ Cel Line Art">
+              <span class="gd-menu-item-left"><i data-lucide="pen-tool" class="w-3.5 h-3.5"></i><span>Line Art</span></span>
+              <span class="gd-state-txt"></span>
+            </button>
+            <button id="btnToggleWire" type="button" class="gd-menu-item" title="เปิด/ปิดโหมดโครงลวด Wireframe">
+              <span class="gd-menu-item-left"><i data-lucide="grid" class="w-3.5 h-3.5"></i><span>Wireframe</span></span>
+              <span class="gd-state-txt"></span>
+            </button>
+            <div class="gd-menu-sep"></div>
+            <button id="btnCycleLight" type="button" class="gd-menu-item" title="สลับชุดแสงสตูดิโอ">
+              <span class="gd-menu-item-left"><i data-lucide="sun" class="w-3.5 h-3.5"></i><span>Lighting</span></span>
+              <span id="lightBtnLabel" class="gd-menu-val">Studio</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Group 4: Camera & Reference -->
+      <div class="gd-dropup-wrap" data-gd-dropup="camera">
+        <button type="button" class="gd-dock-btn" data-dropup-trigger aria-haspopup="true" aria-expanded="false" title="มุมกล้อง หมุนรอบตัว และภาพอ้างอิง">
+          <i data-lucide="camera" class="w-3.5 h-3.5 text-[#6ab0e8]"></i>
+          <span>Camera</span>
+          <i data-lucide="chevron-up" class="gd-dock-caret"></i>
+        </button>
+        <div class="gd-dropup-menu hidden" data-dropup-menu>
+          <div class="gd-dropup-header">
+            <span>Camera &amp; View</span>
+            <span class="mono text-[9px] text-[#64748b]">Viewport</span>
+          </div>
+          <div class="gd-dropup-list">
+            <button id="btnCycleCamView" type="button" class="gd-menu-item" title="สลับมุมมอง Persp / Front / Side / Back / Top / Quad">
+              <span class="gd-menu-item-left"><i data-lucide="scan" class="w-3.5 h-3.5"></i><span>Projection</span></span>
+              <span id="camViewLabel" class="gd-menu-val">Persp</span>
+            </button>
+            <div class="gd-menu-sep"></div>
+            <button id="btnToggleSpin" type="button" class="gd-menu-item" title="หมุนตัวละครอัตโนมัติ">
+              <span class="gd-menu-item-left"><i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i><span>Auto Spin</span></span>
+              <span class="gd-state-txt"></span>
+            </button>
+            <button id="btnToggleRef" type="button" class="gd-menu-item" title="วางภาพอ้างอิงเทียบโมเดลแบบ Blender">
+              <span class="gd-menu-item-left"><i data-lucide="image" class="w-3.5 h-3.5"></i><span>Ref Overlay</span></span>
+              <span class="gd-state-txt"></span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="w-px h-4 bg-[#2f3744] mx-0.5 hidden sm:block"></div>
+
+      <!-- Direct Inspector Toggle: Face Engine -->
+      <button id="btnToggleFaceStudio" type="button" class="gd-dock-btn" title="ซูมไปที่ใบหน้าและเปิดแผง Godot FaceEngine Inspector">
+        <i data-lucide="scan-face" class="w-3.5 h-3.5 text-[#6ab0e8]"></i>
         <span>Face</span>
       </button>
-      <button id="btnToggleMeshStyle" type="button" class="studio-btn is-active" title="สลับโหมดหุ่นบล็อก R16 Roblox / ปั้นละเอียด Sculpt">
-        <i data-lucide="cuboid" class="w-3.5 h-3.5"></i>
-        <span id="meshStyleLabel">R16</span>
+
+      <!-- Direct Inspector Toggle: Hand Engine -->
+      <button id="btnToggleHandStudio" type="button" class="gd-dock-btn" title="ซูมไปที่มือและเปิดแผง Godot HandEngine Inspector">
+        <i data-lucide="hand" class="w-3.5 h-3.5 text-[#6ab0e8]"></i>
+        <span>Hand</span>
       </button>
-      <button id="btnToggleBase" type="button" class="studio-btn">
-        <i data-lucide="user" class="w-3.5 h-3.5"></i>
-        <span>Base</span>
-      </button>
-      <button id="btnCycleBodyType" type="button" class="studio-btn">
-        <i data-lucide="users" class="w-3.5 h-3.5"></i>
-        <span id="bodyTypeLabel">Female</span>
-      </button>
-      <button id="btnToggleCage" type="button" class="studio-btn">
-        <i data-lucide="box" class="w-3.5 h-3.5"></i>
-        <span>Cage</span>
-      </button>
-      <button id="btnCycleCamView" type="button" class="studio-btn">
-        <i data-lucide="scan" class="w-3.5 h-3.5"></i>
-        <span id="camViewLabel">Persp</span>
-      </button>
-      <button id="btnToggleRef" type="button" class="studio-btn" title="วางภาพอ้างอิงเทียบโมเดลแบบ Blender">
-        <i data-lucide="image" class="w-3.5 h-3.5"></i>
-        <span>Ref Img</span>
-      </button>
-      <button id="btnCyclePose" type="button" class="studio-btn">
-        <i data-lucide="person-standing" class="w-3.5 h-3.5"></i>
-        <span id="poseBtnLabel">Idle</span>
-      </button>
-      <button id="btnCycleExpr" type="button" class="studio-btn">
-        <i data-lucide="smile" class="w-3.5 h-3.5"></i>
-        <span id="exprBtnLabel">Neutral</span>
-      </button>
-      <button id="btnCycleLight" type="button" class="studio-btn">
-        <i data-lucide="sun" class="w-3.5 h-3.5"></i>
-        <span id="lightBtnLabel">Studio</span>
+
+      <!-- Direct Inspector Toggle: 88-Key Digital Piano Engine -->
+      <button id="btnTogglePianoStudio" type="button" class="gd-dock-btn" title="เปิดเปียโนไฟฟ้า 88 คีย์ ขาตั้งปรับระดับ และทดสอบอนิเมชั่นนิ้วมือ">
+        <i data-lucide="music" class="w-3.5 h-3.5 text-[#6ab0e8]"></i>
+        <span>Piano</span>
       </button>
     </div>
 
-    <div class="flex items-center gap-0.5 shrink-0">
-      <button id="btnResetCam" type="button" class="studio-btn" title="รีเซ็ตมุมกล้อง">
+    <div class="flex items-center gap-1 shrink-0">
+      <button id="btnResetCam" type="button" class="gd-dock-btn" title="รีเซ็ตมุมกล้อง (WASD ขยับกล้อง • Shift+W/S บินขึ้น/ลง • Space+ลาก Pan)">
         <i data-lucide="focus" class="w-3.5 h-3.5"></i>
         <span class="hidden sm:inline">Reset</span>
       </button>

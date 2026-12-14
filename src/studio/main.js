@@ -1,19 +1,69 @@
 import { Biometrics } from './math-kernel.js';
 import { state, studioRefs } from './state.js';
 import {
-  container, scene, perspCamera, orthoCamera, camTargetY, renderer,
-  floorShadowMat, floorShadowMesh, charRoot, createFaceTexture, clock
+  container, scene, perspCamera, orthoCamera, camTargetY, camLerp, renderer,
+  studioGrid, floorShadowMat, floorShadowMesh, charRoot, createFaceTexture, clock
 } from './viewport.js';
 import { rebuildCharacter } from './character-builder.js';
 import { updateLiveSkeletonOverlay, solveTwoBoneIK, applyKinematicsIK, updateHairKinematics } from './skeleton-ik.js';
-import { camLerp } from './face-engine.js';
+import { syncFaceDrawerUI } from './face-engine.js';
+import { syncHandDrawerUI } from './hand-engine.js';
+import { updatePianoPerformance, syncPianoDrawerUI } from './piano-engine.js';
 import { refState, refBarEl, syncBuiltinRefImage, resizeViewport } from './controls.js';
+import { initAxisGizmo, updateAxisGizmo } from './axis-gizmo.js';
+import { applyHandPose, resolveStudioHandPoses } from '../shared/hand-builder.js';
+
+let prevFrameTime = 0;
 
 function animate() {
   requestAnimationFrame(animate);
   const t = clock.getElapsedTime();
+  const dt = prevFrameTime > 0 ? Math.min(0.05, Math.max(0.001, t - prevFrameTime)) : 0.016;
+  prevFrameTime = t;
 
   if (state.autoSpin && !studioRefs.isDragging) studioRefs.camTheta += 0.008;
+
+  // Free Camera Keyboard Controls: WASD move horizontally relative to camera, Shift+W fly up, Shift+S fly down
+  const k = studioRefs.keys;
+  if (k && (k.KeyW || k.KeyA || k.KeyS || k.KeyD)) {
+    const shift = !!(k.shift || k.ShiftLeft || k.ShiftRight);
+    const moveSpeed = Math.max(0.55, studioRefs.camDist * 0.55) * dt;
+    const sinT = Math.sin(studioRefs.camTheta);
+    const cosT = Math.cos(studioRefs.camTheta);
+    const fwdX = -sinT;
+    const fwdZ = -cosT;
+    const rightX = cosT;
+    const rightZ = -sinT;
+
+    let dx = 0;
+    let dy = 0;
+    let dz = 0;
+
+    if (k.KeyA) { dx -= rightX; dz -= rightZ; }
+    if (k.KeyD) { dx += rightX; dz += rightZ; }
+
+    if (shift) {
+      if (k.KeyW) dy += 1;
+      if (k.KeyS) dy -= 1;
+    } else {
+      if (k.KeyW) { dx += fwdX; dz += fwdZ; }
+      if (k.KeyS) { dx -= fwdX; dz -= fwdZ; }
+    }
+
+    const horizLen = Math.hypot(dx, dz);
+    if (horizLen > 0.0001) {
+      dx = (dx / horizLen) * moveSpeed;
+      dz = (dz / horizLen) * moveSpeed;
+    }
+    dy *= moveSpeed;
+
+    if (dx !== 0 || dy !== 0 || dz !== 0) {
+      camLerp.active = false;
+      camLerp.curTarget.x += dx;
+      camLerp.curTarget.y = Math.max(-2.0, Math.min(10.0, camLerp.curTarget.y + dy));
+      camLerp.curTarget.z += dz;
+    }
+  }
 
   // Smooth Auto-Blink every ~2.8-4.4s (supports both 3D R16 Eyes & 2D Sculpt Face)
   if (!state.mannequinMode && state.pose !== 'A-Pose' && state.pose !== 'T-Pose') {
@@ -98,14 +148,15 @@ function animate() {
       const hRoll = Math.sin(t * 0.82) * 0.038 * faceDamp;
       if (r.neck) r.neck.rotation.set(hPitch * 0.35, hYaw * 0.35, hRoll * 0.35);
       if (r.head) r.head.rotation.set(hPitch * 0.65, hYaw * 0.65, hRoll * 0.65);
-      if (r.lHand) r.lHand.rotation.set(Math.sin(t * 2.0 - 1.2) * 0.04, 0, 0.04);
-      if (r.rHand) r.rHand.rotation.set(Math.sin(t * 2.0 - 1.2) * 0.04, 0, -0.04);
+      const handDamp = state.handFocus ? 0.12 : 1.0;
+      if (r.lHand) r.lHand.rotation.set(Math.sin(t * 2.0 - 1.2) * 0.04 * handDamp, 0, 0.04 * handDamp);
+      if (r.rHand) r.rHand.rotation.set(Math.sin(t * 2.0 - 1.2) * 0.04 * handDamp, 0, -0.04 * handDamp);
 
       // Relaxed arms with follow-through elbow bend
-      r.lArm.rotation.set(0.04 + breathLag * 0.028, 0, armBase + Math.sin(t * 2.0 - 0.35) * 0.024);
-      r.rArm.rotation.set(0.04 + breathLag * 0.028, 0, -armBase - Math.sin(t * 2.0 - 0.35) * 0.024);
-      if (r.lElbow) r.lElbow.rotation.x = -0.15 + Math.sin(t * 2.0 - 0.95) * 0.038;
-      if (r.rElbow) r.rElbow.rotation.x = -0.15 + Math.sin(t * 2.0 - 0.95) * 0.038;
+      r.lArm.rotation.set(0.04 + breathLag * 0.028 * handDamp, 0, armBase + Math.sin(t * 2.0 - 0.35) * 0.024 * handDamp);
+      r.rArm.rotation.set(0.04 + breathLag * 0.028 * handDamp, 0, -armBase - Math.sin(t * 2.0 - 0.35) * 0.024 * handDamp);
+      if (r.lElbow) r.lElbow.rotation.x = -0.15 + Math.sin(t * 2.0 - 0.95) * 0.038 * handDamp;
+      if (r.rElbow) r.rElbow.rotation.x = -0.15 + Math.sin(t * 2.0 - 0.95) * 0.038 * handDamp;
 
       // Subtle knee flex countering hip shift
       const kFlex = 0.025 + Math.max(0, -breath) * 0.022;
@@ -200,14 +251,45 @@ function animate() {
     }
   }
   applyKinematicsIK();
+  const pianoActive = updatePianoPerformance(dt, t);
   updateHairKinematics(t);
+  if (!pianoActive) {
+    if (state.handEngine) {
+      const he = state.handEngine;
+      const cR = he.customR || {};
+      const cL = he.mirror ? cR : (he.customL || {});
+      if (r.rHand) {
+        r.rHand.rotation.x += Number(cR.wristPitch) || 0;
+        r.rHand.rotation.y += -(Number(cR.wristTwist) || 0);
+      }
+      if (r.lHand) {
+        r.lHand.rotation.x += Number(cL.wristPitch) || 0;
+        r.lHand.rotation.y += (Number(cL.wristTwist) || 0);
+      }
+    }
+    if (studioRefs.handRig) {
+      const hPoses = resolveStudioHandPoses(state);
+      if (studioRefs.handRig.L) applyHandPose(studioRefs.handRig.L, hPoses.L, dt);
+      if (studioRefs.handRig.R) applyHandPose(studioRefs.handRig.R, hPoses.R, dt);
+    }
+  }
   updateLiveSkeletonOverlay();
   if (camLerp.active) {
-    camera.position.lerp(camLerp.pos, 0.14);
-    controls.target.lerp(camLerp.target, 0.14);
-    if (camera.position.distanceTo(camLerp.pos) < 0.004 && controls.target.distanceTo(camLerp.target) < 0.004) {
-      camera.position.copy(camLerp.pos);
-      controls.target.copy(camLerp.target);
+    const dTheta = Math.atan2(Math.sin(camLerp.theta - studioRefs.camTheta), Math.cos(camLerp.theta - studioRefs.camTheta));
+    studioRefs.camTheta += dTheta * 0.16;
+    studioRefs.camPhi += (camLerp.phi - studioRefs.camPhi) * 0.16;
+    studioRefs.camDist += (camLerp.dist - studioRefs.camDist) * 0.16;
+    camLerp.curTarget.lerp(camLerp.target, 0.16);
+    if (
+      Math.abs(dTheta) < 0.003 &&
+      Math.abs(studioRefs.camPhi - camLerp.phi) < 0.003 &&
+      Math.abs(studioRefs.camDist - camLerp.dist) < 0.004 &&
+      camLerp.curTarget.distanceTo(camLerp.target) < 0.004
+    ) {
+      studioRefs.camTheta = camLerp.theta;
+      studioRefs.camPhi = camLerp.phi;
+      studioRefs.camDist = camLerp.dist;
+      camLerp.curTarget.copy(camLerp.target);
       camLerp.active = false;
     }
   }
@@ -219,6 +301,10 @@ function animate() {
     floorShadowMesh.scale.set(sScale, sScale, 1);
     floorShadowMat.opacity = Math.max(0.35, 1.0 - lift * 2.5);
   }
+
+  // Keep infinite Blender grid plane centered under camera target in world space
+  studioGrid.position.x = Math.round(camLerp.curTarget.x / 5) * 5;
+  studioGrid.position.z = Math.round(camLerp.curTarget.z / 5) * 5;
 
   const vw = container.clientWidth || 1;
   const vh = container.clientHeight || 1;
@@ -241,10 +327,10 @@ function animate() {
     // Top-Left: Persp
     renderer.setViewport(0, hh, hw, vh - hh);
     renderer.setScissor(0, hh, hw, vh - hh);
-    perspCamera.position.x = studioRefs.camDist * Math.sin(studioRefs.camPhi) * Math.sin(studioRefs.camTheta);
-    perspCamera.position.y = camTargetY + studioRefs.camDist * Math.cos(studioRefs.camPhi);
-    perspCamera.position.z = studioRefs.camDist * Math.sin(studioRefs.camPhi) * Math.cos(studioRefs.camTheta);
-    perspCamera.lookAt(0, camTargetY, 0);
+    perspCamera.position.x = camLerp.curTarget.x + studioRefs.camDist * Math.sin(studioRefs.camPhi) * Math.sin(studioRefs.camTheta);
+    perspCamera.position.y = camLerp.curTarget.y + studioRefs.camDist * Math.cos(studioRefs.camPhi);
+    perspCamera.position.z = camLerp.curTarget.z + studioRefs.camDist * Math.sin(studioRefs.camPhi) * Math.cos(studioRefs.camTheta);
+    perspCamera.lookAt(camLerp.curTarget);
     renderer.render(scene, perspCamera);
 
     // Top-Right: Front
@@ -282,33 +368,34 @@ function animate() {
     }
     if (state.camView === 'Front') {
       studioRefs.activeCamera = orthoCamera;
-      orthoCamera.position.set(0, camTargetY, 5.0);
+      orthoCamera.position.set(camLerp.curTarget.x, camLerp.curTarget.y, camLerp.curTarget.z + 5.0);
       orthoCamera.up.set(0, 1, 0);
-      orthoCamera.lookAt(0, camTargetY, 0);
+      orthoCamera.lookAt(camLerp.curTarget);
     } else if (state.camView === 'Side') {
       studioRefs.activeCamera = orthoCamera;
-      orthoCamera.position.set(-5.0, camTargetY, 0);
+      orthoCamera.position.set(camLerp.curTarget.x - 5.0, camLerp.curTarget.y, camLerp.curTarget.z);
       orthoCamera.up.set(0, 1, 0);
-      orthoCamera.lookAt(0, camTargetY, 0);
+      orthoCamera.lookAt(camLerp.curTarget);
     } else if (state.camView === 'Back') {
       studioRefs.activeCamera = orthoCamera;
-      orthoCamera.position.set(0, camTargetY, -5.0);
+      orthoCamera.position.set(camLerp.curTarget.x, camLerp.curTarget.y, camLerp.curTarget.z - 5.0);
       orthoCamera.up.set(0, 1, 0);
-      orthoCamera.lookAt(0, camTargetY, 0);
+      orthoCamera.lookAt(camLerp.curTarget);
     } else if (state.camView === 'Top') {
       studioRefs.activeCamera = orthoCamera;
-      orthoCamera.position.set(0, 5.5, 0.001);
+      orthoCamera.position.set(camLerp.curTarget.x, camLerp.curTarget.y + 5.5, camLerp.curTarget.z + 0.001);
       orthoCamera.up.set(0, 0, -1);
-      orthoCamera.lookAt(0, 0, 0);
+      orthoCamera.lookAt(camLerp.curTarget);
     } else {
       studioRefs.activeCamera = perspCamera;
-      perspCamera.position.x = studioRefs.camDist * Math.sin(studioRefs.camPhi) * Math.sin(studioRefs.camTheta);
-      perspCamera.position.y = camTargetY + studioRefs.camDist * Math.cos(studioRefs.camPhi);
-      perspCamera.position.z = studioRefs.camDist * Math.sin(studioRefs.camPhi) * Math.cos(studioRefs.camTheta);
-      perspCamera.lookAt(0, camTargetY, 0);
+      perspCamera.position.x = camLerp.curTarget.x + studioRefs.camDist * Math.sin(studioRefs.camPhi) * Math.sin(studioRefs.camTheta);
+      perspCamera.position.y = camLerp.curTarget.y + studioRefs.camDist * Math.cos(studioRefs.camPhi);
+      perspCamera.position.z = camLerp.curTarget.z + studioRefs.camDist * Math.sin(studioRefs.camPhi) * Math.cos(studioRefs.camTheta);
+      perspCamera.lookAt(camLerp.curTarget);
     }
     renderer.render(scene, studioRefs.activeCamera);
   }
+  updateAxisGizmo();
 }
 
 // =========================================================
@@ -317,6 +404,10 @@ function animate() {
 window.addEventListener('load', () => {
   if (window.lucide) lucide.createIcons();
   document.getElementById('bodyTypeLabel').textContent = state.bodyType;
+  const gloveLbl = document.getElementById('gloveStyleLabel');
+  if (gloveLbl) gloveLbl.textContent = state.gloveStyle;
+  const handPoseLbl = document.getElementById('handPoseLabel');
+  if (handPoseLbl) handPoseLbl.textContent = state.handPose;
   document.getElementById('btnToggleBase').classList.toggle('is-active', state.mannequinMode);
   document.getElementById('btnToggleCage').classList.toggle('is-active', state.showCage);
   document.getElementById('camViewLabel').textContent = state.camView;
@@ -324,6 +415,10 @@ window.addEventListener('load', () => {
   document.getElementById('btnToggleRef').classList.toggle('is-active', refState.open);
   refBarEl.classList.toggle('hidden', !refState.open);
   syncBuiltinRefImage();
+  syncFaceDrawerUI();
+  syncHandDrawerUI();
+  syncPianoDrawerUI();
+  initAxisGizmo();
   rebuildCharacter();
   resizeViewport();
   animate();

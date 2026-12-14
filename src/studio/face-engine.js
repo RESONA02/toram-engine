@@ -1,17 +1,19 @@
 import { Vec3, Quat, Mat4, Biometrics } from './math-kernel.js';
 import { state, EXPRESSIONS, studioRefs } from './state.js';
 import {
-  scene, perspCamera, orthoCamera, camTargetY, CAM_VIEWS,
+  scene, perspCamera, orthoCamera, camTargetY, camLerp, CAM_VIEWS,
   renderer, charRoot, allMeshes
 } from './viewport.js';
 import { rebuildCharacter } from './character-builder.js';
 import { ikHandleMeshes, syncIKHandlesToRig, JOINT_KEYS_16 } from './skeleton-ik.js';
 import { computeWorldState, buildCharacterJSON, applyCharacterJSON, exportGLB, exportModel, buildBlenderPython } from './exporters.js';
 import { btnToggleFaceStudio, refImgEl, refState, syncBuiltinRefImage, updateRefOverlay } from './controls.js';
+import { HandEngineAPI } from './hand-engine.js';
+import { PianoEngineAPI, pianoRoot, stopAllPianoNotes, syncPianoDrawerUI } from './piano-engine.js';
 
 // 7.5 HEADLESS FACE ENGINE & PORTRAIT ZOOM CAMERA
 // =========================================================
-export const camLerp = { active: false, pos: new THREE.Vector3(), target: new THREE.Vector3() };
+export { camLerp };
 
 export const FACE_OPTIONS = {
   headShape: ['Roblox', 'Cube'],
@@ -35,13 +37,40 @@ export function focusFaceCamera(enabled, toggleDrawer = true) {
   state.faceFocus = !!enabled;
   const btn = document.getElementById('btnToggleFaceStudio');
   const drawer = document.getElementById('faceStudioDrawer');
+  const gizmoWrap = document.getElementById('axisGizmoWrap');
+  if (state.faceFocus && state.handFocus) {
+    state.handFocus = false;
+    const handBtn = document.getElementById('btnToggleHandStudio');
+    const handDrawer = document.getElementById('handStudioDrawer');
+    if (handBtn) handBtn.classList.remove('is-active');
+    if (handDrawer) handDrawer.classList.add('hidden');
+  }
+  if (state.faceFocus && state.pianoFocus) {
+    state.pianoFocus = false;
+    state.pianoEngine.enabled = false;
+    state.pianoEngine.playing = false;
+    stopAllPianoNotes();
+    pianoRoot.visible = false;
+    const pianoBtn = document.getElementById('btnTogglePianoStudio');
+    const pianoDrawer = document.getElementById('pianoStudioDrawer');
+    if (pianoBtn) pianoBtn.classList.remove('is-active');
+    if (pianoDrawer) pianoDrawer.classList.add('hidden');
+  }
   if (btn) btn.classList.toggle('is-active', state.faceFocus);
-  if (drawer && toggleDrawer) drawer.classList.toggle('hidden', !state.faceFocus);
+  if (drawer && toggleDrawer) {
+    drawer.classList.toggle('hidden', !state.faceFocus);
+    if (gizmoWrap) gizmoWrap.classList.toggle('is-shifted', state.faceFocus || state.handFocus || state.pianoFocus);
+  }
 
   if (state.faceFocus) {
     if (state.camView !== 'Persp') window.TORAM_ENGINE.setCameraView('Persp');
     if (!studioRefs.savedBodyCam) {
-      studioRefs.savedBodyCam = { pos: camera.position.clone(), target: controls.target.clone() };
+      studioRefs.savedBodyCam = {
+        theta: studioRefs.camTheta,
+        phi: studioRefs.camPhi,
+        dist: studioRefs.camDist,
+        target: camLerp.curTarget.clone()
+      };
     }
     charRoot.updateMatrixWorld(true);
     const headPos = new THREE.Vector3(0, 1.38, 0);
@@ -50,11 +79,15 @@ export function focusFaceCamera(enabled, toggleDrawer = true) {
       headPos.y += 0.125;
     }
     camLerp.target.copy(headPos);
-    camLerp.pos.set(headPos.x + 0.08, headPos.y + 0.02, headPos.z + 0.82);
+    camLerp.theta = 0.10;
+    camLerp.phi = 1.54;
+    camLerp.dist = 0.86;
     camLerp.active = true;
     if (typeof syncFaceDrawerUI === 'function') syncFaceDrawerUI();
   } else if (studioRefs.savedBodyCam) {
-    camLerp.pos.copy(studioRefs.savedBodyCam.pos);
+    camLerp.theta = studioRefs.savedBodyCam.theta;
+    camLerp.phi = studioRefs.savedBodyCam.phi;
+    camLerp.dist = studioRefs.savedBodyCam.dist;
     camLerp.target.copy(studioRefs.savedBodyCam.target);
     camLerp.active = true;
     studioRefs.savedBodyCam = null;
@@ -89,36 +122,67 @@ export function setFaceSpec(partial = {}) {
 
 export function syncFaceDrawerUI() {
   const fe = state.faceEngine;
-  document.querySelectorAll('#faceStudioDrawer [data-face-group]').forEach((grp) => {
-    const key = grp.getAttribute('data-face-group');
-    const cur = fe[key];
-    grp.querySelectorAll('[data-face-val]').forEach((btn) => {
-      const active = btn.getAttribute('data-face-val') === cur;
-      btn.classList.toggle('bg-sky-500/25', active);
-      btn.classList.toggle('text-sky-300', active);
-      btn.classList.toggle('border', active);
-      btn.classList.toggle('border-sky-400/50', active);
-      btn.classList.toggle('text-[#a1a1aa]', !active);
-    });
+
+  // Sync Godot Enum Dropdowns
+  document.querySelectorAll('#faceStudioDrawer [data-gd-enum]').forEach((wrap) => {
+    const key = wrap.getAttribute('data-gd-enum');
+    const sel = wrap.querySelector('select');
+    if (!sel) return;
+    const val = key === 'expression' ? state.expression : fe[key];
+    if (val !== undefined && sel.value !== String(val)) sel.value = String(val);
   });
-  const setVal = (id, v, fmt) => {
-    const el = document.getElementById(id);
-    if (el) el.value = v;
-    if (fmt) {
-      const lbl = document.getElementById(fmt);
-      if (lbl) lbl.textContent = Number(v).toFixed(2);
+
+  // Sync Active Preset Dropdown (matches exact preset or shows Custom)
+  const presetSel = document.getElementById('selFacePreset');
+  if (presetSel) {
+    let matched = 'Custom';
+    for (const [name, p] of Object.entries(FACE_PRESETS)) {
+      const same = Object.keys(p).every((k) => {
+        const cur = k in fe ? fe[k] : state[k];
+        return typeof p[k] === 'number' ? Math.abs(Number(cur) - p[k]) < 0.001 : cur === p[k];
+      });
+      if (same) { matched = name; break; }
     }
+    presetSel.value = matched;
+  }
+
+  // Sync Godot SpinSliders (value readout + fill percentage + revert arrow state)
+  document.querySelectorAll('#faceStudioDrawer [data-gd-slider]').forEach((wrap) => {
+    const key = wrap.getAttribute('data-gd-slider');
+    const digits = parseInt(wrap.getAttribute('data-digits') || '2', 10);
+    const defVal = parseFloat(wrap.getAttribute('data-default') || '0');
+    const inp = wrap.querySelector('input[type="range"]');
+    const valEl = wrap.querySelector('.gd-slider-val');
+    const fillEl = wrap.querySelector('.gd-slider-fill');
+    const revBtn = wrap.querySelector('[data-revert]');
+    const num = Number(fe[key]);
+    if (!Number.isFinite(num) || !inp) return;
+    inp.value = String(num);
+    if (valEl) valEl.textContent = num.toFixed(digits);
+    const min = parseFloat(inp.min);
+    const max = parseFloat(inp.max);
+    const pct = max > min ? Math.max(0, Math.min(100, ((num - min) / (max - min)) * 100)) : 0;
+    if (fillEl) fillEl.style.setProperty('--pct', `${pct.toFixed(1)}%`);
+    if (revBtn) revBtn.classList.toggle('is-default', Math.abs(num - defVal) < 0.0005);
+  });
+
+  // Sync Color Pickers & Hex Readouts
+  const syncColor = (inputId, hexId, val) => {
+    const inp = document.getElementById(inputId);
+    const hex = document.getElementById(hexId);
+    if (inp && val) inp.value = val;
+    if (hex && val) hex.textContent = String(val).toUpperCase();
   };
-  setVal('rngFaceSpacing', fe.eyeSpacing, 'valFaceSpacing');
-  setVal('rngFaceEyeScale', fe.eyeScale, 'valFaceEyeScale');
-  setVal('rngFaceEyeY', fe.eyeY, 'valFaceEyeY');
-  setVal('rngFacePupil', fe.pupilScale, 'valFacePupil');
-  setVal('rngFaceMouthScale', fe.mouthScale, 'valFaceMouthScale');
-  setVal('faceLeftEyeCol', state.leftEyeColor);
-  setVal('faceRightEyeCol', state.rightEyeColor);
-  setVal('faceSkinCol', state.skinColor);
+  syncColor('faceLeftEyeCol', 'hexFaceLeftEye', state.leftEyeColor);
+  syncColor('faceRightEyeCol', 'hexFaceRightEye', state.rightEyeColor);
+  syncColor('faceSkinCol', 'hexFaceSkin', state.skinColor);
+
   const oddChk = document.getElementById('faceOddEyeChk');
+  const oddLbl = document.getElementById('lblFaceOddEye');
+  const rightRow = document.getElementById('rowFaceRightEye');
   if (oddChk) oddChk.checked = !!state.oddEye;
+  if (oddLbl) oddLbl.textContent = state.oddEye ? 'On' : 'Off';
+  if (rightRow) rightRow.classList.toggle('is-dimmed', !state.oddEye);
 }
 
 export const FaceEngineAPI = {
@@ -167,12 +231,15 @@ window.TORAM_ENGINE = {
     state.heightScale = solved.heightScale;
     state.bodyWidth = solved.bodyWidth;
     rebuildCharacter();
+    if (state.pianoEngine && state.pianoEngine.autoFitHeight) syncPianoDrawerUI();
     return buildCharacterJSON();
   },
   getSpec: buildCharacterJSON,
   setSpec: applyCharacterJSON,
   exportModel,
   face: FaceEngineAPI,
+  hand: HandEngineAPI,
+  piano: PianoEngineAPI,
   getWorldState: computeWorldState,
   setIKMode: (enabled) => {
     state.ikMode = !!enabled;
@@ -240,6 +307,7 @@ window.TORAM_ENGINE = {
     const bLbl = document.getElementById('bodyTypeLabel');
     if (bLbl) bLbl.textContent = state.bodyType;
     rebuildCharacter();
+    if (state.pianoEngine && state.pianoEngine.autoFitHeight) syncPianoDrawerUI();
     return buildCharacterJSON();
   },
   setMeshStyle: (style) => {

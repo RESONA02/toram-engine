@@ -1,7 +1,7 @@
 import { charRefs } from '../core/state.js';
 import { scene, camera } from '../core/scene.js';
-import { playerContainer } from '../engine/toram-core.js';
-import { player, counterSeq } from '../entities/player.js';
+import { playerContainer, worldAnimeMats, inkShaderMat } from '../engine/toram-core.js';
+import { player, counterSeq } from '../entities/player-state.js';
 
 // 7. VFX SYSTEM (Slash Arcs, Magic Ring, Dust Puffs, Floating Damage)
 // =========================================================================
@@ -671,4 +671,71 @@ export const floatingTexts = [];
 export function spawnFloatingText() {
   // Hidden per user preference for clean cinematic combat
 }
+
+const _vfxProjVec = new THREE.Vector3();
+
+// Recursively dispose GPU geometries & unique materials (prevents THREE.Group VFX VRAM leaks)
+export function disposeVfxNode(rootObj, sharedGeo, sharedMat) {
+  scene.remove(rootObj);
+  const disposeSingle = (node) => {
+    if (node.geometry && !sharedGeo && !(node.geometry.userData && node.geometry.userData.shared)) {
+      node.geometry.dispose();
+    }
+    if (node.material && !sharedMat) {
+      const mats = Array.isArray(node.material) ? node.material : [node.material];
+      for (let m = 0; m < mats.length; m++) {
+        const mat = mats[m];
+        if (mat && !(mat.userData && mat.userData.shared) && mat !== inkShaderMat && worldAnimeMats.indexOf(mat) === -1) {
+          mat.dispose();
+        }
+      }
+    }
+  };
+  if (rootObj.isGroup || (rootObj.children && rootObj.children.length > 0)) {
+    rootObj.traverse(disposeSingle);
+  } else {
+    disposeSingle(rootObj);
+  }
+}
+
+export function updateActiveVfxAndTexts(dt) {
+  // Cap active VFX count so multi-enemy AoE combos never spike draw calls or VRAM
+  while (activeVfx.length > 110) {
+    const oldest = activeVfx.shift();
+    disposeVfxNode(oldest.mesh, oldest.sharedGeo, oldest.sharedMat);
+  }
+
+  for (let i = activeVfx.length - 1; i >= 0; i--) {
+    const v = activeVfx[i];
+    v.life += dt;
+    const t = v.life / v.maxLife;
+    if (t >= 1) {
+      disposeVfxNode(v.mesh, v.sharedGeo, v.sharedMat);
+      activeVfx.splice(i, 1);
+    } else {
+      v.update(dt, t);
+    }
+  }
+
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const f = floatingTexts[i];
+    f.life += dt;
+    const t = f.life / f.maxLife;
+    if (t >= 1) {
+      f.el.remove();
+      floatingTexts.splice(i, 1);
+      continue;
+    }
+    f.pos.y += dt * 1.1;
+    _vfxProjVec.copy(f.pos).project(camera);
+    if (_vfxProjVec.z < 1) {
+      f.el.style.left = ((_vfxProjVec.x * 0.5 + 0.5) * window.innerWidth) + 'px';
+      f.el.style.top = ((-_vfxProjVec.y * 0.5 + 0.5) * window.innerHeight) + 'px';
+      f.el.style.opacity = String(1 - t * t);
+    } else {
+      f.el.style.opacity = '0';
+    }
+  }
+}
+
 

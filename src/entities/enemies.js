@@ -1,4 +1,5 @@
-import { worldUiLayer, charRefs } from '../core/state.js';
+import { charRefs } from '../core/state.js';
+import { worldUiLayer } from '../ui/hud.js';
 import { scene, camera } from '../core/scene.js';
 import { inkShaderMat } from '../engine/toram-core.js';
 import { makeWorldCelMat } from '../world/graveyard.js';

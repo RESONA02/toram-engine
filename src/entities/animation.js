@@ -1,11 +1,12 @@
 import { charRefs, combatState } from '../core/state.js';
 import { clock } from '../core/scene.js';
 import { charRoot } from '../engine/toram-core.js';
-import { updateHairKinematics } from '../engine/r16-builder.js';
+import { updateHairKinematics } from '../engine/r16-hair.js';
 import { faceExprCtrl } from './character-loader.js';
 import { menuState, playerCrimsonEyes } from '../world/menu-scene.js';
 import { updateSwordBladeTrail } from '../vfx/vfx.js';
-import { player, rushState, grabState, counterSeq } from './player.js';
+import { player, rushState, grabState, counterSeq } from './player-state.js';
+import { applyHandPose, resolveGameHandPoses } from '../shared/hand-builder.js';
 
 // 11. PROCEDURAL R16 ANIMATION + TORAM ENGINE HAIR KINEMATICS
 // =========================================================================
@@ -971,6 +972,23 @@ export function updateCharacterAnimation(dt, time) {
     dampRot(elbowR, eRRx, 0, 0, dt, kLimb);
     dampRot(handL, hLRx, 0, hLRz, dt, kExtremity);
     dampRot(handR, hRRx, 0, hRRz, dt, kExtremity);
+    if (charRefs.handRig && (charRefs.handRig.L || charRefs.handRig.R)) {
+      const swordVis = !!(charRefs.combatSword && charRefs.combatSword.visible);
+      const chainPhase = (rushState.active && rushState.phase !== 'step_dash') ? rushState.phase : null;
+      const gPoses = resolveGameHandPoses({
+        swordVisible: swordVis,
+        twoHandLocked: swordVis && (!chainPhase),
+        inCombatStance: !!inCombatStance,
+        isAttacking: player.attackTimer > 0 || counterSeq.active,
+        chainPhase,
+        isDashing: player.dashTimer > 0 || (rushState.active && rushState.phase === 'step_dash'),
+        isAirborne: !player.grounded,
+        isHurt: player.hurtTimer > 0,
+        isClashPush: grabState.active && grabState.mode !== 'sword_clash'
+      });
+      if (charRefs.handRig.L) applyHandPose(charRefs.handRig.L, gPoses.L, dt);
+      if (charRefs.handRig.R) applyHandPose(charRefs.handRig.R, gPoses.R, dt);
+    }
     dampRot(legL, lLRx, 0, lLRz, dt, kLimb);
     dampRot(legR, lRRx, 0, lRRz, dt, kLimb);
     dampRot(kneeL, kLRx, 0, 0, dt, kLimb);

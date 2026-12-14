@@ -116,6 +116,7 @@ export function buildCharacterJSON() {
     },
     outfit: {
       style: state.outfitStyle,
+      gloveStyle: state.gloveStyle,
       primaryColor: state.outfitPrimary,
       secondaryColor: state.outfitSecondary,
       accentColor: state.outfitAccent
@@ -127,6 +128,16 @@ export function buildCharacterJSON() {
     customParts: state.customParts || [],
     rig: {
       pose: state.pose,
+      handPose: state.handPose,
+      handEngine: {
+        ...state.handEngine,
+        customR: { ...state.handEngine.customR },
+        customL: { ...state.handEngine.customL }
+      },
+      pianoEngine: {
+        ...state.pianoEngine,
+        playing: false
+      },
       groundSnap: state.groundSnap,
       ikTarget: state.ikTarget,
       coordinateSystem: "Y_UP_SOURCE_CONVERT_TO_BLENDER_Z_UP",
@@ -195,6 +206,11 @@ export function applyCharacterJSON(input) {
   }
   if (obj.outfit) {
     if (obj.outfit.style) state.outfitStyle = obj.outfit.style;
+    if (obj.outfit.gloveStyle) {
+      state.gloveStyle = obj.outfit.gloveStyle;
+      const gLbl = document.getElementById('gloveStyleLabel');
+      if (gLbl) gLbl.textContent = state.gloveStyle;
+    }
     if (obj.outfit.primaryColor) state.outfitPrimary = obj.outfit.primaryColor;
     if (obj.outfit.secondaryColor) state.outfitSecondary = obj.outfit.secondaryColor;
     if (obj.outfit.accentColor) state.outfitAccent = obj.outfit.accentColor;
@@ -206,10 +222,33 @@ export function applyCharacterJSON(input) {
   if (Array.isArray(obj.customParts)) state.customParts = obj.customParts;
   if (obj.rig) {
     if (obj.rig.pose) state.pose = obj.rig.pose;
+    if (obj.rig.handPose) {
+      state.handPose = obj.rig.handPose;
+      state.handEngine.poseR = obj.rig.handPose;
+      if (state.handEngine.mirror) state.handEngine.poseL = obj.rig.handPose;
+      const hLbl = document.getElementById('handPoseLabel');
+      if (hLbl) hLbl.textContent = state.handPose;
+    }
+    if (obj.rig.handEngine && typeof obj.rig.handEngine === 'object') {
+      const heIn = obj.rig.handEngine;
+      const { customR, customL, ...rest } = heIn;
+      Object.assign(state.handEngine, rest);
+      if (customR && typeof customR === 'object') Object.assign(state.handEngine.customR, customR);
+      if (customL && typeof customL === 'object') Object.assign(state.handEngine.customL, customL);
+    }
+    if (obj.rig.pianoEngine && typeof obj.rig.pianoEngine === 'object') {
+      Object.assign(state.pianoEngine, obj.rig.pianoEngine, { playing: false });
+    }
     if (typeof obj.rig.groundSnap === 'boolean') state.groundSnap = obj.rig.groundSnap;
     if (obj.rig.ikTarget) state.ikTarget = Object.assign({}, state.ikTarget, obj.rig.ikTarget);
   }
   rebuildCharacter();
+  if (window.TORAM_ENGINE && window.TORAM_ENGINE.hand && window.TORAM_ENGINE.hand.syncUI) {
+    window.TORAM_ENGINE.hand.syncUI();
+  }
+  if (window.TORAM_ENGINE && window.TORAM_ENGINE.piano && window.TORAM_ENGINE.piano.syncUI) {
+    window.TORAM_ENGINE.piano.syncUI();
+  }
   return buildCharacterJSON();
 }
 

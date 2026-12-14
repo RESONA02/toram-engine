@@ -8,7 +8,7 @@ export const scene = new THREE.Scene();
 scene.background = new THREE.Color(LIGHT_PRESETS[0].sky);
 scene.fog = new THREE.FogExp2(LIGHT_PRESETS[0].fog, 0.032);
 
-export const camera = new THREE.PerspectiveCamera(33, window.innerWidth / window.innerHeight, 0.08, 185);
+export const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.08, 185);
 export const targetMaxPR = 2;
 export const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, targetMaxPR));

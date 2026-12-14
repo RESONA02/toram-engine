@@ -1,7 +1,9 @@
-import { modelBadgeEl, appState, charRefs, showToast } from '../core/state.js';
+import { appState, charRefs } from '../core/state.js';
+import { modelBadgeEl, showToast } from '../ui/hud.js';
 import { scene } from '../core/scene.js';
 import { Biometrics, state, charRoot, allMeshes, makeAnimeMat, inkShaderMat, hairKinState } from '../engine/toram-core.js';
-import { buildR16BlockyCharacter, createRobloxFaceBaseTexture } from '../engine/r16-builder.js';
+import { buildR16BlockyCharacter } from '../engine/r16-builder.js';
+import { createRobloxFaceBaseTexture } from '../engine/r16-textures.js';
 
 // 6. CHARACTER MOUNTING, EXACT BUILT-IN BUILDER & GLB/JSON IMPORTER
 // =========================================================================
@@ -20,6 +22,7 @@ export function clearCharRoot() {
   charRefs.r16EyeGroups = [];
   charRefs.r16BrowGroups = [];
   charRefs.r16HairSprings = [];
+  charRefs.handRig = { L: null, R: null };
   hairKinState.initialized = false;
   charRefs.combatSword = null;
   charRefs.leftChainHook = null;
@@ -59,7 +62,7 @@ export function attachCombatSword(handNode) {
   if (!handNode) return;
   const sword = new THREE.Group();
   sword.name = 'CombatSword';
-  sword.position.set(0, -0.02, 0.04);
+  sword.position.set(0.014, -0.048, 0.030);
   sword.rotation.x = Math.PI * 0.46;
 
   const bladeMat = makeAnimeMat('#e2f2ff');
@@ -270,7 +273,7 @@ export function prepareMaterialsForToggle(rootObj, isGLB) {
         return;
       }
 
-      const isSkinPart = /head|face|skin|neck|hand|arm|forearm/.test(lowerName) && !/hair|sleeve|shirt|tunic|wrist|belt|pant|boot|shoe|buckle|gold/.test(lowerName);
+      const isSkinPart = /head|face|skin|neck|hand|arm|forearm/.test(lowerName) && !/hair|sleeve|shirt|tunic|wrist|belt|pant|boot|shoe|buckle|gold|glove|gauntlet|knuckle|cloth_|armor_/.test(lowerName);
       const isHairPart = /hair|ahoge|bang|sideburn/.test(lowerName);
 
       if (m.isShaderMaterial && m.uniforms && m.uniforms.uColor) {
@@ -382,6 +385,7 @@ export function buildExactToramCharacter(badgeLabel) {
   const r16 = buildR16BlockyCharacter(sk, { skinMat, outPriMat, outSecMat, outAccMat });
 
   charRefs.boneRigRef = r16;
+  charRefs.handRig = r16.handRig || { L: null, R: null };
 
   // Ground feet cleanly to y = 0
   charRoot.updateMatrixWorld(true);

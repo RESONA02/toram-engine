@@ -4,6 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Toram 3D Game — Mobile 3rd-Person Runtime</title>
+  <script>
+    if (!new URLSearchParams(window.location.search).has('game')) {
+      window.location.replace('/engine.html');
+    }
+  </script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -98,7 +103,7 @@
           <button id="m-btn-shader" type="button" class="hud-chip active text-center">Shader: Cel</button>
           <button id="m-btn-outline" type="button" class="hud-chip active text-center">Ink: ON</button>
           <button id="m-btn-light" type="button" class="hud-chip text-center">Moonlit</button>
-          <button id="m-btn-mute" type="button" class="hud-chip active text-center">SFX: ON</button>
+          <button id="m-btn-mute" type="button" class="hud-chip text-center">SFX: OFF</button>
         </div>
       </div>
       <div id="menu-sub-controls" class="hidden flex flex-col gap-1.5 text-[11px] leading-relaxed">
@@ -108,6 +113,7 @@
         <div><span class="text-red-300 font-mono">กดค้าง / F</span> : ฟาดเสยขึ้นฟ้า + Air Combo</div>
         <div><span class="text-red-300 font-mono">Space / Shift / คลิกขวา</span> : กระโดด / แดช</div>
         <div><span class="text-red-300 font-mono">E / K / Q / V</span> : สกิล / ล็อกเป้า / อัด 60FPS</div>
+        <div><span class="text-red-300 font-mono">Alt</span> : ยกเลิก / เข้าโหมดล็อกเป้ามอนสเตอร์</div>
       </div>
     </div>
   </div>
@@ -140,7 +146,7 @@
         <button id="btn-shader" class="hud-chip active">Cel</button>
         <button id="btn-outline" class="hud-chip active">Ink</button>
         <button id="btn-light" class="hud-chip">Moonlit</button>
-        <button id="btn-mute" class="hud-chip active">SFX</button>
+        <button id="btn-mute" class="hud-chip">Mute</button>
         <button id="btn-reset" class="hud-chip">Reset</button>
       </div>
     </div>
@@ -165,11 +171,16 @@
     Ready
   </div>
 
-  <!-- Minimalist 60 FPS Gameplay Video Recorder Button -->
-  <button id="btn-rec" class="fixed top-3 right-4 z-40 pointer-events-auto flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-white/20 bg-black/45 hover:bg-black/70 text-[10px] font-mono tracking-wider text-zinc-200 opacity-65 hover:opacity-100 transition-all duration-200 select-none" title="อัดวิดีโอ 60 FPS">
-    <span id="rec-dot" class="w-2 h-2 rounded-full bg-red-500 inline-block"></span>
-    <span id="rec-label">REC 60</span>
-  </button>
+  <!-- Top-Right Quick Controls: Engine Switcher & 60 FPS Gameplay Video Recorder -->
+  <div class="fixed top-3 right-4 z-40 pointer-events-auto flex items-center gap-1.5 select-none">
+    <a href="/engine.html" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-white/20 bg-black/45 hover:bg-black/70 text-[10px] font-mono tracking-wider text-zinc-200 opacity-65 hover:opacity-100 transition-all duration-200 no-underline" title="เปิดหน้า Toram Engine Studio">
+      <span>ENGINE</span>
+    </a>
+    <button id="btn-rec" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-white/20 bg-black/45 hover:bg-black/70 text-[10px] font-mono tracking-wider text-zinc-200 opacity-65 hover:opacity-100 transition-all duration-200 select-none" title="อัดวิดีโอ 60 FPS">
+      <span id="rec-dot" class="w-2 h-2 rounded-full bg-red-500 inline-block"></span>
+      <span id="rec-label">REC 60</span>
+    </button>
+  </div>
 
   <!-- 60 FPS Recorded Video Preview & Multi-Fallback Save Modal -->
   <div id="rec-preview-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 pointer-events-auto">

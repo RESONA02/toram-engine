@@ -1,11 +1,15 @@
 import { SFX } from '../core/audio.js';
-import { hpFillEl, showToast, LIGHT_PRESETS, appState, hudState, charRefs, combatState } from '../core/state.js';
+import { LIGHT_PRESETS, appState, hudState, charRefs, combatState } from '../core/state.js';
+import { hpFillEl, showToast } from '../ui/hud.js';
 import { viewportEl, camera } from '../core/scene.js';
 import { state } from '../engine/toram-core.js';
 import { applyShaderAndOutlineVisibility, buildExactToramCharacter } from '../entities/character-loader.js';
-import { syncAllLightUniforms } from '../world/menu-scene.js';
+import { syncAllLightUniforms } from '../world/lighting.js';
 import { enemies } from '../entities/enemies.js';
-import { player, camState, grabState, mashGrabEscape, executeLauncherSlash, triggerAttack, triggerJump, triggerDash, triggerCast } from '../entities/player.js';
+import { player, camState, rushState, grabState } from '../entities/player-state.js';
+import { lockReticleGrp, updateChainHookVfx } from '../vfx/combat-props.js';
+import { mashGrabEscape } from '../combat/clash-counter.js';
+import { executeLauncherSlash, triggerAttack, triggerJump, triggerDash, triggerCast } from '../combat/skills.js';
 
 // 10. MULTI-TOUCH MOBILE CONTROLS + DESKTOP INPUT
 // =========================================================================
@@ -245,10 +249,28 @@ window.addEventListener('keydown', (e) => {
   hudState.isDesktopInput = true;
   const firstPress = !e.repeat;
   keys[e.code] = true;
-  if (e.code === 'Space' || e.code === 'Tab' || e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+  if (e.code === 'Space' || e.code === 'Tab' || e.code === 'AltLeft' || e.code === 'AltRight' || e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
     e.preventDefault();
   }
   if (!firstPress) return;
+  if (e.code === 'AltLeft' || e.code === 'AltRight') {
+    if (combatState.lockedEnemy && !combatState.lockedEnemy.dead) {
+      combatState.lockedEnemy = null;
+      lockReticleGrp.visible = false;
+      if (rushState.active) {
+        rushState.active = false;
+        rushState.isAir = false;
+        updateChainHookVfx(false);
+      }
+      showToast('ยกเลิกล็อกเป้ามอนสเตอร์', 1100);
+    } else {
+      cycleTargetLock();
+      if (combatState.lockedEnemy) {
+        showToast('ล็อกเป้ามอนสเตอร์', 1100);
+      }
+    }
+    return;
+  }
   if (e.code === 'Space') triggerJump();
   if (e.code === 'KeyJ') beginAttackInput();
   if (e.code === 'KeyF') executeLauncherSlash();

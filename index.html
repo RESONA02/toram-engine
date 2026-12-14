@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Toram 3D Game — Mobile 3rd-Person Runtime</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body>
+  <!-- Portrait Lock Guard (Enforces Landscape Gameplay) -->
+  <div id="rotate-guard">
+    <svg class="phone-anim text-zinc-300" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="6" y="2" width="12" height="20" rx="2"/>
+      <line x1="11" y1="18" x2="13" y2="18"/>
+    </svg>
+    <div class="text-sm font-medium tracking-wide text-zinc-100">หมุนหน้าจอเป็นแนวนอนเพื่อเล่น</div>
+    <div class="text-xs text-zinc-400">Toram 3D Game รองรับการควบคุมแบบแนวนอน</div>
+    <button id="btn-lock-landscape" class="hud-chip active mt-1 px-4 py-2 text-xs">
+      เปิดเต็มจอแนวนอน
+    </button>
+  </div>
+
+  <div id="viewport"></div>
+  <div id="world-ui-layer" class="fixed inset-0 pointer-events-none overflow-hidden z-20"></div>
+
+  <!-- UNIQUE DARK-FANTASY GAME MENU (Far-Left Staggered Icons + Chain Hooks + Gravity Blood Drips) -->
+  <div id="game-menu-overlay" class="hidden fixed inset-0 pointer-events-none transition-opacity duration-700" style="z-index:45; background: linear-gradient(90deg, rgba(6,4,8,0.88) 0%, rgba(10,6,12,0.42) 34%, rgba(0,0,0,0) 64%);">
+    <!-- Real-time Canvas: Chain Hooks binding buttons top-to-bottom + Slow Gravity Blood Drips -->
+    <canvas id="menu-blood-canvas" class="fixed inset-0 pointer-events-none"></canvas>
+
+    <!-- Far-Left Staggered Vertical Icon Column (Non-uniform zig-zag!) -->
+    <nav id="menu-btn-column" class="fixed left-0 top-0 bottom-0 flex flex-col justify-center items-start pl-1.5 gap-6 z-10 select-none">
+      <button id="menu-btn-start" type="button" class="menu-btn-blood" style="margin-left: 2px; transform: rotate(-2.2deg);">
+        <span class="menu-icon-box">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/>
+            <circle cx="12" cy="12" r="2.8" fill="#ef4444" stroke="#fecaca"/>
+          </svg>
+        </span>
+        <span class="flex flex-col items-start leading-tight">
+          <span class="text-xs font-bold tracking-[0.2em] text-red-100">AWAKEN</span>
+          <span class="text-[9px] font-mono text-red-300/75 tracking-wider">เริ่มเกม</span>
+        </span>
+      </button>
+
+      <button id="menu-btn-settings" type="button" class="menu-btn-blood" style="margin-left: 44px; transform: rotate(2.6deg);">
+        <span class="menu-icon-box">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </span>
+        <span class="flex flex-col items-start leading-tight">
+          <span class="text-xs font-bold tracking-[0.18em] text-zinc-100">SETTINGS</span>
+          <span class="text-[9px] font-mono text-red-300/75 tracking-wider">ตั้งค่าภาพ</span>
+        </span>
+      </button>
+
+      <button id="menu-btn-import" type="button" class="menu-btn-blood" style="margin-left: 12px; transform: rotate(-1.8deg);">
+        <span class="menu-icon-box">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </span>
+        <span class="flex flex-col items-start leading-tight">
+          <span class="text-xs font-bold tracking-[0.18em] text-zinc-100">VESSEL</span>
+          <span class="text-[9px] font-mono text-red-300/75 tracking-wider">นำเข้าโมเดล</span>
+        </span>
+      </button>
+
+      <button id="menu-btn-controls" type="button" class="menu-btn-blood" style="margin-left: 52px; transform: rotate(1.9deg);">
+        <span class="menu-icon-box">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="6" width="20" height="12" rx="3"/>
+            <line x1="6" y1="12" x2="10" y2="12"/>
+            <line x1="8" y1="10" x2="8" y2="14"/>
+            <circle cx="15" cy="11" r="1" fill="currentColor"/>
+            <circle cx="17.5" cy="13" r="1" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="flex flex-col items-start leading-tight">
+          <span class="text-xs font-bold tracking-[0.18em] text-zinc-100">CONTROLS</span>
+          <span class="text-[9px] font-mono text-red-300/75 tracking-wider">วิธีบังคับ</span>
+        </span>
+      </button>
+    </nav>
+
+    <!-- Sub-panel for Settings / Controls inside Menu -->
+    <div id="menu-subpanel" class="hidden fixed left-56 top-1/2 -translate-y-1/2 z-20 w-64 p-3.5 bg-zinc-950/90 border border-red-900/60 backdrop-blur-md shadow-2xl text-zinc-200">
+      <div id="menu-sub-settings" class="hidden flex flex-col gap-2">
+        <div class="text-[10px] font-mono tracking-widest text-red-400 uppercase border-b border-red-950 pb-1">Visual & Audio</div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="m-btn-shader" type="button" class="hud-chip active text-center">Shader: Cel</button>
+          <button id="m-btn-outline" type="button" class="hud-chip active text-center">Ink: ON</button>
+          <button id="m-btn-light" type="button" class="hud-chip text-center">Moonlit</button>
+          <button id="m-btn-mute" type="button" class="hud-chip active text-center">SFX: ON</button>
+        </div>
+      </div>
+      <div id="menu-sub-controls" class="hidden flex flex-col gap-1.5 text-[11px] leading-relaxed">
+        <div class="text-[10px] font-mono tracking-widest text-red-400 uppercase border-b border-red-950 pb-1">PC & Mobile Controls</div>
+        <div><span class="text-red-300 font-mono">WASD / Stick</span> : เดิน / วิ่ง</div>
+        <div><span class="text-red-300 font-mono">คลิกซ้าย / J</span> : ฟัน / ยิงโซ่</div>
+        <div><span class="text-red-300 font-mono">กดค้าง / F</span> : ฟาดเสยขึ้นฟ้า + Air Combo</div>
+        <div><span class="text-red-300 font-mono">Space / Shift / คลิกขวา</span> : กระโดด / แดช</div>
+        <div><span class="text-red-300 font-mono">E / K / Q / V</span> : สกิล / ล็อกเป้า / อัด 60FPS</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Minimalist Combat-Only Top HUD (Auto-hides cleanly when out of combat) -->
+  <header id="combat-hud" class="fixed top-0 left-0 right-0 z-30 px-4 pt-3 pointer-events-none flex items-start justify-between opacity-0 transition-opacity duration-500">
+    <!-- Left: Bare Hairline HP + Monospace Counter -->
+    <div class="pointer-events-none flex flex-col gap-1.5">
+      <div class="flex items-center gap-2 text-[11px] font-medium tracking-wide text-zinc-100" style="text-shadow:0 1px 2px rgba(0,0,0,0.75);">
+        <span id="model-badge" class="hidden"></span>
+        <span class="font-mono text-[10px] text-zinc-200 hidden" id="crystal-count">MANA 0</span>
+        <span class="font-mono text-[10px] text-zinc-200" id="ko-count">KO 0</span>
+      </div>
+      <div class="w-36 h-[4px] bg-black/55 border border-white/20 overflow-hidden">
+        <div id="hp-fill" class="h-full bg-zinc-100 transition-all duration-150" style="width: 100%"></div>
+      </div>
+      <div id="kata-readout" class="font-mono text-[10px] tracking-widest text-amber-200/95 opacity-0 transition-opacity duration-150" style="text-shadow:0 1px 2px rgba(0,0,0,0.85);">
+        1/6 KESA-GIRI
+      </div>
+    </div>
+
+    <!-- Right: Import & Settings Controls (Hidden) -->
+    <div id="top-right-controls" class="hidden pointer-events-auto flex flex-col items-end gap-1.5">
+      <div class="flex items-center gap-1.5">
+        <label for="glb-input" class="hud-chip cursor-pointer">Import</label>
+        <input id="glb-input" type="file" accept=".glb,.gltf,.json" class="hidden" />
+        <button id="btn-drawer" class="hud-chip">Menu</button>
+      </div>
+      <div id="settings-drawer" class="hidden flex items-center gap-1">
+        <button id="btn-shader" class="hud-chip active">Cel</button>
+        <button id="btn-outline" class="hud-chip active">Ink</button>
+        <button id="btn-light" class="hud-chip">Moonlit</button>
+        <button id="btn-mute" class="hud-chip active">SFX</button>
+        <button id="btn-reset" class="hud-chip">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Subtle Damage Edge Vignette -->
+  <div id="hurt-vignette" class="fixed inset-0 pointer-events-none z-20 opacity-0" style="box-shadow: inset 0 0 68px rgba(239,68,68,0.68);"></div>
+  <div id="impact-flash" class="fixed inset-0 pointer-events-none z-20 opacity-0" style="background:radial-gradient(circle, rgba(255,255,255,0.78) 0%, rgba(255,34,68,0.36) 62%, rgba(12,10,16,0.52) 100%); mix-blend-mode:screen;"></div>
+
+  <!-- Pure Minimalist Zombie Grab Slider Bar (No Guide Text) -->
+  <div id="grab-hud" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-40 pointer-events-auto select-none cursor-pointer py-2 w-56">
+    <div class="w-full h-2 bg-black/70 border border-white/40 overflow-hidden mb-1">
+      <div id="grab-fill" class="h-full bg-white transition-all duration-75" style="width:20%"></div>
+    </div>
+    <div class="w-full h-[2px] bg-black/60 overflow-hidden">
+      <div id="grab-time-fill" class="h-full bg-red-500" style="width:100%"></div>
+    </div>
+  </div>
+
+  <!-- Subtle Status Toast -->
+  <div id="toast" class="fixed top-12 left-1/2 -translate-x-1/2 z-40 hud-chip opacity-0 pointer-events-none transition-opacity duration-200 whitespace-nowrap">
+    Ready
+  </div>
+
+  <!-- Minimalist 60 FPS Gameplay Video Recorder Button -->
+  <button id="btn-rec" class="fixed top-3 right-4 z-40 pointer-events-auto flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-white/20 bg-black/45 hover:bg-black/70 text-[10px] font-mono tracking-wider text-zinc-200 opacity-65 hover:opacity-100 transition-all duration-200 select-none" title="อัดวิดีโอ 60 FPS">
+    <span id="rec-dot" class="w-2 h-2 rounded-full bg-red-500 inline-block"></span>
+    <span id="rec-label">REC 60</span>
+  </button>
+
+  <!-- 60 FPS Recorded Video Preview & Multi-Fallback Save Modal -->
+  <div id="rec-preview-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 pointer-events-auto">
+    <div class="w-full max-w-xl bg-zinc-950/95 border border-white/15 rounded-xl overflow-hidden shadow-2xl flex flex-col">
+      <div class="flex items-center justify-between gap-2 px-3.5 py-2 border-b border-white/10">
+        <div class="flex items-center gap-2 text-xs font-mono text-zinc-200 min-w-0">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+          <span class="shrink-0">60 FPS</span>
+          <span id="rec-meta" class="text-[10px] text-zinc-400 truncate"></span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-rec-share" type="button" class="px-2.5 py-1 rounded bg-emerald-400 text-zinc-950 text-[11px] font-semibold hover:bg-emerald-300 transition">แชร์/บันทึก</button>
+          <button id="btn-rec-download" type="button" class="px-2.5 py-1 rounded bg-white text-zinc-950 text-[11px] font-semibold hover:bg-zinc-200 transition">ดาวน์โหลด</button>
+          <button id="btn-rec-close" type="button" class="px-2.5 py-1 rounded border border-white/20 text-zinc-300 text-[11px] hover:bg-white/10 transition">ปิด</button>
+        </div>
+      </div>
+      <video id="rec-preview-video" controls playsinline autoplay loop class="w-full max-h-[66vh] bg-black"></video>
+    </div>
+  </div>
+
+  <!-- Landscape Dual-Thumb Controls (Auto-hides cleanly when out of combat, wakes instantly on touch) -->
+  <div id="touch-controls" class="fixed inset-x-0 bottom-0 z-30 pointer-events-none px-6 pb-5 flex items-end justify-between opacity-0 transition-opacity duration-500">
+    <!-- Left Minimal Analog Ring -->
+    <div id="joystick-zone" class="pointer-events-auto relative w-32 h-32 flex items-center justify-center">
+      <div id="joy-base" class="w-28 h-28 rounded-full border border-white/30 bg-black/25 flex items-center justify-center relative">
+        <div class="w-1.5 h-1.5 rounded-full bg-white/30"></div>
+        <div id="joy-nub" class="absolute w-11 h-11 rounded-full bg-white/70 border border-white will-change-transform" style="transform: translate(0px, 0px);"></div>
+      </div>
+    </div>
+
+    <!-- Right Clean Tactical Action Arc -->
+    <div class="pointer-events-auto relative w-48 h-36">
+      <!-- Cast -->
+      <button id="btn-cast" class="pad-btn absolute right-[88px] bottom-[66px]" style="width:46px;height:46px;">
+        <span>CAST</span>
+        <div id="cd-cast" class="cd-overlay"></div>
+      </button>
+
+      <!-- Jump -->
+      <button id="btn-jump" class="pad-btn absolute right-[6px] bottom-[84px]" style="width:48px;height:48px;">
+        <span>JUMP</span>
+      </button>
+
+      <!-- Dash -->
+      <button id="btn-dash" class="pad-btn absolute right-[94px] bottom-[6px]" style="width:48px;height:48px;">
+        <span>DASH</span>
+        <div id="cd-dash" class="cd-overlay"></div>
+      </button>
+
+      <!-- Attack (Primary) -->
+      <button id="btn-attack" class="pad-btn pad-btn-primary absolute right-0 bottom-0" style="width:68px;height:68px;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/>
+          <line x1="13" y1="19" x2="19" y2="13"/>
+          <line x1="16" y1="16" x2="20" y2="20"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

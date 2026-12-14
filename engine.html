@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Toram Engine</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles/engine.css" />
+</head>
+<body class="flex flex-col h-[100dvh] w-full bg-[#121214]">
+
+  <!-- Slim Studio Top Bar -->
+  <header class="h-11 px-3 bg-[#18181c] border-b border-[#27272d] flex items-center justify-between gap-2 shrink-0">
+    <div class="flex items-center gap-2 min-w-0">
+      <i data-lucide="box" class="w-4 h-4 text-[#a1a1aa] shrink-0"></i>
+      <span class="text-xs font-semibold tracking-tight text-[#f4f4f5] truncate">Toram Engine</span>
+      <span class="text-[#3f3f46] text-xs hidden sm:inline">|</span>
+      <span id="polyReadout" class="mono text-[11px] text-[#71717a] hidden sm:inline">0 tris</span>
+      <span id="bioReadout" class="mono text-[11px] text-[#71717a] hidden sm:inline">• 142 cm • 39 kg</span>
+      <span id="poseReadout" class="mono text-[11px] text-[#71717a] hidden md:inline">• Idle</span>
+    </div>
+
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="btnOpenModal" type="button" class="studio-btn" title="ดู/โหลด JSON และ AI Prompt">
+        <i data-lucide="braces" class="w-3.5 h-3.5"></i>
+        <span>JSON</span>
+      </button>
+
+      <!-- Clean Studio Export Dropdown Menu -->
+      <div class="relative" id="exportDropdownWrap">
+        <button id="btnExportDropdown" type="button" class="studio-btn-primary" aria-haspopup="true" aria-expanded="false" title="ส่งออกไฟล์โมเดล 3D ทุกสกุล">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>Export</span>
+          <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-[#a1a1aa]"></i>
+        </button>
+
+        <div id="exportDropdownMenu" class="hidden absolute right-0 mt-1.5 w-60 rounded-md bg-[#18181c] border border-[#27272d] shadow-2xl py-1.5 z-50 text-xs select-none">
+          <div class="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#71717a]">3D Model Formats</div>
+          <button type="button" data-export-fmt="glb" class="w-full px-2.5 py-1.5 flex items-center justify-between text-left text-[#f4f4f5] hover:bg-[#2d2e35] transition">
+            <span class="font-medium">.glb <span class="text-[#71717a] font-normal">glTF Binary</span></span>
+            <span class="text-[10px] text-sky-400 mono">Roblox/Blender</span>
+          </button>
+          <button type="button" data-export-fmt="gltf" class="w-full px-2.5 py-1.5 flex items-center justify-between text-left text-[#f4f4f5] hover:bg-[#2d2e35] transition">
+            <span class="font-medium">.gltf <span class="text-[#71717a] font-normal">glTF JSON</span></span>
+            <span class="text-[10px] text-[#71717a] mono">Web/Engine</span>
+          </button>
+          <button type="button" data-export-fmt="obj" class="w-full px-2.5 py-1.5 flex items-center justify-between text-left text-[#f4f4f5] hover:bg-[#2d2e35] transition">
+            <span class="font-medium">.obj <span class="text-[#71717a] font-normal">Wavefront</span></span>
+            <span class="text-[10px] text-[#71717a] mono">Universal</span>
+          </button>
+          <button type="button" data-export-fmt="stl" class="w-full px-2.5 py-1.5 flex items-center justify-between text-left text-[#f4f4f5] hover:bg-[#2d2e35] transition">
+            <span class="font-medium">.stl <span class="text-[#71717a] font-normal">Binary Mesh</span></span>
+            <span class="text-[10px] text-[#71717a] mono">3D Print</span>
+          </button>
+          <button type="button" data-export-fmt="ply" class="w-full px-2.5 py-1.5 flex items-center justify-between text-left text-[#f4f4f5] hover:bg-[#2d2e35] transition">
+            <span class="font-medium">.ply <span class="text-[#71717a] font-normal">Vertex Color</span></span>
+            <span class="text-[10px] text-[#71717a] mono">Sculpt/Lab</span>
+          </button>
+          <button type="button" data-export-fmt="dae" class="w-full px-2.5 py-1.5 flex items-center justify-between text-left text-[#f4f4f5] hover:bg-[#2d2e35] transition">
+            <span class="font-medium">.dae <span class="text-[#71717a] font-normal">COLLADA</span></span>
+            <span class="text-[10px] text-[#71717a] mono">Maya/C4D</span>
+          </button>
+          <button type="button" data-export-fmt="usda" class="w-full px-2.5 py-1.5 flex items-center justify-between text-left text-[#f4f4f5] hover:bg-[#2d2e35] transition">
+            <span class="font-medium">.usda <span class="text-[#71717a] font-normal">OpenUSD</span></span>
+            <span class="text-[10px] text-[#71717a] mono">Apple/Pixar</span>
+          </button>
+          <div class="my-1 border-t border-[#27272d]"></div>
+          <div class="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#71717a]">Rig &amp; Project</div>
+          <button type="button" data-export-fmt="py" class="w-full px-2.5 py-1.5 flex items-center justify-between text-left text-[#f4f4f5] hover:bg-[#2d2e35] transition">
+            <span class="font-medium">.py <span class="text-[#71717a] font-normal">Blender Rig/FBX</span></span>
+            <span class="text-[10px] text-emerald-400 mono">16-Bone</span>
+          </button>
+          <button type="button" data-export-fmt="json" class="w-full px-2.5 py-1.5 flex items-center justify-between text-left text-[#f4f4f5] hover:bg-[#2d2e35] transition">
+            <span class="font-medium">.json <span class="text-[#71717a] font-normal">Engine Spec</span></span>
+            <span class="text-[10px] text-[#71717a] mono">Re-import</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Full-Stage 3D Viewport -->
+  <main class="relative flex-1 min-h-0 w-full bg-[#1c1d22] overflow-hidden">
+    <img id="refOverlayImg" alt="Reference Overlay" class="hidden absolute inset-0 m-auto h-full w-auto max-w-none max-h-none pointer-events-none select-none z-0" style="opacity: 0.40; transform: translate(0%, 0%) scale(1);" />
+    <div id="viewport" class="relative z-10 w-full h-full cursor-grab active:cursor-grabbing touch-none"></div>
+  </main>
+
+  <!-- Docked Blender-Style Reference Image Bar (hidden until Ref Img toggled) -->
+  <div id="refControlBar" class="hidden h-10 px-2 sm:px-3 bg-[#151519] border-t border-[#27272d] flex items-center gap-2 sm:gap-3 shrink-0 overflow-x-auto text-xs text-[#a1a1aa]">
+    <input id="refFileInput" type="file" accept="image/*" class="hidden" />
+    <button id="btnUploadRef" type="button" class="studio-btn shrink-0">
+      <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+      <span>Load Image</span>
+    </button>
+    <button id="btnRefLayer" type="button" class="studio-btn shrink-0" title="สลับวางภาพด้านหลังหรือด้านหน้าโมเดล">
+      <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+      <span id="refLayerLabel">Back</span>
+    </button>
+    <label class="flex items-center gap-1.5 shrink-0">
+      <span class="text-[11px]">Opacity</span>
+      <input id="refOpacity" type="range" min="5" max="100" value="35" class="w-16 sm:w-20 accent-[#38bdf8] cursor-pointer" />
+      <span id="refOpacityVal" class="w-8 tabular-nums text-[#f4f4f5]">35%</span>
+    </label>
+    <label class="flex items-center gap-1.5 shrink-0">
+      <span class="text-[11px]">Scale</span>
+      <input id="refScale" type="range" min="40" max="240" value="100" class="w-16 sm:w-20 accent-[#38bdf8] cursor-pointer" />
+      <span id="refScaleVal" class="w-9 tabular-nums text-[#f4f4f5]">100%</span>
+    </label>
+    <label class="flex items-center gap-1.5 shrink-0">
+      <span class="text-[11px]">X</span>
+      <input id="refOffsetX" type="range" min="-50" max="50" value="0" class="w-14 sm:w-16 accent-[#38bdf8] cursor-pointer" />
+    </label>
+    <label class="flex items-center gap-1.5 shrink-0">
+      <span class="text-[11px]">Y</span>
+      <input id="refOffsetY" type="range" min="-50" max="50" value="0" class="w-14 sm:w-16 accent-[#38bdf8] cursor-pointer" />
+    </label>
+    <button id="btnClearRef" type="button" class="studio-btn shrink-0 ml-auto" title="ล้างภาพอ้างอิง">
+      <i data-lucide="x" class="w-3.5 h-3.5"></i>
+      <span>Clear</span>
+    </button>
+  </div>
+
+  <!-- Slim Docked Studio Bottom Bar -->
+    <div id="ikHud" class="hidden fixed top-14 left-3 z-30 bg-[#18181c]/95 border border-[#27272d] rounded-lg px-3 py-2 text-[11px] text-zinc-300 shadow-lg backdrop-blur-sm select-none">
+    <div class="flex items-center gap-2.5">
+      <span class="inline-flex items-center gap-1.5 font-medium text-sky-400">
+        <span class="w-2 h-2 rounded-full bg-sky-400"></span>IK Active (16-Bone)
+      </span>
+      <button id="btnResetIK" type="button" class="px-2 py-0.5 rounded bg-[#27272d] hover:bg-[#32323a] text-zinc-200 transition">Reset IK</button>
+    </div>
+    <div class="mt-1 text-[10px] text-zinc-400">ลากวงกลมสีฟ้า/เขียว (มือ) • เหลือง/ชมพู (เท้า) • ม่วง (สายตา)</div>
+  </div>
+    <!-- Docked Studio Face Engine Customizer Drawer (hidden until Face mode active) -->
+  <aside id="faceStudioDrawer" class="hidden fixed right-2 z-40 w-[272px] max-w-[calc(100vw-16px)] max-h-[calc(100dvh-104px)] bg-[#18181c]/95 border border-[#27272d] rounded-lg shadow-2xl backdrop-blur-md flex flex-col overflow-hidden text-xs select-none" style="top: 52px;">
+    <div class="px-3 py-2 border-b border-[#27272d] flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-1.5">
+        <i data-lucide="scan-face" class="w-3.5 h-3.5 text-sky-400"></i>
+        <span class="font-semibold text-[#f4f4f5] text-[12px]">Face Engine</span>
+        <span class="mono text-[10px] text-[#71717a]">Headless</span>
+      </div>
+      <div class="flex items-center gap-1">
+        <button id="btnFaceRandom" type="button" class="px-1.5 py-0.5 rounded bg-[#27272d] hover:bg-[#32323a] text-[#e4e4e7] text-[10px]" title="สุ่มใบหน้าใหม่">Random</button>
+        <button id="btnFaceCopyJson" type="button" class="px-1.5 py-0.5 rounded bg-[#27272d] hover:bg-[#32323a] text-sky-400 text-[10px] mono" title="คัดลอก Face JSON">JSON</button>
+        <button id="btnFaceClose" type="button" class="p-1 rounded hover:bg-[#2d2e35] text-[#a1a1aa]" title="ปิดและซูมกลับเต็มตัว">
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="p-2.5 overflow-y-auto space-y-3 flex-1">
+      <div>
+        <div class="text-[10px] uppercase tracking-wider text-[#71717a] mb-1">Presets</div>
+        <div id="facePresetsRow" class="grid grid-cols-5 gap-1">
+          <button type="button" data-face-preset="Default" class="face-pill px-1 py-1 rounded bg-[#27272d] hover:bg-[#34353e] text-[10px] text-[#e4e4e7]">Default</button>
+          <button type="button" data-face-preset="Kawaii" class="face-pill px-1 py-1 rounded bg-[#27272d] hover:bg-[#34353e] text-[10px] text-[#e4e4e7]">Kawaii</button>
+          <button type="button" data-face-preset="Cool" class="face-pill px-1 py-1 rounded bg-[#27272d] hover:bg-[#34353e] text-[10px] text-[#e4e4e7]">Cool</button>
+          <button type="button" data-face-preset="Battle" class="face-pill px-1 py-1 rounded bg-[#27272d] hover:bg-[#34353e] text-[10px] text-[#e4e4e7]">Battle</button>
+          <button type="button" data-face-preset="Scholar" class="face-pill px-1 py-1 rounded bg-[#27272d] hover:bg-[#34353e] text-[10px] text-[#e4e4e7]">Scholar</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="text-[10px] uppercase tracking-wider text-[#71717a] mb-1">Head Shape</div>
+        <div class="grid grid-cols-2 gap-1" data-face-group="headShape">
+          <button type="button" data-face-val="Roblox" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Roblox Rounded</button>
+          <button type="button" data-face-val="Cube" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Square Cube</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="text-[10px] uppercase tracking-wider text-[#71717a] mb-1">Eye Style</div>
+        <div class="grid grid-cols-3 gap-1" data-face-group="eyeStyle">
+          <button type="button" data-face-val="Roblox" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Roblox UGC</button>
+          <button type="button" data-face-val="Anime" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Anime</button>
+          <button type="button" data-face-val="Sharp" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Sharp</button>
+          <button type="button" data-face-val="Cute" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Cute</button>
+          <button type="button" data-face-val="Sleepy" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Sleepy</button>
+          <button type="button" data-face-val="Starry" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Starry</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-1.5 items-center bg-[#121216] border border-[#27272d] rounded p-2">
+        <label class="flex flex-col gap-0.5 text-[10px] text-[#a1a1aa]">
+          <span>Eye L</span>
+          <input id="faceLeftEyeCol" type="color" value="#10b981" class="w-full h-6 rounded bg-transparent border border-[#3f3f46] cursor-pointer" />
+        </label>
+        <label class="flex flex-col gap-0.5 text-[10px] text-[#a1a1aa]">
+          <span>Eye R</span>
+          <input id="faceRightEyeCol" type="color" value="#f59e0b" class="w-full h-6 rounded bg-transparent border border-[#3f3f46] cursor-pointer" />
+        </label>
+        <label class="flex flex-col gap-0.5 text-[10px] text-[#a1a1aa]">
+          <span>Skin</span>
+          <input id="faceSkinCol" type="color" value="#f7cbb0" class="w-full h-6 rounded bg-transparent border border-[#3f3f46] cursor-pointer" />
+        </label>
+        <label class="col-span-3 flex items-center justify-between pt-1 text-[10px] text-[#a1a1aa] cursor-pointer">
+          <span>Odd-Eye (ตาสองสี)</span>
+          <input id="faceOddEyeChk" type="checkbox" checked class="accent-sky-400 cursor-pointer" />
+        </label>
+      </div>
+
+      <div class="space-y-2 bg-[#121216] border border-[#27272d] rounded p-2">
+        <label class="block">
+          <div class="flex justify-between text-[10px] text-[#a1a1aa]"><span>Eye Spacing</span><span id="valFaceSpacing" class="mono text-[#f4f4f5]">1.00</span></div>
+          <input id="rngFaceSpacing" type="range" min="0.80" max="1.28" step="0.02" value="1.00" class="w-full accent-sky-400 cursor-pointer" />
+        </label>
+        <label class="block">
+          <div class="flex justify-between text-[10px] text-[#a1a1aa]"><span>Eye Size</span><span id="valFaceEyeScale" class="mono text-[#f4f4f5]">1.00</span></div>
+          <input id="rngFaceEyeScale" type="range" min="0.75" max="1.28" step="0.02" value="1.00" class="w-full accent-sky-400 cursor-pointer" />
+        </label>
+        <label class="block">
+          <div class="flex justify-between text-[10px] text-[#a1a1aa]"><span>Eye Height</span><span id="valFaceEyeY" class="mono text-[#f4f4f5]">0.00</span></div>
+          <input id="rngFaceEyeY" type="range" min="-0.04" max="0.04" step="0.005" value="0.00" class="w-full accent-sky-400 cursor-pointer" />
+        </label>
+        <label class="block">
+          <div class="flex justify-between text-[10px] text-[#a1a1aa]"><span>Pupil Size</span><span id="valFacePupil" class="mono text-[#f4f4f5]">1.00</span></div>
+          <input id="rngFacePupil" type="range" min="0.60" max="1.35" step="0.05" value="1.00" class="w-full accent-sky-400 cursor-pointer" />
+        </label>
+        <label class="block">
+          <div class="flex justify-between text-[10px] text-[#a1a1aa]"><span>Mouth Size</span><span id="valFaceMouthScale" class="mono text-[#f4f4f5]">1.00</span></div>
+          <input id="rngFaceMouthScale" type="range" min="0.70" max="1.40" step="0.05" value="1.00" class="w-full accent-sky-400 cursor-pointer" />
+        </label>
+      </div>
+
+      <div>
+        <div class="text-[10px] uppercase tracking-wider text-[#71717a] mb-1">Eyebrows</div>
+        <div class="grid grid-cols-5 gap-1" data-face-group="browStyle">
+          <button type="button" data-face-val="Normal" class="face-opt px-1 py-1 rounded bg-[#27272d] text-[10px]">Norm</button>
+          <button type="button" data-face-val="Thick" class="face-opt px-1 py-1 rounded bg-[#27272d] text-[10px]">Thick</button>
+          <button type="button" data-face-val="Thin" class="face-opt px-1 py-1 rounded bg-[#27272d] text-[10px]">Thin</button>
+          <button type="button" data-face-val="Arched" class="face-opt px-1 py-1 rounded bg-[#27272d] text-[10px]">Arch</button>
+          <button type="button" data-face-val="Short" class="face-opt px-1 py-1 rounded bg-[#27272d] text-[10px]">Short</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="text-[10px] uppercase tracking-wider text-[#71717a] mb-1">Nose</div>
+        <div class="grid grid-cols-4 gap-1" data-face-group="noseStyle">
+          <button type="button" data-face-val="Blocky" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Blocky</button>
+          <button type="button" data-face-val="Button" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Button</button>
+          <button type="button" data-face-val="Sharp" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Sharp</button>
+          <button type="button" data-face-val="None" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">None</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="text-[10px] uppercase tracking-wider text-[#71717a] mb-1">Mouth</div>
+        <div class="grid grid-cols-3 gap-1" data-face-group="mouthStyle">
+          <button type="button" data-face-val="Line" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Line</button>
+          <button type="button" data-face-val="Smile" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Smile</button>
+          <button type="button" data-face-val="Blep" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Blep :3</button>
+          <button type="button" data-face-val="Smirk" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Smirk</button>
+          <button type="button" data-face-val="Open" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Open</button>
+          <button type="button" data-face-val="Pout" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Pout</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="text-[10px] uppercase tracking-wider text-[#71717a] mb-1">Blush</div>
+        <div class="grid grid-cols-4 gap-1" data-face-group="blushStyle">
+          <button type="button" data-face-val="Soft" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Soft</button>
+          <button type="button" data-face-val="Lines" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Lines</button>
+          <button type="button" data-face-val="Full" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Full</button>
+          <button type="button" data-face-val="None" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">None</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="text-[10px] uppercase tracking-wider text-[#71717a] mb-1">Face Accessory</div>
+        <div class="grid grid-cols-3 gap-1" data-face-group="accessory">
+          <button type="button" data-face-val="None" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">None</button>
+          <button type="button" data-face-val="Glasses" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Glasses</button>
+          <button type="button" data-face-val="RoundGlasses" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Round</button>
+          <button type="button" data-face-val="EyePatch" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">EyePatch</button>
+          <button type="button" data-face-val="Bandaid" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Bandaid</button>
+          <button type="button" data-face-val="Scar" class="face-opt px-1.5 py-1 rounded bg-[#27272d] text-[10px]">Scar</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <footer class="h-11 px-2 sm:px-3 bg-[#18181c] border-t border-[#27272d] flex items-center justify-between gap-1 shrink-0 overflow-x-auto">
+    <div class="flex items-center gap-0.5 sm:gap-1">
+      <button id="btnToggleSpin" type="button" class="studio-btn">
+        <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+        <span>Spin</span>
+      </button>
+      <button id="btnToggleWire" type="button" class="studio-btn">
+        <i data-lucide="grid" class="w-3.5 h-3.5"></i>
+        <span>Wire</span>
+      </button>
+      <button id="btnToggleOutline" type="button" class="studio-btn is-active">
+        <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i>
+        <span>Line Art</span>
+      </button>
+      <button id="btnToggleSkel" type="button" class="studio-btn">
+        <i data-lucide="bone" class="w-3.5 h-3.5"></i>
+        <span>Bones</span>
+      </button>
+      <button id="btnToggleIK" type="button" class="studio-btn" title="เปิดระบบ Kinematics (2-Bone IK) ลากจุดควบคุมมือ เท้า และสายตาได้ทันที">
+        <i data-lucide="crosshair" class="w-3.5 h-3.5"></i>
+        <span>IK</span>
+      </button>
+      <button id="btnToggleFaceStudio" type="button" class="studio-btn" title="ซูมไปที่ใบหน้าเพื่อปรับแต่งด้วย Face Engine (Headless)">
+        <i data-lucide="scan-face" class="w-3.5 h-3.5"></i>
+        <span>Face</span>
+      </button>
+      <button id="btnToggleMeshStyle" type="button" class="studio-btn is-active" title="สลับโหมดหุ่นบล็อก R16 Roblox / ปั้นละเอียด Sculpt">
+        <i data-lucide="cuboid" class="w-3.5 h-3.5"></i>
+        <span id="meshStyleLabel">R16</span>
+      </button>
+      <button id="btnToggleBase" type="button" class="studio-btn">
+        <i data-lucide="user" class="w-3.5 h-3.5"></i>
+        <span>Base</span>
+      </button>
+      <button id="btnCycleBodyType" type="button" class="studio-btn">
+        <i data-lucide="users" class="w-3.5 h-3.5"></i>
+        <span id="bodyTypeLabel">Female</span>
+      </button>
+      <button id="btnToggleCage" type="button" class="studio-btn">
+        <i data-lucide="box" class="w-3.5 h-3.5"></i>
+        <span>Cage</span>
+      </button>
+      <button id="btnCycleCamView" type="button" class="studio-btn">
+        <i data-lucide="scan" class="w-3.5 h-3.5"></i>
+        <span id="camViewLabel">Persp</span>
+      </button>
+      <button id="btnToggleRef" type="button" class="studio-btn" title="วางภาพอ้างอิงเทียบโมเดลแบบ Blender">
+        <i data-lucide="image" class="w-3.5 h-3.5"></i>
+        <span>Ref Img</span>
+      </button>
+      <button id="btnCyclePose" type="button" class="studio-btn">
+        <i data-lucide="person-standing" class="w-3.5 h-3.5"></i>
+        <span id="poseBtnLabel">Idle</span>
+      </button>
+      <button id="btnCycleExpr" type="button" class="studio-btn">
+        <i data-lucide="smile" class="w-3.5 h-3.5"></i>
+        <span id="exprBtnLabel">Neutral</span>
+      </button>
+      <button id="btnCycleLight" type="button" class="studio-btn">
+        <i data-lucide="sun" class="w-3.5 h-3.5"></i>
+        <span id="lightBtnLabel">Studio</span>
+      </button>
+    </div>
+
+    <div class="flex items-center gap-0.5 shrink-0">
+      <button id="btnResetCam" type="button" class="studio-btn" title="รีเซ็ตมุมกล้อง">
+        <i data-lucide="focus" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">Reset</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- Headless JSON / AI / Blender .PY / GLB Modal -->
+  <div id="exportModal" class="fixed inset-0 z-50 hidden bg-black/70 flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-2xl bg-[#18181c] border border-[#27272d] rounded flex flex-col max-h-[88dvh] overflow-hidden">
+      <div class="h-11 px-4 border-b border-[#27272d] flex items-center justify-between shrink-0">
+        <span class="text-xs font-semibold text-[#f4f4f5]">Headless Pipeline (.json / .glb / .py)</span>
+        <button id="btnCloseModal" type="button" class="studio-btn p-1.5">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="px-3 py-1.5 border-b border-[#27272d] bg-[#121214] flex items-center gap-1 overflow-x-auto shrink-0">
+        <button type="button" data-mtab="json" class="mtab-btn studio-btn is-active">Spec (.json)</button>
+        <button type="button" data-mtab="import" class="mtab-btn studio-btn">Load JSON</button>
+        <button type="button" data-mtab="prompt" class="mtab-btn studio-btn">AI Prompt</button>
+        <button type="button" data-mtab="py" class="mtab-btn studio-btn">Blender (.py)</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 space-y-3">
+        <div id="mpane-json" class="mpane space-y-2">
+          <p class="text-[11px] text-[#a1a1aa]">สเปกตัวละครปัจจุบัน (รองรับ customParts, expression, และ rig) สำหรับส่งให้ AI วิเคราะห์เป็นสคริปต์ Blender</p>
+          <pre id="jsonPreview" class="mono text-[11px] leading-relaxed p-3 rounded bg-[#121214] border border-[#27272d] text-[#d4d4d8] overflow-x-auto max-h-72"></pre>
+        </div>
+
+        <div id="mpane-import" class="mpane hidden space-y-2.5">
+          <p class="text-[11px] text-[#a1a1aa]">วาง JSON ที่ได้จาก AI (รวมถึง customParts เช่น ปีก, เขา, อาวุธเสริม) เพื่ออัปเดตตัวละคร 3D บนหน้าจอทันที</p>
+          <textarea id="jsonInput" rows="10" class="mono w-full text-[11px] leading-relaxed p-3 rounded bg-[#121214] border border-[#27272d] text-[#f4f4f5] focus:outline-none focus:border-[#52525b]"></textarea>
+          <div class="flex items-center justify-between gap-2">
+            <span id="importError" class="text-[11px] text-rose-400"></span>
+            <button id="btnApplyJson" type="button" class="studio-btn-primary">Apply JSON to Viewport</button>
+          </div>
+        </div>
+
+        <div id="mpane-prompt" class="mpane hidden space-y-2">
+          <p class="text-[11px] text-[#a1a1aa]">ก๊อป Prompt นี้ไปสั่ง AI ให้วิเคราะห์และสร้าง/ปรับแต่งสคริปต์ Blender (.py) หรือสร้าง customParts ใหม่</p>
+          <pre id="promptPreview" class="mono text-[11px] leading-relaxed p-3 rounded bg-[#121214] border border-[#27272d] text-[#d4d4d8] whitespace-pre-wrap max-h-72 overflow-y-auto"></pre>
+        </div>
+
+        <div id="mpane-py" class="mpane hidden space-y-2">
+          <p class="text-[11px] text-[#a1a1aa]">สคริปต์ Python (bpy) สำหรับรันใน Blender Scripting (รวม Solidify Line Art + Shape Keys + Custom Parts)</p>
+          <pre id="pyPreview" class="mono text-[11px] leading-relaxed p-3 rounded bg-[#121214] border border-[#27272d] text-[#d4d4d8] overflow-x-auto max-h-72"></pre>
+        </div>
+      </div>
+
+      <div class="h-12 px-4 border-t border-[#27272d] bg-[#121214] flex items-center justify-between gap-2 shrink-0">
+        <span id="toastStatus" class="text-[11px] text-[#a1a1aa] opacity-0 transition-opacity">Copied</span>
+        <div class="flex items-center gap-1.5">
+          <button id="btnCopyCurrent" type="button" class="studio-btn">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span>Copy</span>
+          </button>
+          <button id="btnDownloadGlbModal" type="button" class="studio-btn">
+            <i data-lucide="package" class="w-3.5 h-3.5"></i>
+            <span>.glb</span>
+          </button>
+          <button id="btnDownloadJsonModal" type="button" class="studio-btn">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>.json</span>
+          </button>
+          <button id="btnDownloadPyModal" type="button" class="studio-btn-primary">
+            <i data-lucide="file-code-2" class="w-3.5 h-3.5"></i>
+            <span>.py</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/studio/main.js"></script>
+</body>
+</html>

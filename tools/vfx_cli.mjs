@@ -15,9 +15,17 @@
  *   diff         --a <pathA> --b <pathB>
  *   export-toram --in <path>
  *   render       (--in <path> | --preset <name>) [--seed <int>] [--element <id>]
- *                [--t <sec>] [--frames <t1,t2,...>] [--stage <0|1>] [--fullscreen] --out <pngPath>
+ *                [--t <sec>] [--frames <t1,t2,...>] [--stage <0|1>]
+ *                [--grade <neutral|sakuga|abyssal|ember|cel>] [--refract <0|1>]
+ *                [--fullscreen] --out <pngPath>
  *   batch-render --presets <a,b,c> --out-dir <dir> [--seed <int>] [--t <sec>]
- *                [--element <id>] [--darkness <0..1>] [--stage <0|1>] [--fullscreen]
+ *                [--element <id>] [--darkness <0..1>] [--stage <0|1>]
+ *                [--grade <neutral|sakuga|abyssal|ember|cel>] [--refract <0|1>]
+ *                [--fullscreen]
+ *   flipbook     (--preset <name> | --in <json>) [--seed <int>] [--grid 4x4]
+ *                [--stage 0] [--element <id>] [--darkness <0..1>]
+ *                [--grade <neutral|sakuga|abyssal|ember|cel>] [--refract <0|1>]
+ *                --out <pngPath>
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -45,6 +53,7 @@ const LIB_INDEX_PATH = path.join(ROOT, "assets", "vfx_library", "index.json");
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 const BASE_URL = process.env.VFX_STUDIO_URL || "http://127.0.0.1:8766/vfx_studio.html";
 const VALID_ELEMENTS = ELEMENTS.map((e) => e.id);
+const VALID_GRADES = ["neutral", "sakuga", "abyssal", "ember", "cel"];
 const VALID_PORTS = new Set(["tex", "col"]);
 const CDP_CMD_TIMEOUT_MS = 15000;
 
@@ -129,6 +138,49 @@ function parseStageFlag(raw) {
   if (s === "0" || s === "false") return "0";
   if (s === "1" || s === "true") return "1";
   throw new CliError(`Invalid --stage value "${raw}" (expected 0 or 1)`, "INVALID_STAGE");
+}
+
+function parseGradeFlag(raw) {
+  if (raw === undefined) return undefined;
+  const g = String(raw).trim().toLowerCase();
+  if (!VALID_GRADES.includes(g)) {
+    throw new CliError(`Invalid --grade value "${raw}". Valid: ${VALID_GRADES.join(", ")}`, "INVALID_GRADE");
+  }
+  return g;
+}
+
+function parseRefractFlag(raw) {
+  if (raw === undefined) return undefined;
+  const s = String(raw).trim().toLowerCase();
+  if (s === "0" || s === "false") return "0";
+  if (s === "1" || s === "true") return "1";
+  throw new CliError(`Invalid --refract value "${raw}" (expected 0 or 1)`, "INVALID_REFRACT");
+}
+
+function parseGridFlag(raw) {
+  if (raw === undefined) return { cols: 4, rows: 4 };
+  const s = String(raw).trim().toLowerCase();
+  const m = /^(\d+)x(\d+)$/.exec(s);
+  if (!m) {
+    throw new CliError(`Invalid --grid value "${raw}" (expected COLSxROWS, e.g. 4x4)`, "INVALID_GRID");
+  }
+  const cols = Number(m[1]);
+  const rows = Number(m[2]);
+  if (!Number.isInteger(cols) || !Number.isInteger(rows) || cols < 1 || rows < 1 || cols > 16 || rows > 16) {
+    throw new CliError(`Invalid --grid dimensions "${raw}" (each side must be 1..16)`, "INVALID_GRID");
+  }
+  return { cols, rows };
+}
+
+function readPngDimensions(buf) {
+  // Standard PNG header: 8-byte signature + IHDR chunk (length, 'IHDR', width:u32be, height:u32be)
+  if (buf && buf.length >= 24 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) {
+    return {
+      width: buf.readUInt32BE(16),
+      height: buf.readUInt32BE(20),
+    };
+  }
+  return { width: 0, height: 0 };
 }
 
 function parseFramesFlag(raw) {
@@ -723,6 +775,10 @@ async function runRender(flags) {
   if (flags.darkness !== undefined) q.set("darkness", String(clamp(Number(flags.darkness) || 0, 0, 1)));
   const stage = parseStageFlag(flags.stage);
   if (stage !== undefined) q.set("stage", stage);
+  const grade = parseGradeFlag(flags.grade);
+  if (grade !== undefined) q.set("grade", grade);
+  const refract = parseRefractFlag(flags.refract);
+  if (refract !== undefined) q.set("refract", refract);
   const frames = parseFramesFlag(flags.frames);
   const singleT = flags.t !== undefined ? Number(flags.t) : 0.22;
   if (!Number.isFinite(singleT) || singleT < 0) {
@@ -773,6 +829,8 @@ async function runRender(flags) {
         frames,
         frameFiles,
         stage: stage ?? null,
+        grade: grade ?? null,
+        refract: refract !== undefined ? refract === "1" : null,
         gpuCap: lastInfo.gpuCap,
         budget: lastInfo.budget,
         stats: lastInfo.stats,
@@ -797,6 +855,8 @@ async function runRender(flags) {
       url,
       out: outPath,
       stage: stage ?? null,
+      grade: grade ?? null,
+      refract: refract !== undefined ? refract === "1" : null,
       gpuCap: info.gpuCap,
       budget: info.budget,
       stats: info.stats,
@@ -825,6 +885,8 @@ async function runBatchRender(flags) {
   const seed = flags.seed !== undefined && Number.isFinite(Number(flags.seed)) ? Math.max(0, Math.round(Number(flags.seed))) : 1337;
   const t = flags.t !== undefined && Number.isFinite(Number(flags.t)) ? Number(flags.t) : 0.22;
   const stage = parseStageFlag(flags.stage);
+  const grade = parseGradeFlag(flags.grade);
+  const refract = parseRefractFlag(flags.refract);
 
   const q = new URLSearchParams();
   q.set("preset", presets[0]);
@@ -838,6 +900,8 @@ async function runBatchRender(flags) {
   }
   if (flags.darkness !== undefined) q.set("darkness", String(clamp(Number(flags.darkness) || 0, 0, 1)));
   if (stage !== undefined) q.set("stage", stage);
+  if (grade !== undefined) q.set("grade", grade);
+  if (refract !== undefined) q.set("refract", refract);
   if (flags.fullscreen) q.set("fullscreen", "1");
 
   const url = `${BASE_URL}?${q.toString()}`;
@@ -854,6 +918,8 @@ async function runBatchRender(flags) {
         window.__VFX_STUDIO__.setSeed(${seed});
         window.__VFX_STUDIO__.setTime(${t}, true);
         ${stage !== undefined ? `if (typeof window.__VFX_STUDIO__.setStage === "function") window.__VFX_STUDIO__.setStage({ showGrid: ${stage === "1"}, showDummy: ${stage === "1"} });` : ""}
+        ${grade !== undefined ? `if (typeof window.__VFX_STUDIO__.setColorGrade === "function") window.__VFX_STUDIO__.setColorGrade(${JSON.stringify(grade)});` : ""}
+        ${refract !== undefined ? `if (typeof window.__VFX_STUDIO__.setRefractionEnabled === "function") window.__VFX_STUDIO__.setRefractionEnabled(${refract === "1"});` : ""}
         for (let i = 0; i < 6; i++) await new Promise((r) => requestAnimationFrame(r));
       })()`);
       await session.sleep(900);
@@ -887,6 +953,8 @@ async function runBatchRender(flags) {
       seed,
       t,
       stage: stage ?? null,
+      grade: grade ?? null,
+      refract: refract !== undefined ? refract === "1" : null,
       outDir,
       avgMs,
       avgFps,
@@ -894,6 +962,114 @@ async function runBatchRender(flags) {
       errors: session.errors,
       results,
     }, null, 2));
+    if (!ok) process.exitCode = 1;
+  } finally {
+    session.close();
+  }
+}
+
+async function runFlipbook(flags) {
+  const q = new URLSearchParams();
+  let presetName = null;
+  if (flags.in) {
+    const absIn = path.resolve(ROOT, flags.in);
+    if (!fs.existsSync(absIn)) {
+      throw new CliError(`Input file not found: ${flags.in}`, "FILE_NOT_FOUND", { path: absIn });
+    }
+    const rel = path.relative(ROOT, absIn).replace(/\\/g, "/");
+    q.set("load", rel);
+    try {
+      const parsed = JSON.parse(fs.readFileSync(absIn, "utf8"));
+      presetName = parsed?.preset || path.basename(absIn, path.extname(absIn));
+    } catch {
+      presetName = path.basename(absIn, path.extname(absIn));
+    }
+  } else {
+    const preset = flags.preset || "slash_v6";
+    if (!BUILTIN_PRESETS.includes(preset)) {
+      throw new CliError(`Unknown preset "${preset}". Valid: ${BUILTIN_PRESETS.join(", ")}`, "UNKNOWN_PRESET");
+    }
+    presetName = preset;
+    q.set("preset", preset);
+  }
+
+  const seed = flags.seed !== undefined && Number.isFinite(Number(flags.seed)) ? Math.max(0, Math.round(Number(flags.seed))) : 1337;
+  if (flags.seed !== undefined && !Number.isFinite(Number(flags.seed))) {
+    throw new CliError(`Invalid --seed value "${flags.seed}"`, "INVALID_SEED");
+  }
+  q.set("seed", String(seed));
+
+  const { cols, rows } = parseGridFlag(flags.grid);
+  const stage = flags.stage !== undefined ? parseStageFlag(flags.stage) : "0";
+  q.set("stage", stage);
+
+  if (flags.element !== undefined) {
+    if (!VALID_ELEMENTS.includes(flags.element)) {
+      throw new CliError(`Unknown element "${flags.element}". Valid: ${VALID_ELEMENTS.join(", ")}`, "UNKNOWN_ELEMENT");
+    }
+    q.set("element", flags.element);
+  }
+  if (flags.darkness !== undefined) q.set("darkness", String(clamp(Number(flags.darkness) || 0, 0, 1)));
+  const grade = parseGradeFlag(flags.grade);
+  if (grade !== undefined) q.set("grade", grade);
+  const refract = parseRefractFlag(flags.refract);
+  if (refract !== undefined) q.set("refract", refract);
+
+  const outPath = path.resolve(flags.out || path.join(ROOT, `${presetName}_flipbook_${cols}x${rows}.png`));
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  const metaPath = outPath.replace(/\.png$/i, "") + ".json";
+  const url = `${BASE_URL}?${q.toString()}`;
+
+  const session = await openEdgeCdp(url);
+  try {
+    const ready = await waitStudioReady(session);
+    if (!ready) throw new CliError("Timed out waiting for window.__VFX_STUDIO__", "STUDIO_READY_TIMEOUT");
+    await session.sleep(1600);
+
+    const hasFn = await session.evalVal(`Boolean(window.__VFX_STUDIO__ && typeof window.__VFX_STUDIO__.renderFlipbookDataUrl === "function")`);
+    if (!hasFn) {
+      throw new CliError("window.__VFX_STUDIO__.renderFlipbookDataUrl is not available", "FLIPBOOK_UNSUPPORTED");
+    }
+
+    const res = await session.evalVal(`(async () => {
+      ${stage !== undefined ? `if (typeof window.__VFX_STUDIO__.setStage === "function") window.__VFX_STUDIO__.setStage({ showGrid: ${stage === "1"}, showDummy: ${stage === "1"} });` : ""}
+      ${grade !== undefined ? `if (typeof window.__VFX_STUDIO__.setColorGrade === "function") window.__VFX_STUDIO__.setColorGrade(${JSON.stringify(grade)});` : ""}
+      ${refract !== undefined ? `if (typeof window.__VFX_STUDIO__.setRefractionEnabled === "function") window.__VFX_STUDIO__.setRefractionEnabled(${refract === "1"});` : ""}
+      const dataUrl = await window.__VFX_STUDIO__.renderFlipbookDataUrl(${cols}, ${rows});
+      const stats = window.__VFX_STUDIO__.getStats ? window.__VFX_STUDIO__.getStats() : null;
+      const errBanner = (document.getElementById('err-banner')?.textContent || '').trim();
+      return { dataUrl, stats, errBanner };
+    })()`);
+
+    if (!res || typeof res.dataUrl !== "string" || !res.dataUrl.startsWith("data:image/png;base64,")) {
+      throw new CliError("renderFlipbookDataUrl did not return a valid PNG dataURL", "FLIPBOOK_ERROR");
+    }
+    if (res.errBanner) session.errors.push(res.errBanner);
+
+    const buf = Buffer.from(res.dataUrl.slice("data:image/png;base64,".length), "base64");
+    fs.writeFileSync(outPath, buf);
+    const { width, height } = readPngDimensions(buf);
+    const gpuErrors = Array.isArray(res.stats?.gpuErrors) ? res.stats.gpuErrors : [];
+    const ok = session.errors.length === 0 && gpuErrors.length === 0;
+
+    const meta = {
+      ok,
+      out: outPath,
+      meta: metaPath,
+      cols,
+      rows,
+      width,
+      height,
+      preset: presetName,
+      seed,
+      stage,
+      grade: grade ?? null,
+      refract: refract !== undefined ? refract === "1" : null,
+      gpuErrors,
+      errors: session.errors,
+    };
+    fs.writeFileSync(metaPath, JSON.stringify(meta, null, 2) + "\n", "utf8");
+    console.log(JSON.stringify(meta, null, 2));
     if (!ok) process.exitCode = 1;
   } finally {
     session.close();
@@ -998,9 +1174,11 @@ async function main() {
     await runRender(flags);
   } else if (cmd === "batch-render") {
     await runBatchRender(flags);
+  } else if (cmd === "flipbook") {
+    await runFlipbook(flags);
   } else if (cmd === "help" || cmd === "--help" || cmd === "-h") {
     console.log(JSON.stringify({
-      usage: "node tools/vfx_cli.mjs <list|library|gen|mutate|inspect|validate|diff|export-toram|render|batch-render> [flags]",
+      usage: "node tools/vfx_cli.mjs <list|library|gen|mutate|inspect|validate|diff|export-toram|render|batch-render|flipbook> [flags]",
     }));
   } else {
     throw new CliError(`Unknown subcommand "${cmd}"`, "UNKNOWN_COMMAND");

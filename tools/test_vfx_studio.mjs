@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Zero-dependency automated test suite for Toram VFX Studio.
- * Tests all 8 built-in presets, DAG evaluation, mutator determinism,
- * and CLI subcommands (list, library, gen, validate, diff, export-toram).
+ * Tests all 10 built-in presets, DAG evaluation, params6/impactFrameAmt/colorGrade,
+ * mutator determinism, and CLI subcommands (list, library, gen, validate, diff, export-toram).
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -77,8 +77,12 @@ console.log(`Running Toram VFX Studio tests (${BUILTIN_PRESETS.length} presets).
 
 try {
   // 1. Preset module & evaluator tests
-  test("BUILTIN_PRESETS has 8 presets", () => {
-    assert.equal(BUILTIN_PRESETS.length, 8);
+  const VALID_COLOR_GRADES = ["neutral", "sakuga", "abyssal", "ember", "cel"];
+
+  test("BUILTIN_PRESETS has 10 presets including dimensional_rift & sakuga_impact", () => {
+    assert.equal(BUILTIN_PRESETS.length, 10);
+    assert.ok(BUILTIN_PRESETS.includes("dimensional_rift"), "missing dimensional_rift preset");
+    assert.ok(BUILTIN_PRESETS.includes("sakuga_impact"), "missing sakuga_impact preset");
     assert.ok(ELEMENTS.length >= 8);
   });
 
@@ -102,6 +106,12 @@ try {
         assert.ok(typeof r.shape === "string" && r.shape.length > 0);
         assert.ok(typeof r.hex === "string" && r.hex.startsWith("#"));
 
+        // Validate params6 fields (next-gen vertex displacement, burn line, RGB split, refraction)
+        for (const f of ["vtxDisp", "burnWidth", "rgbSplit", "refractAmt"]) {
+          assert.equal(typeof r[f], "number", `${preset}.${layer.id}.${f} must be a number`);
+          assert.ok(Number.isFinite(r[f]) && r[f] >= 0, `${preset}.${layer.id}.${f} must be finite >= 0 (got ${r[f]})`);
+        }
+
         // Evaluate texture mask for each layer's tex input
         const texEdge = g.edges.find((e) => e.to === layer.id && (e.port || "tex") === "tex");
         if (texEdge) {
@@ -124,9 +134,12 @@ try {
         assertAllFiniteNumbers(e, `${preset}.emitter.${e.id}`);
       }
 
-      // Impact settings
+      // Impact settings (including next-gen impactFrameAmt & colorGrade)
       const impact = getImpactSettings(g);
       assertAllFiniteNumbers(impact, `${preset}.impact`);
+      assert.equal(typeof impact.impactFrameAmt, "number", `${preset}.impact.impactFrameAmt must be a number`);
+      assert.ok(Number.isFinite(impact.impactFrameAmt) && impact.impactFrameAmt >= 0 && impact.impactFrameAmt <= 1.5, `${preset}.impact.impactFrameAmt out of range (${impact.impactFrameAmt})`);
+      assert.ok(VALID_COLOR_GRADES.includes(impact.colorGrade), `${preset}.impact.colorGrade invalid ("${impact.colorGrade}")`);
 
       // CLI validate (0 cycles, 0 missing assets)
       const pFile = writeTmpJson(`${preset}.json`, {
@@ -146,13 +159,53 @@ try {
     });
   }
 
+  test("next-gen presets: dimensional_rift & sakuga_impact params6/impactFrameAmt/colorGrade", () => {
+    const dr = makePresetGraph("dimensional_rift");
+    const drLayers = getOutputLayers(dr).map((l) => resolveLayerParams(dr, l, "node", 0));
+    const drImpact = getImpactSettings(dr);
+    assert.ok(drLayers.some((l) => l.refractAmt > 0.01), "dimensional_rift should have refractAmt > 0.01");
+    assert.ok(drLayers.some((l) => l.burnWidth > 0.01), "dimensional_rift should have burnWidth > 0.01");
+    assert.ok(drLayers.some((l) => l.rgbSplit > 0.001), "dimensional_rift should have rgbSplit > 0.001");
+    assert.ok(drLayers.some((l) => l.vtxDisp > 0.01), "dimensional_rift should have vtxDisp > 0.01");
+    assert.equal(drImpact.colorGrade, "abyssal");
+
+    const sk = makePresetGraph("sakuga_impact");
+    const skLayers = getOutputLayers(sk).map((l) => resolveLayerParams(sk, l, "node", 0));
+    const skImpact = getImpactSettings(sk);
+    assert.ok(skLayers.some((l) => l.vtxDisp > 0.01), "sakuga_impact should have vtxDisp > 0.01");
+    assert.ok(skImpact.impactFrameAmt > 0.5, "sakuga_impact should have strong impactFrameAmt > 0.5");
+    assert.equal(skImpact.colorGrade, "sakuga");
+  });
+
   // 2. CLI subcommand tests
-  test("cli:list returns 8 builtins and elements", () => {
+  test("cli:list returns 10 builtins and elements", () => {
     const r = runCli(["list"]);
     assert.equal(r.status, 0, r.stderr || r.stdout);
     const json = JSON.parse(r.stdout);
-    assert.equal(json.builtins.length, 8);
+    assert.equal(json.builtins.length, 10);
+    assert.ok(json.builtins.includes("dimensional_rift"));
+    assert.ok(json.builtins.includes("sakuga_impact"));
     assert.ok(Array.isArray(json.elements) && json.elements.length >= 8);
+  });
+
+  test("cli rejects invalid --grade and --refract flags cleanly", () => {
+    const badGrade = runCli(["render", "--preset", "slash_v6", "--grade", "neon_slop"]);
+    assert.equal(badGrade.status, 1);
+    const bgJson = JSON.parse(badGrade.stdout);
+    assert.equal(bgJson.ok, false);
+    assert.equal(bgJson.code, "INVALID_GRADE");
+
+    const badRefract = runCli(["batch-render", "--presets", "slash_v6", "--refract", "maybe"]);
+    assert.equal(badRefract.status, 1);
+    const brJson = JSON.parse(badRefract.stdout);
+    assert.equal(brJson.ok, false);
+    assert.equal(brJson.code, "INVALID_REFRACT");
+
+    const badGrid = runCli(["flipbook", "--preset", "slash_v6", "--grid", "4by4"]);
+    assert.equal(badGrid.status, 1);
+    const gJson = JSON.parse(badGrid.stdout);
+    assert.equal(gJson.ok, false);
+    assert.equal(gJson.code, "INVALID_GRID");
   });
 
   test("cli:library --category packed returns packed assets", () => {

@@ -579,6 +579,8 @@
         <option value="inferno">Crimson Flame Cleave</option>
         <option value="arcane">Astral Rune Burst</option>
         <option value="void_pierce">Abyssal Thrust Cone</option>
+        <option value="dimensional_rift">Dimensional Space-Tear</option>
+        <option value="sakuga_impact">Sakuga Impact Cleave</option>
       </select>
     </div>
 
@@ -610,6 +612,12 @@
         <span>Import</span>
       </button>
       <button class="btn primary" id="btn-copy-spec" type="button">Copy Spec</button>
+      <button class="btn" id="btn-flipbook" type="button" title="Export 4x4 Flipbook Sprite Sheet">
+        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>
+        </svg>
+        <span>Flipbook</span>
+      </button>
       <button class="btn" id="btn-export-json" type="button">Export JSON</button>
     </div>
   </header>
@@ -675,6 +683,11 @@
             <button class="btn btn-icon active" id="btn-stage-dummy" title="Toggle 1.7m Hero Dummy" type="button">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="5.5" r="2.2"/><path d="M12 8.5v6.5M8.5 11l3.5-1.5 3.5 1.5M9.5 21l2.5-6 2.5 6"/>
+              </svg>
+            </button>
+            <button class="btn btn-icon active" id="btn-refract" title="Toggle Screen-Space Refraction" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3L4 20l8-4 8 4L12 3z"/><path d="M12 3v13"/>
               </svg>
             </button>
             <button class="btn btn-icon" id="btn-bg" title="Toggle Dark/Light Background" type="button">
@@ -769,6 +782,16 @@
           <input type="range" id="sl-bloom-mul" min="0" max="2" step="0.02" value="1" />
           <span class="prop-val" id="val-bloom-mul">1.00</span>
         </div>
+        <div class="prop-row" style="grid-template-columns:88px 1fr;">
+          <span class="prop-label">Color Grade</span>
+          <select class="ctrl-select" id="sel-color-grade" style="width:100%;">
+            <option value="neutral">Neutral</option>
+            <option value="sakuga">Sakuga</option>
+            <option value="abyssal">Abyssal</option>
+            <option value="ember">Ember</option>
+            <option value="cel">Cel</option>
+          </select>
+        </div>
       </div>
 
       <div id="export-box">
@@ -810,6 +833,7 @@
   import { FRAME_UNI_BYTES, LAYER_UNI_BYTES, createLayerPipelines } from "./src/vfx_studio/shaders.js";
   import { createParticleSystem } from "./src/vfx_studio/particles.js";
   import { createPostProcess } from "./src/vfx_studio/postprocess.js";
+  import { createRefractionPass } from "./src/vfx_studio/refraction.js";
   import { createStageRenderer } from "./src/vfx_studio/stage.js";
   import {
     TEX_SIZE,
@@ -844,12 +868,27 @@
   let darkness = 0.0;
   let exposure = 1.0;
   let bloomMul = 1.0;
+  const COLOR_GRADES = ["neutral", "sakuga", "abyssal", "ember", "cel"];
+  function normalizeColorGrade(v) {
+    if (typeof v === "number" && Number.isFinite(v)) {
+      return COLOR_GRADES[clamp(Math.round(v), 0, COLOR_GRADES.length - 1)];
+    }
+    const s = String(v || "").toLowerCase();
+    return COLOR_GRADES.includes(s) ? s : "neutral";
+  }
+
   let showGrid = true;
   let showDummy = true;
+  let refractionEnabled = true;
+  let colorGradeOverride = null;
   let loopMode = true;
   let playing = true;
   let lightBg = false;
   let playTime = 0.22;
+
+  function getEffectiveColorGrade() {
+    return colorGradeOverride || normalizeColorGrade(getImpact().colorGrade);
+  }
 
   // 40-step immutable Undo / Redo snapshot stack
   const UNDO_LIMIT = 40;
@@ -868,6 +907,8 @@
       darkness,
       exposure,
       bloomMul,
+      refractionEnabled,
+      colorGradeOverride,
       selectedNodeId,
       graph: cloneJson(graph),
     };
@@ -899,6 +940,8 @@
     darkness = clamp(Number(snap.darkness ?? 0), 0, 1);
     exposure = clamp(Number(snap.exposure ?? 1), 0.5, 1.8);
     bloomMul = clamp(Number(snap.bloomMul ?? 1), 0.0, 2.0);
+    if (typeof snap.refractionEnabled === "boolean") refractionEnabled = snap.refractionEnabled;
+    colorGradeOverride = snap.colorGradeOverride ? normalizeColorGrade(snap.colorGradeOverride) : null;
     graph = cloneJson(snap.graph);
     selectedNodeId = snap.selectedNodeId && graph.nodes.some((n) => n.id === snap.selectedNodeId)
       ? snap.selectedNodeId
@@ -941,6 +984,8 @@
     $("val-bloom-mul").textContent = bloomMul.toFixed(2);
     $("btn-stage-grid").classList.toggle("active", showGrid);
     $("btn-stage-dummy").classList.toggle("active", showDummy);
+    $("btn-refract").classList.toggle("active", refractionEnabled);
+    $("sel-color-grade").value = getEffectiveColorGrade();
   }
 
   let panX = 56, panY = 10, zoom = 0.58;
@@ -1584,6 +1629,10 @@
       addProp(body, "Scroll V", p.scrollV ?? 0.0, -3.0, 3.0, 0.05, (v) => { p.scrollV = v; onMut(); });
       addProp(body, "Fresnel", p.fresnel ?? 0.4, 0.0, 2.0, 0.05, (v) => { p.fresnel = v; onMut(); });
       addProp(body, "Fresnel Pow", p.fresnelPow ?? 2.5, 0.5, 6.0, 0.1, (v) => { p.fresnelPow = v; onMut(); });
+      addProp(body, "Vtx Bulge", p.vtxDisp ?? 0.0, 0.0, 0.45, 0.01, (v) => { p.vtxDisp = v; onMut(); });
+      addProp(body, "Burn Line", p.burnWidth ?? 0.0, 0.0, 0.25, 0.005, (v) => { p.burnWidth = v; onMut(); }, 3);
+      addProp(body, "RGB Split", p.rgbSplit ?? 0.0, 0.0, 0.06, 0.001, (v) => { p.rgbSplit = v; onMut(); }, 3);
+      addProp(body, "Refraction", p.refractAmt ?? 0.0, 0.0, 0.15, 0.005, (v) => { p.refractAmt = v; onMut(); }, 3);
     } else if (n.type === "layer3d") {
       const g2 = document.createElement("div");
       g2.className = "insp-grid2";
@@ -1658,6 +1707,26 @@
       addProp(body, "Chrom Aberr", p.chromAmt ?? 0.012, 0.0, 0.06, 0.001, (v) => { pushUndo(true); p.chromAmt = v; }, 3);
       addProp(body, "Bloom Str", p.bloomStrength ?? 0.72, 0.0, 2.0, 0.02, (v) => { pushUndo(true); p.bloomStrength = v; });
       addProp(body, "Bloom Thresh", p.bloomThreshold ?? 0.90, 0.1, 2.5, 0.02, (v) => { pushUndo(true); p.bloomThreshold = v; });
+      addProp(body, "Impact Frame", p.impactFrameAmt ?? 0.0, 0.0, 1.0, 0.02, (v) => { pushUndo(true); p.impactFrameAmt = v; });
+      const cgRow = document.createElement("div");
+      cgRow.className = "prop-row";
+      cgRow.style.gridTemplateColumns = "88px 1fr";
+      cgRow.innerHTML = `<span class="prop-label">Color Grade</span><select class="ctrl-select" style="width:100%;">
+        <option value="neutral">Neutral</option>
+        <option value="sakuga">Sakuga</option>
+        <option value="abyssal">Abyssal</option>
+        <option value="ember">Ember</option>
+        <option value="cel">Cel</option>
+      </select>`;
+      const cgSel = cgRow.querySelector("select");
+      cgSel.value = normalizeColorGrade(p.colorGrade);
+      cgSel.addEventListener("change", () => {
+        pushUndo();
+        p.colorGrade = normalizeColorGrade(cgSel.value);
+        colorGradeOverride = null;
+        $("sel-color-grade").value = getEffectiveColorGrade();
+      });
+      body.appendChild(cgRow);
     } else if (n.type === "output3d") {
       body.innerHTML = `<div style="color:var(--muted);font-size:11px;">Layers: <strong style="color:var(--text);">${getOutputLayers().length}</strong> · Emitters: <strong style="color:var(--text);">${getEmitters().length}</strong></div>`;
     }
@@ -1710,9 +1779,11 @@
     const layers = getOutputLayers();
     selectedNodeId = layers[0] ? layers[0].id : (graph.nodes[0]?.id || null);
     selectedEdgeIdx = -1;
+    colorGradeOverride = null;
     playTime = 0.22;
     ensureGraphAssetsLoaded();
     markDirty();
+    syncGlobalControls();
     renderGraph();
     renderInspector();
     renderTimeline();
@@ -1848,6 +1919,34 @@
   $("btn-stage-dummy").addEventListener("click", () => {
     showDummy = !showDummy;
     $("btn-stage-dummy").classList.toggle("active", showDummy);
+  });
+  $("btn-refract").addEventListener("click", () => {
+    refractionEnabled = !refractionEnabled;
+    $("btn-refract").classList.toggle("active", refractionEnabled);
+    setStatus("Refraction: " + (refractionEnabled ? "ON" : "OFF"));
+  });
+  $("sel-color-grade").addEventListener("change", (ev) => {
+    pushUndo();
+    colorGradeOverride = normalizeColorGrade(ev.target.value);
+    setStatus("Color Grade: " + colorGradeOverride);
+  });
+  $("btn-flipbook").addEventListener("click", () => {
+    const url = renderFlipbookDataUrl(4, 4);
+    if (!url) {
+      setStatus("Flipbook export unavailable (no WebGPU)", true);
+      return;
+    }
+    try {
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${activePreset}_seed${effectSeed}_4x4.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setStatus("Exported 4x4 flipbook");
+    } catch (_e) {
+      setStatus("Flipbook download failed", true);
+    }
   });
   $("btn-fs-2").addEventListener("click", () => { $("preview-box").classList.toggle("fullscreen"); resizeCanvas(); });
   $("btn-bg").addEventListener("click", () => { lightBg = !lightBg; });
@@ -2017,7 +2116,7 @@
     setStatus("Copied Toram spec");
   });
   $("btn-export-json").addEventListener("click", () => {
-    const txt = JSON.stringify({ version: 2, preset: activePreset, seed: effectSeed, element: elementId, darkness, exposure, bloomMul, graph }, null, 2);
+    const txt = JSON.stringify({ version: 2, preset: activePreset, seed: effectSeed, element: elementId, darkness, exposure, bloomMul, refractionEnabled, colorGrade: getEffectiveColorGrade(), graph }, null, 2);
     $("export-out").value = txt; $("export-box").style.display = "block";
     try {
       const blob = new Blob([txt], { type: "application/json" });
@@ -2032,9 +2131,9 @@
   // ===================== WEBGPU 3D HDR RENDERER =====================
   const canvas = $("vfx-canvas");
   let device = null, ctxGpu = null, fmt = null;
-  let hdrTex = null, hdrView = null, depthTex = null, depthView = null;
+  let hdrTex = null, hdrView = null, opaqueSnapTex = null, opaqueSnapView = null, depthTex = null, depthView = null;
   let frameUB = null, layerUBs = [];
-  let layerPipelines = null, meshes = null, particleSys = null, postProc = null, stageRenderer = null;
+  let layerPipelines = null, meshes = null, particleSys = null, postProc = null, refractionPass = null, stageRenderer = null;
   let gpuLost = false;
   let gpuRecovering = false;
   let yaw = 0.55, pitch = 0.34, dist = 5.45, orbit = null;
@@ -2063,13 +2162,20 @@
 
   function createHdrTargets(w, h) {
     if (hdrTex) hdrTex.destroy();
+    if (opaqueSnapTex) opaqueSnapTex.destroy();
     if (depthTex) depthTex.destroy();
     hdrTex = device.createTexture({
       size: [w, h],
       format: "rgba16float",
-      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
+      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC,
     });
     hdrView = hdrTex.createView();
+    opaqueSnapTex = device.createTexture({
+      size: [w, h],
+      format: "rgba16float",
+      usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING,
+    });
+    opaqueSnapView = opaqueSnapTex.createView();
     depthTex = device.createTexture({
       size: [w, h],
       format: "depth24plus",
@@ -2138,11 +2244,16 @@
     $("recovery-banner").classList.remove("show");
   }
   function resetGpuResources() {
+    if (refractionPass && typeof refractionPass.destroy === "function") {
+      try { refractionPass.destroy(); } catch (_e) {}
+    }
+    refractionPass = null;
     if (stageRenderer && typeof stageRenderer.destroy === "function") {
       try { stageRenderer.destroy(); } catch (_e) {}
     }
     stageRenderer = null;
     if (hdrTex) { try { hdrTex.destroy(); } catch (_e) {} hdrTex = null; hdrView = null; }
+    if (opaqueSnapTex) { try { opaqueSnapTex.destroy(); } catch (_e) {} opaqueSnapTex = null; opaqueSnapView = null; }
     if (depthTex) { try { depthTex.destroy(); } catch (_e) {} depthTex = null; depthView = null; }
     for (const e of gpuTexCache.values()) { if (e && e.tex) try { e.tex.destroy(); } catch (_e) {} }
     gpuTexCache.clear();
@@ -2200,6 +2311,7 @@
     meshes = buildAllMeshes(device);
     particleSys = createParticleSystem(device, "rgba16float", "depth24plus");
     postProc = createPostProcess(device, fmt);
+    refractionPass = createRefractionPass(device, "rgba16float", "depth24plus");
     stageRenderer = createStageRenderer(device, "rgba16float", "depth24plus");
 
     resizeCanvas();
@@ -2246,6 +2358,185 @@
   const camRight = new Float32Array(3);
   const camUp = new Float32Array(3);
 
+  function renderFrameNow(dt) {
+    if (!(device && !gpuLost && hdrView && opaqueSnapTex && opaqueSnapView && layerPipelines && meshes && postProc)) {
+      return false;
+    }
+    resizeCanvas();
+    const layers = getOutputLayers();
+    const emitters = getEmitters();
+    const impact = getImpact();
+    const activeGrade = getEffectiveColorGrade();
+
+    if (graphDirty) {
+      for (const l of layers) uploadLayerTex(l);
+      graphDirty = false;
+    }
+
+    const impactParams = {
+      bloomStrength: impact.bloomStrength,
+      bloomThreshold: impact.bloomThreshold,
+      bloomKnee: impact.bloomKnee ?? 0.35,
+      bloomMul,
+      exposure,
+      impactTime: impact.impactTime,
+      impactFrameAmt: impact.impactFrameAmt ?? 0.0,
+      colorGrade: activeGrade,
+      shakeAmp: impact.shakeAmp,
+      flashAmt: impact.flashAmt,
+      chromAmt: impact.chromAmt,
+      playTime,
+      lightBg: lightBg ? 1 : 0,
+    };
+    const shake = postProc.getCameraShakeOffset(playTime, impactParams);
+    const eye = [
+      Math.sin(yaw) * Math.cos(pitch) * dist + shake[0],
+      Math.sin(pitch) * dist + 0.12 + shake[1],
+      Math.cos(yaw) * Math.cos(pitch) * dist + shake[2],
+    ];
+    const view = mat4LookAt(eye, [0, 0, 0]);
+    const proj = mat4Perspective(0.75, canvas.width / Math.max(1, canvas.height), 0.1, 40.0);
+    const viewProj = mat4Mul(proj, view);
+
+    camRight[0] = view[0]; camRight[1] = view[4]; camRight[2] = view[8];
+    camUp[0] = view[1]; camUp[1] = view[5]; camUp[2] = view[9];
+
+    frameBuf.set(viewProj, 0);
+    frameBuf[16] = eye[0]; frameBuf[17] = eye[1]; frameBuf[18] = eye[2]; frameBuf[19] = 1.0;
+    frameBuf[20] = playTime; frameBuf[21] = lightBg ? 1.0 : 0.0; frameBuf[22] = effectSeed; frameBuf[23] = darkness;
+    device.queue.writeBuffer(frameUB, 0, frameBuf);
+
+    // Prepare active layer uniforms & refraction list before render passes
+    const sorted = layers.slice().sort((a, b) => (a.p.blend === "alpha" ? -1 : 1) - (b.p.blend === "alpha" ? -1 : 1));
+    const activeDraws = [];
+    const refractItems = [];
+    sorted.forEach((l, li) => {
+      const r = resolveLayerParams(graph, l, elementId, darkness);
+      const life = (playTime - r.delay) / Math.max(0.05, r.dur);
+      if (life < 0 || life > 1) return;
+      const m = meshes[r.shape] || meshes.crescent;
+      const te = gpuTexCache.get(l.id) || uploadLayerTex(l);
+      while (layerUBs.length <= li) {
+        layerUBs.push(device.createBuffer({ size: LAYER_UNI_BYTES, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }));
+      }
+      const ub = layerUBs[li];
+
+      // color0 (darkInk.rgb, hdrBoost)
+      layerBuf[0] = r.darkInk[0]; layerBuf[1] = r.darkInk[1]; layerBuf[2] = r.darkInk[2]; layerBuf[3] = r.hdrBoost;
+      // color1 (midTone.rgb, rampMode)
+      layerBuf[4] = r.midTone[0]; layerBuf[5] = r.midTone[1]; layerBuf[6] = r.midTone[2]; layerBuf[7] = r.rampMode;
+      // color2 (brightEdge.rgb, coreBias)
+      layerBuf[8] = r.brightEdge[0]; layerBuf[9] = r.brightEdge[1]; layerBuf[10] = r.brightEdge[2]; layerBuf[11] = r.coreBias;
+      // color3 (hotCore.rgb, alpha)
+      layerBuf[12] = r.hotCore[0]; layerBuf[13] = r.hotCore[1]; layerBuf[14] = r.hotCore[2]; layerBuf[15] = r.alpha;
+      // params0 (radius, widthMul, life, spinDir)
+      layerBuf[16] = r.radius; layerBuf[17] = r.widthMul; layerBuf[18] = life; layerBuf[19] = r.spinDir;
+      // params1 (yawOff, roll, pitch, yOff)
+      layerBuf[20] = r.yawOff; layerBuf[21] = r.roll; layerBuf[22] = r.pitch; layerBuf[23] = r.yOff;
+      // params2 (erosion, erosionSoft, distort, shapeId)
+      layerBuf[24] = r.erosion; layerBuf[25] = r.erosionSoft; layerBuf[26] = r.distort; layerBuf[27] = r.shapeId;
+      // params3 (scrollU, scrollV, fresnelPow, fresnelAmt)
+      layerBuf[28] = r.scrollU; layerBuf[29] = r.scrollV; layerBuf[30] = r.fresnelPow; layerBuf[31] = r.fresnelAmt;
+      // params4 (blendMode, darkness, packedMode, groundFade)
+      layerBuf[32] = r.blendMode; layerBuf[33] = r.darkness; layerBuf[34] = te.isPacked ? 1.0 : 0.0; layerBuf[35] = r.groundFade;
+      // params5 (seed, playTime, uvScaleU, uvScaleV)
+      layerBuf[36] = effectSeed * 0.001; layerBuf[37] = playTime; layerBuf[38] = r.uvScaleU; layerBuf[39] = r.uvScaleV;
+      // params6 (vtxDisp, burnWidth, rgbSplit, refractAmt)
+      layerBuf[40] = r.vtxDisp ?? 0.0; layerBuf[41] = r.burnWidth ?? 0.0; layerBuf[42] = r.rgbSplit ?? 0.0; layerBuf[43] = r.refractAmt ?? 0.0;
+
+      device.queue.writeBuffer(ub, 0, layerBuf);
+
+      const samp = (r.shape === "swirl" || r.shape === "ring" || r.shape === "dome" || r.shape === "cone")
+        ? layerPipelines.sampRepeat
+        : layerPipelines.sampClamp;
+      activeDraws.push({ mesh: m, ub, view: te.view, samp, blendMode: r.blendMode });
+      if (refractionEnabled && (r.refractAmt ?? 0.0) > 0.01) {
+        refractItems.push({ mesh: m, layerUB: ub, maskView: te.view, sampler: samp });
+      }
+    });
+
+    const bg = lightBg ? [0.72, 0.75, 0.80, 1] : [0.022, 0.023, 0.030, 1];
+    const enc = device.createCommandEncoder();
+
+    // Compute pass BEFORE render passes
+    if (particleSys && emitters.length > 0) {
+      particleSys.prepare(enc, dt, playTime, effectSeed, emitters);
+    }
+
+    // Pass 1: Opaque stage (floor grid + 1.7m hero dummy)
+    const rp1 = enc.beginRenderPass({
+      colorAttachments: [{
+        view: hdrView,
+        loadOp: "clear",
+        storeOp: "store",
+        clearValue: { r: bg[0], g: bg[1], b: bg[2], a: 1 },
+      }],
+      depthStencilAttachment: {
+        view: depthView,
+        depthLoadOp: "clear",
+        depthStoreOp: "store",
+        depthClearValue: 1.0,
+      },
+    });
+    if (stageRenderer && (showGrid || showDummy)) {
+      stageRenderer.draw(rp1, viewProj, eye, { showGrid, showDummy, lightBg });
+    }
+    rp1.end();
+
+    // Grab-pass snapshot copy for screen-space refraction
+    enc.copyTextureToTexture(
+      { texture: hdrTex },
+      { texture: opaqueSnapTex },
+      [canvas.width, canvas.height, 1]
+    );
+
+    // Pass 2: Refraction shells -> VFX layers -> Particles
+    const rp2 = enc.beginRenderPass({
+      colorAttachments: [{
+        view: hdrView,
+        loadOp: "load",
+        storeOp: "store",
+      }],
+      depthStencilAttachment: {
+        view: depthView,
+        depthLoadOp: "load",
+        depthStoreOp: "store",
+      },
+    });
+
+    if (refractionEnabled && refractionPass && refractItems.length > 0) {
+      refractionPass.draw(rp2, frameUB, opaqueSnapView, refractItems, canvas.width, canvas.height);
+    }
+
+    for (const d of activeDraws) {
+      rp2.setPipeline(d.blendMode > 0.5 ? layerPipelines.pipeAlpha : layerPipelines.pipeAdd);
+      const bgLayer = device.createBindGroup({
+        layout: layerPipelines.layerBGL,
+        entries: [
+          { binding: 0, resource: { buffer: frameUB } },
+          { binding: 1, resource: { buffer: d.ub } },
+          { binding: 2, resource: d.view },
+          { binding: 3, resource: d.samp },
+        ],
+      });
+      rp2.setBindGroup(0, bgLayer);
+      rp2.setVertexBuffer(0, d.mesh.vb);
+      rp2.setIndexBuffer(d.mesh.ib, "uint16");
+      rp2.drawIndexed(d.mesh.count);
+    }
+
+    if (particleSys && emitters.length > 0) {
+      particleSys.draw(rp2, viewProj, camRight, camUp, emitters);
+    }
+
+    rp2.end();
+
+    const outView = ctxGpu.getCurrentTexture().createView();
+    postProc.render(enc, hdrView, outView, impactParams);
+    device.queue.submit([enc.finish()]);
+    return true;
+  }
+
   function frame(ts) {
     const rawDtMs = Math.max(0.1, ts - lastTs);
     lastTs = ts;
@@ -2267,138 +2558,7 @@
     }
     if (playheadEl) playheadEl.style.left = `calc(104px + (100% - 104px) * ${clamp(playTime / TL_DUR, 0, 1)})`;
 
-    if (device && !gpuLost && hdrView && layerPipelines && meshes && postProc) {
-      resizeCanvas();
-      const layers = getOutputLayers();
-      const emitters = getEmitters();
-      const impact = getImpact();
-
-      if (graphDirty) {
-        for (const l of layers) uploadLayerTex(l);
-        graphDirty = false;
-      }
-
-      const impactParams = {
-        bloomStrength: impact.bloomStrength,
-        bloomThreshold: impact.bloomThreshold,
-        bloomKnee: impact.bloomKnee ?? 0.35,
-        bloomMul,
-        exposure,
-        impactTime: impact.impactTime,
-        shakeAmp: impact.shakeAmp,
-        flashAmt: impact.flashAmt,
-        chromAmt: impact.chromAmt,
-        playTime,
-        lightBg: lightBg ? 1 : 0,
-      };
-      const shake = postProc.getCameraShakeOffset(playTime, impactParams);
-      const eye = [
-        Math.sin(yaw) * Math.cos(pitch) * dist + shake[0],
-        Math.sin(pitch) * dist + 0.12 + shake[1],
-        Math.cos(yaw) * Math.cos(pitch) * dist + shake[2],
-      ];
-      const view = mat4LookAt(eye, [0, 0, 0]);
-      const proj = mat4Perspective(0.75, canvas.width / Math.max(1, canvas.height), 0.1, 40.0);
-      const viewProj = mat4Mul(proj, view);
-
-      camRight[0] = view[0]; camRight[1] = view[4]; camRight[2] = view[8];
-      camUp[0] = view[1]; camUp[1] = view[5]; camUp[2] = view[9];
-
-      frameBuf.set(viewProj, 0);
-      frameBuf[16] = eye[0]; frameBuf[17] = eye[1]; frameBuf[18] = eye[2]; frameBuf[19] = 1.0;
-      frameBuf[20] = playTime; frameBuf[21] = lightBg ? 1.0 : 0.0; frameBuf[22] = effectSeed; frameBuf[23] = darkness;
-      device.queue.writeBuffer(frameUB, 0, frameBuf);
-
-      const bg = lightBg ? [0.72, 0.75, 0.80, 1] : [0.022, 0.023, 0.030, 1];
-      const enc = device.createCommandEncoder();
-
-      // Compute pass BEFORE render pass
-      if (particleSys && emitters.length > 0) {
-        particleSys.prepare(enc, dt, playTime, effectSeed, emitters);
-      }
-
-      const rp = enc.beginRenderPass({
-        colorAttachments: [{
-          view: hdrView,
-          loadOp: "clear",
-          storeOp: "store",
-          clearValue: { r: bg[0], g: bg[1], b: bg[2], a: 1 },
-        }],
-        depthStencilAttachment: {
-          view: depthView,
-          depthLoadOp: "clear",
-          depthStoreOp: "store",
-          depthClearValue: 1.0,
-        },
-      });
-
-      if (stageRenderer && (showGrid || showDummy)) {
-        stageRenderer.draw(rp, viewProj, eye, { showGrid, showDummy, lightBg });
-      }
-
-      const sorted = layers.slice().sort((a, b) => (a.p.blend === "alpha" ? -1 : 1) - (b.p.blend === "alpha" ? -1 : 1));
-      sorted.forEach((l, li) => {
-        const r = resolveLayerParams(graph, l, elementId, darkness);
-        const life = (playTime - r.delay) / Math.max(0.05, r.dur);
-        if (life < 0 || life > 1) return;
-        const m = meshes[r.shape] || meshes.crescent;
-        const te = gpuTexCache.get(l.id) || uploadLayerTex(l);
-        while (layerUBs.length <= li) {
-          layerUBs.push(device.createBuffer({ size: LAYER_UNI_BYTES, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }));
-        }
-        const ub = layerUBs[li];
-
-        // color0 (darkInk.rgb, hdrBoost)
-        layerBuf[0] = r.darkInk[0]; layerBuf[1] = r.darkInk[1]; layerBuf[2] = r.darkInk[2]; layerBuf[3] = r.hdrBoost;
-        // color1 (midTone.rgb, rampMode)
-        layerBuf[4] = r.midTone[0]; layerBuf[5] = r.midTone[1]; layerBuf[6] = r.midTone[2]; layerBuf[7] = r.rampMode;
-        // color2 (brightEdge.rgb, coreBias)
-        layerBuf[8] = r.brightEdge[0]; layerBuf[9] = r.brightEdge[1]; layerBuf[10] = r.brightEdge[2]; layerBuf[11] = r.coreBias;
-        // color3 (hotCore.rgb, alpha)
-        layerBuf[12] = r.hotCore[0]; layerBuf[13] = r.hotCore[1]; layerBuf[14] = r.hotCore[2]; layerBuf[15] = r.alpha;
-        // params0 (radius, widthMul, life, spinDir)
-        layerBuf[16] = r.radius; layerBuf[17] = r.widthMul; layerBuf[18] = life; layerBuf[19] = r.spinDir;
-        // params1 (yawOff, roll, pitch, yOff)
-        layerBuf[20] = r.yawOff; layerBuf[21] = r.roll; layerBuf[22] = r.pitch; layerBuf[23] = r.yOff;
-        // params2 (erosion, erosionSoft, distort, shapeId)
-        layerBuf[24] = r.erosion; layerBuf[25] = r.erosionSoft; layerBuf[26] = r.distort; layerBuf[27] = r.shapeId;
-        // params3 (scrollU, scrollV, fresnelPow, fresnelAmt)
-        layerBuf[28] = r.scrollU; layerBuf[29] = r.scrollV; layerBuf[30] = r.fresnelPow; layerBuf[31] = r.fresnelAmt;
-        // params4 (blendMode, darkness, packedMode, groundFade)
-        layerBuf[32] = r.blendMode; layerBuf[33] = r.darkness; layerBuf[34] = te.isPacked ? 1.0 : 0.0; layerBuf[35] = r.groundFade;
-        // params5 (seed, playTime, uvScaleU, uvScaleV)
-        layerBuf[36] = effectSeed * 0.001; layerBuf[37] = playTime; layerBuf[38] = r.uvScaleU; layerBuf[39] = r.uvScaleV;
-
-        device.queue.writeBuffer(ub, 0, layerBuf);
-        rp.setPipeline(r.blendMode > 0.5 ? layerPipelines.pipeAlpha : layerPipelines.pipeAdd);
-        const samp = (r.shape === "swirl" || r.shape === "ring" || r.shape === "dome" || r.shape === "cone")
-          ? layerPipelines.sampRepeat
-          : layerPipelines.sampClamp;
-        const bgLayer = device.createBindGroup({
-          layout: layerPipelines.layerBGL,
-          entries: [
-            { binding: 0, resource: { buffer: frameUB } },
-            { binding: 1, resource: { buffer: ub } },
-            { binding: 2, resource: te.view },
-            { binding: 3, resource: samp },
-          ],
-        });
-        rp.setBindGroup(0, bgLayer);
-        rp.setVertexBuffer(0, m.vb);
-        rp.setIndexBuffer(m.ib, "uint16");
-        rp.drawIndexed(m.count);
-      });
-
-      if (particleSys && emitters.length > 0) {
-        particleSys.draw(rp, viewProj, camRight, camUp, emitters);
-      }
-
-      rp.end();
-
-      const outView = ctxGpu.getCurrentTexture().createView();
-      postProc.render(enc, hdrView, outView, impactParams);
-      device.queue.submit([enc.finish()]);
-    }
+    renderFrameNow(dt);
     requestAnimationFrame(frame);
   }
 
@@ -2418,6 +2578,46 @@
       edges: graph.edges.length,
     };
   }
+  function renderFlipbookDataUrl(cols = 4, rows = 4) {
+    if (!device || gpuLost || !hdrView || !canvas.width || !canvas.height) return null;
+    const c = Math.max(1, Math.min(8, Math.round(Number(cols) || 4)));
+    const r = Math.max(1, Math.min(8, Math.round(Number(rows) || 4)));
+    const total = c * r;
+    const tileW = 256;
+    const tileH = 256;
+    const sheet = document.createElement("canvas");
+    sheet.width = c * tileW;
+    sheet.height = r * tileH;
+    const sctx = sheet.getContext("2d");
+    sctx.fillStyle = lightBg ? "#b8c0cc" : "#060608";
+    sctx.fillRect(0, 0, sheet.width, sheet.height);
+
+    const prevTime = playTime;
+    const prevPlaying = playing;
+    playing = false;
+
+    const srcW = canvas.width;
+    const srcH = canvas.height;
+    const side = Math.min(srcW, srcH);
+    const sx = Math.floor((srcW - side) * 0.5);
+    const sy = Math.floor((srcH - side) * 0.5);
+    const span = TL_DUR * 0.85;
+
+    for (let i = 0; i < total; i++) {
+      const u = total > 1 ? i / (total - 1) : 0;
+      playTime = u * span;
+      renderFrameNow(0.016);
+      const gx = (i % c) * tileW;
+      const gy = Math.floor(i / c) * tileH;
+      sctx.drawImage(canvas, sx, sy, side, side, gx, gy, tileW, tileH);
+    }
+
+    playTime = prevTime;
+    playing = prevPlaying;
+    renderFrameNow(0.016);
+    return sheet.toDataURL("image/png");
+  }
+
   function getStats() {
     const layers = getOutputLayers();
     const pCount = particleSys ? particleSys.getActiveCount() : getEmitters().reduce((s, e) => s + Math.round(e.count || 0), 0);
@@ -2429,6 +2629,8 @@
       gpuErrors: gpuErrors.slice(),
       activePreset,
       seed: effectSeed,
+      colorGrade: getEffectiveColorGrade(),
+      refractionEnabled,
     };
   }
   function loadStateObj(obj) {
@@ -2445,6 +2647,9 @@
     if (Number.isFinite(obj.darkness)) darkness = clamp(obj.darkness, 0, 1);
     if (Number.isFinite(obj.exposure)) exposure = clamp(obj.exposure, 0.5, 1.8);
     if (Number.isFinite(obj.bloomMul)) bloomMul = clamp(obj.bloomMul, 0.0, 2.0);
+    if (typeof obj.refractionEnabled === "boolean") refractionEnabled = obj.refractionEnabled;
+    if (obj.colorGrade !== undefined) colorGradeOverride = normalizeColorGrade(obj.colorGrade);
+    else colorGradeOverride = null;
     syncGlobalControls();
     const layers = getOutputLayers();
     selectedNodeId = layers[0] ? layers[0].id : (graph.nodes[0]?.id || null);
@@ -2460,7 +2665,7 @@
 
   window.__VFX_STUDIO__ = {
     loadState: loadStateObj,
-    getState: () => ({ version: 2, preset: activePreset, seed: effectSeed, element: elementId, darkness, exposure, bloomMul, graph }),
+    getState: () => ({ version: 2, preset: activePreset, seed: effectSeed, element: elementId, darkness, exposure, bloomMul, refractionEnabled, colorGrade: getEffectiveColorGrade(), graph }),
     loadPreset(name) { loadPresetInternal(name); return activePreset; },
     setPreset(name) { loadPresetInternal(name); return activePreset; },
     setSeed(s) { applySeed(s); return effectSeed; },
@@ -2468,6 +2673,17 @@
     setDarkness(d) { darkness = clamp(Number(d) || 0, 0, 1); $("sl-darkness").value = String(darkness); $("val-darkness").textContent = darkness.toFixed(2); return darkness; },
     setExposure(v) { exposure = clamp(Number(v ?? 1), 0.5, 1.8); $("sl-exposure").value = String(exposure); $("val-exposure").textContent = exposure.toFixed(2); return exposure; },
     setBloomMul(v) { bloomMul = clamp(Number(v ?? 1), 0.0, 2.0); $("sl-bloom-mul").value = String(bloomMul); $("val-bloom-mul").textContent = bloomMul.toFixed(2); return bloomMul; },
+    setColorGrade(id) {
+      colorGradeOverride = normalizeColorGrade(id);
+      $("sel-color-grade").value = colorGradeOverride;
+      return colorGradeOverride;
+    },
+    setRefractionEnabled(bool) {
+      refractionEnabled = Boolean(bool);
+      $("btn-refract").classList.toggle("active", refractionEnabled);
+      return refractionEnabled;
+    },
+    renderFlipbookDataUrl,
     setStage(opts = {}) {
       if (typeof opts.showGrid === "boolean") showGrid = opts.showGrid;
       if (typeof opts.showDummy === "boolean") showDummy = opts.showDummy;
@@ -2522,6 +2738,14 @@
   } else if (qs.get("stage") === "1") {
     showGrid = true;
     showDummy = true;
+  }
+  if (qs.get("refract") === "0") {
+    refractionEnabled = false;
+  } else if (qs.get("refract") === "1") {
+    refractionEnabled = true;
+  }
+  if (qs.get("grade")) {
+    colorGradeOverride = normalizeColorGrade(qs.get("grade"));
   }
   syncGlobalControls();
   if (qs.get("fullscreen") === "1") $("preview-box").classList.add("fullscreen");

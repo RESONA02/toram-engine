@@ -5,7 +5,7 @@
 import { VERTEX_BUFFER_LAYOUT } from "./meshes.js";
 
 export const FRAME_UNI_BYTES = 96; // mat4x4<f32> (64) + camPos vec4<f32> (16) + timeBg vec4<f32> (16)
-export const LAYER_UNI_BYTES = 160; // 10 x vec4<f32>
+export const LAYER_UNI_BYTES = 176; // 11 x vec4<f32>
 
 export const LAYER_WGSL = /* wgsl */ `
 struct FrameUni {
@@ -25,6 +25,7 @@ struct LayerUni {
   params3 : vec4<f32>, // scrollU, scrollV, fresnelPow, fresnelAmt
   params4 : vec4<f32>, // blendMode, darkness, packedMode, groundFade
   params5 : vec4<f32>, // seed, playTime, uvScaleU, uvScaleV
+  params6 : vec4<f32>, // vtxDisp, burnWidth, rgbSplit, refractAmt
 };
 
 @group(0) @binding(0) var<uniform> uFrame   : FrameUni;
@@ -119,6 +120,9 @@ fn vsMain(
   let pitch    = uLayer.params1.z;
   let yOff     = uLayer.params1.w;
   let shapeId  = uLayer.params2.w;
+  let seed     = uLayer.params5.x;
+  let playTime = uLayer.params5.y;
+  let vtxDisp  = clamp(uLayer.params6.x, -0.45, 0.65);
 
   // Dynamic spin curve tailored per shape category (anime snap-in easing)
   var twist = life * 1.8 * spin;
@@ -173,6 +177,15 @@ fn vsMain(
     n = vec3<f32>(n.x, n.y / max(0.25, hScale), n.z);
   }
 
+  // Normal-extrusion vertex displacement: dynamic impact bulge + erosion pinch
+  if (abs(vtxDisp) > 0.0005) {
+    let arcBell    = sin(clamp(uv.x, 0.0, 1.0) * 3.14159);
+    let bulgePulse = smoothstep(0.0, 0.22, snapLife) * (1.0 - smoothstep(0.35, 1.0, life) * 1.18);
+    let wave       = 0.72 + 0.28 * sin(uv.x * 12.56637 - playTime * 10.0 + seed * 0.7);
+    let nDir       = safeNormalize(n, vec3<f32>(0.0, 1.0, 0.0));
+    p += nDir * (vtxDisp * arcBell * bulgePulse * wave);
+  }
+
   p = rotY(p, twist);
   p = rotX(p, pitch);
   p = rotZ(p, roll);
@@ -224,6 +237,9 @@ fn fsMain(in : VOut) -> @location(0) vec4<f32> {
   let uvScaleU = max(0.1, uLayer.params5.z);
   let uvScaleV = max(0.1, uLayer.params5.w);
 
+  let burnWidth = clamp(uLayer.params6.y, 0.0, 0.35);
+  let rgbSplit  = clamp(uLayer.params6.z, 0.0, 0.08);
+
   let seedOff = vec2<f32>(
     fract(seed * 0.137),
     fract(seed * 0.293)
@@ -258,6 +274,26 @@ fn fsMain(in : VOut) -> @location(0) vec4<f32> {
 
   let texA = textureSampleLevel(maskTex, maskSamp, uvA, 0.0);
   let maskVal = clamp(texA.r, 0.0, 1.0);
+
+  // Local per-slash chromatic aberration (prismatic fringing on additive layers)
+  var splitFringe = vec3<f32>(0.0);
+  if (rgbSplit > 0.001 && blendMode < 0.5) {
+    let splitDir = safeNormalize(vec3<f32>(distSample.x + 0.65, distSample.y * 0.45, 0.0), vec3<f32>(1.0, 0.0, 0.0)).xy;
+    let uvR = vec2<f32>(
+      fract(uvA.x + splitDir.x * rgbSplit),
+      clamp(uvA.y + splitDir.y * rgbSplit * 0.6, 0.002, 0.998)
+    );
+    let uvB = vec2<f32>(
+      fract(uvA.x - splitDir.x * rgbSplit),
+      clamp(uvA.y - splitDir.y * rgbSplit * 0.6, 0.002, 0.998)
+    );
+    let maskR = clamp(textureSampleLevel(maskTex, maskSamp, uvR, 0.0).r, 0.0, 1.0);
+    let maskB = clamp(textureSampleLevel(maskTex, maskSamp, uvB, 0.0).r, 0.0, 1.0);
+    let edgeR = max(0.0, maskR - maskVal);
+    let edgeB = max(0.0, maskB - maskVal);
+    let edgeG = abs(maskR - maskB) * 0.18;
+    splitFringe = vec3<f32>(edgeR, edgeG, edgeB);
+  }
 
   // Erosion noise & packed-A bristle/micro-spark edge detail with graceful fallback
   var erodeNoise = 1.0;
@@ -336,6 +372,15 @@ fn fsMain(in : VOut) -> @location(0) vec4<f32> {
   let erodeSignal = maskVal * (0.35 + 0.65 * erodeNoise) + bristleEdge * 0.14;
   let eroded = smoothstep(thresh - erosionSoft, thresh + erosionSoft, erodeSignal);
 
+  // Super-heated dissolve burn line hugging the active erosion threshold
+  let burnW = max(0.004, burnWidth);
+  let burnBand = select(
+    0.0,
+    clamp(smoothstep(thresh - burnW, thresh, erodeSignal) * (1.0 - smoothstep(thresh, thresh + burnW, erodeSignal)) * 4.0, 0.0, 1.0),
+    burnWidth > 0.002
+  );
+  let activeBurn = clamp(burnBand * smoothstep(0.02, 0.22, life) * win * env, 0.0, 1.0);
+
   // Crisp anime contour framing & razor inner-edge highlight masks
   let contourFrame = clamp(smoothstep(0.05, 0.36, eroded) * (1.0 - smoothstep(0.42, 0.84, eroded)), 0.0, 1.0);
   let razorInner = clamp(
@@ -353,7 +398,7 @@ fn fsMain(in : VOut) -> @location(0) vec4<f32> {
   // Optional soft ground fade
   let gFade = select(1.0, smoothstep(-0.62, -0.32, in.worldPos.y), groundFade > 0.5);
 
-  let rawAlpha = (eroded * win * env + fresnel * win * env * 0.22 * (0.4 + 0.6 * eroded)) * layerAlpha * gFade;
+  let rawAlpha = (eroded * win * env + fresnel * win * env * 0.22 * (0.4 + 0.6 * eroded) + activeBurn * 0.55) * layerAlpha * gFade;
   let finalAlpha = clamp(rawAlpha, 0.0, 1.0);
   if (finalAlpha < 0.006) {
     discard;
@@ -384,17 +429,22 @@ fn fsMain(in : VOut) -> @location(0) vec4<f32> {
     let framedBody = mix(inkBody, deepInk * 0.75, contourFrame * (0.55 + 0.35 * darkness));
     let edgeMask = clamp(smoothstep(0.70, 0.96, rampT) * 0.68 + razorInner * 0.62 + fresnel * 0.50, 0.0, 1.0);
     let inkRim = mix(midTone, hotCore, clamp(smoothstep(0.74, 0.98, rampT + fresnel * 0.28) + razorInner * 0.45, 0.0, 1.0));
-    let outInk = mix(framedBody, inkRim, edgeMask * (1.0 - darkness * 0.30));
+    let burnInk = mix(brightEdge, hotCore, 0.72) * (activeBurn * 0.85 * (1.0 - darkness * 0.25));
+    let outInk = mix(framedBody, inkRim, edgeMask * (1.0 - darkness * 0.30)) + burnInk;
     return vec4<f32>(max(outInk, vec3<f32>(0.0)) * finalAlpha, finalAlpha);
   }
 
-  // Additive HDR mode: dark-ink contour framing + razor inner-edge highlight for crisp anime contrast
+  // Additive HDR mode: dark-ink contour framing + razor inner-edge highlight + burn line + RGB split
   let bloomWeight = mix(0.62, 1.0, smoothstep(0.28, 0.92, rampT + fresnel * 0.25));
   let contourAtten = mix(1.0, 0.48, contourFrame * 0.72);
   let razorCol = mix(brightEdge, hotCore, 0.68) * (razorInner * 0.58 * hdrBoost);
+  let burnCol = mix(brightEdge, hotCore, 0.78) * (activeBurn * (1.25 * hdrBoost));
+  let fringeCol = splitFringe * ((0.95 + 0.65 * fresnel) * hdrBoost * 1.15);
   let outHdr = rampCol * (hdrBoost * bloomWeight * contourAtten)
              + brightEdge * fresnel * (0.32 * hdrBoost)
-             + razorCol;
+             + razorCol
+             + burnCol
+             + fringeCol;
   return vec4<f32>(max(outHdr, vec3<f32>(0.0)) * finalAlpha, finalAlpha);
 }
 `;

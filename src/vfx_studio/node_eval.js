@@ -494,6 +494,8 @@ export function getImpactSettings(graph) {
     bloomStrength: d.bloomStrength,
     bloomThreshold: d.bloomThreshold,
     bloomKnee: 0.35,
+    impactFrameAmt: d.impactFrameAmt ?? 0.0,
+    colorGrade: d.colorGrade || "neutral",
   };
   const out = (graph?.nodes || []).find((n) => n.type === "output3d");
   if (!out) return base;
@@ -509,6 +511,8 @@ export function getImpactSettings(graph) {
         base.bloomStrength = p.bloomStrength ?? base.bloomStrength;
         base.bloomThreshold = p.bloomThreshold ?? base.bloomThreshold;
         base.bloomKnee = p.bloomKnee ?? base.bloomKnee;
+        base.impactFrameAmt = p.impactFrameAmt ?? base.impactFrameAmt;
+        base.colorGrade = p.colorGrade || base.colorGrade;
         break;
       }
     }
@@ -534,7 +538,7 @@ function mixRgb(a, b, t) {
 }
 
 /**
- * Resolves exact uniform-ready layer parameters matching `shaders.js` uLayer (160B):
+ * Resolves exact uniform-ready layer parameters matching `shaders.js` uLayer (176B):
  *   color0 (darkInk.rgb, hdrBoost)
  *   color1 (midTone.rgb, rampMode)
  *   color2 (brightEdge.rgb, coreBias)
@@ -545,6 +549,7 @@ function mixRgb(a, b, t) {
  *   params3 (scrollU, scrollV, fresnelPow, fresnelAmt)
  *   params4 (blendMode, darkness, packedMode, groundFade)
  *   params5 (seed, playTime, uvScaleU, uvScaleV)
+ *   params6 (vtxDisp, burnWidth, rgbSplit, refractAmt)
  */
 export function resolveLayerParams(graph, layerNode, elementId = "node", darkness = 0.0) {
   const lp = layerNode?.p || {};
@@ -632,6 +637,10 @@ export function resolveLayerParams(graph, layerNode, elementId = "node", darknes
   const scrollV = erodeNode ? (ep.scrollV ?? ed.scrollV) : 0.05;
   const fresnelAmt = erodeNode ? (ep.fresnel ?? ed.fresnel) : (shape === "dome" ? 0.95 : 0.35);
   const fresnelPow = erodeNode ? (ep.fresnelPow ?? ed.fresnelPow) : 2.3;
+  const vtxDisp = erodeNode ? (ep.vtxDisp ?? ed.vtxDisp ?? 0.0) : 0.0;
+  const burnWidth = erodeNode ? (ep.burnWidth ?? ed.burnWidth ?? 0.0) : 0.0;
+  const rgbSplit = erodeNode ? (ep.rgbSplit ?? ed.rgbSplit ?? 0.0) : 0.0;
+  const refractAmt = erodeNode ? (ep.refractAmt ?? ed.refractAmt ?? 0.0) : 0.0;
 
   return {
     shape,
@@ -669,5 +678,9 @@ export function resolveLayerParams(graph, layerNode, elementId = "node", darknes
     groundFade: lp.groundFade ?? (shape === "dome" ? 1.0 : 0.0),
     uvScaleU: lp.uvScaleU ?? d.uvScaleU,
     uvScaleV: lp.uvScaleV ?? d.uvScaleV,
+    vtxDisp,
+    burnWidth,
+    rgbSplit,
+    refractAmt,
   };
 }

@@ -15,8 +15,9 @@ struct PassParams {
 struct CompParams {
   p0 : vec4<f32>, // (bloomStrength, chromAmt, flashAmt, impactPulse)
   p1 : vec4<f32>, // (vignetteAmt, exposure, lightBg, saturation)
-  p2 : vec4<f32>, // (invW, invH, gammaInv, 0.0)
+  p2 : vec4<f32>, // (invW, invH, gammaInv, colorGrade)
   p3 : vec4<f32>, // (flashColor.rgb, flashMix)
+  p4 : vec4<f32>, // (impactFrameMix, impactFramePulse, playTime, 0.0)
 };
 
 @vertex
@@ -100,8 +101,9 @@ struct FullOut {
 struct CompParams {
   p0 : vec4<f32>, // (bloomStrength, chromAmt, flashAmt, impactPulse)
   p1 : vec4<f32>, // (vignetteAmt, exposure, lightBg, saturation)
-  p2 : vec4<f32>, // (invW, invH, gammaInv, 0.0)
+  p2 : vec4<f32>, // (invW, invH, gammaInv, colorGrade)
   p3 : vec4<f32>, // (flashColor.rgb, flashMix)
+  p4 : vec4<f32>, // (impactFrameMix, impactFramePulse, playTime, 0.0)
 };
 
 @vertex
@@ -131,7 +133,86 @@ fn acesFilmic(x : vec3<f32>) -> vec3<f32> {
   return clamp(num / max(den, vec3<f32>(1e-5)), vec3<f32>(0.0), vec3<f32>(1.0));
 }
 
-// Pass 7: HDR + Bloom + Chromatic Aberration + Impact Flash + Vignette + ACES + sRGB
+fn hash11(p : f32) -> f32 {
+  return fract(sin(p * 127.1 + 311.7) * 43758.5453123);
+}
+
+fn applyColorGrade(c : vec3<f32>, gradeIdx : i32) -> vec3<f32> {
+  let luma = dot(c, vec3<f32>(0.2126, 0.7152, 0.0722));
+  if (gradeIdx == 1) {
+    // 1: sakuga — High-Contrast Anime Punch
+    let sCurve = mix(c, c * c * (3.0 - 2.0 * c), 0.42);
+    let shadowTint = vec3<f32>(0.02, 0.025, 0.045);
+    let hiTint = vec3<f32>(1.04, 1.01, 0.96);
+    var graded = mix(
+      sCurve * 0.94 + shadowTint * (1.0 - smoothstep(0.0, 0.45, luma)),
+      sCurve * hiTint,
+      smoothstep(0.35, 0.95, luma)
+    );
+    let gLuma = dot(graded, vec3<f32>(0.2126, 0.7152, 0.0722));
+    graded = mix(vec3<f32>(gLuma), graded, 1.24);
+    return clamp(graded, vec3<f32>(0.0), vec3<f32>(1.0));
+  }
+  if (gradeIdx == 2) {
+    // 2: abyssal — Cool Violet/Teal Shadows + Electric Highlights
+    let shMask = 1.0 - smoothstep(0.0, 0.55, luma);
+    let hiMask = smoothstep(0.45, 1.0, luma);
+    var graded = c * vec3<f32>(0.90, 0.98, 1.08);
+    graded = mix(graded, graded * vec3<f32>(0.78, 0.74, 1.18) + vec3<f32>(0.015, 0.02, 0.055), shMask * 0.55);
+    graded = mix(graded, graded * vec3<f32>(0.86, 1.12, 1.22), hiMask * 0.45);
+    let gLuma = dot(graded, vec3<f32>(0.2126, 0.7152, 0.0722));
+    graded = mix(vec3<f32>(gLuma), graded, 1.12);
+    return clamp(graded, vec3<f32>(0.0), vec3<f32>(1.0));
+  }
+  if (gradeIdx == 3) {
+    // 3: ember — Warm Filmic Gold/Crimson Highlights + Deep Charcoal Shadows
+    let shMask = 1.0 - smoothstep(0.0, 0.48, luma);
+    let hiMask = smoothstep(0.38, 1.0, luma);
+    var graded = c * vec3<f32>(1.06, 0.98, 0.88);
+    graded = mix(graded, graded * 0.84 + vec3<f32>(0.032, 0.020, 0.018), shMask * 0.50);
+    graded = mix(graded, graded * vec3<f32>(1.16, 0.96, 0.78), hiMask * 0.52);
+    graded = mix(graded, graded * graded * (3.0 - 2.0 * graded), 0.24);
+    let gLuma = dot(graded, vec3<f32>(0.2126, 0.7152, 0.0722));
+    graded = mix(vec3<f32>(gLuma), graded, 1.14);
+    return clamp(graded, vec3<f32>(0.0), vec3<f32>(1.0));
+  }
+  if (gradeIdx == 4) {
+    // 4: cel — Crisp Stylized Cel Contrast
+    let bands = 5.0;
+    let shifted = luma * bands + 0.35;
+    let qLuma = (floor(shifted) + smoothstep(0.2, 0.8, fract(shifted)) * 0.35) / bands;
+    let safeLuma = max(luma, 1e-4);
+    let celCol = c * (qLuma / safeLuma);
+    var graded = mix(c, celCol, 0.36);
+    graded = mix(graded, graded * graded * (3.0 - 2.0 * graded), 0.30);
+    let gLuma = dot(graded, vec3<f32>(0.2126, 0.7152, 0.0722));
+    graded = mix(vec3<f32>(gLuma), graded, 1.18);
+    return clamp(graded, vec3<f32>(0.0), vec3<f32>(1.0));
+  }
+  // 0: neutral — Studio Neutral ACES
+  return clamp(c, vec3<f32>(0.0), vec3<f32>(1.0));
+}
+
+fn evalRadialSpeedLines(centered : vec2<f32>, aspect : f32, playTime : f32) -> f32 {
+  let p = vec2<f32>(centered.x * aspect, centered.y);
+  let rad = length(p);
+  let ang = atan2(p.y, p.x);
+  let frameSeed = floor(playTime * 60.0) * 1.37;
+  let spokeCount = 46.0;
+  let angNorm = (ang + 3.14159265) * 0.15915494;
+  let sector = floor(angNorm * spokeCount + frameSeed);
+  let sectorFrac = fract(angNorm * spokeCount + frameSeed) - 0.5;
+  let h0 = hash11(sector);
+  let h1 = hash11(sector + 73.9);
+  let innerRad = 0.14 + h0 * 0.24;
+  let lineMask = smoothstep(innerRad, innerRad + 0.10, rad);
+  let taper = clamp((rad - innerRad) * 2.5, 0.0, 1.0);
+  let wedgeW = (0.04 + h1 * 0.16) * taper;
+  let lineActive = step(0.30, h0);
+  return (1.0 - smoothstep(wedgeW * 0.42, wedgeW + 1e-4, abs(sectorFrac))) * lineMask * lineActive;
+}
+
+// Pass 7: HDR + Bloom + Chromatic Aberration + Impact Flash + Vignette + ACES + Color Grade + Impact Frame + sRGB
 @fragment
 fn fsComposite(in : FullOut) -> @location(0) vec4<f32> {
   let centered = in.uv - vec2<f32>(0.5, 0.5);
@@ -169,9 +250,29 @@ fn fsComposite(in : FullOut) -> @location(0) vec4<f32> {
   // ACES filmic tone mapping
   var mapped = acesFilmic(col);
 
+  // Analytic cinematic color grading look (0..4)
+  let gradeIdx = i32(clamp(uComp.p2.w + 0.5, 0.0, 4.0));
+  mapped = applyColorGrade(mapped, gradeIdx);
+
   // Gentle saturation retention
   let luma = dot(mapped, vec3<f32>(0.2126, 0.7152, 0.0722));
   mapped = clamp(mix(vec3<f32>(luma), mapped, uComp.p1.w), vec3<f32>(0.0), vec3<f32>(1.0));
+
+  // Stylized Anime Impact Frame (Sakuga Ink/Silhouette Flash + Radial Speed Lines)
+  let impactFrameMix = clamp(uComp.p4.x, 0.0, 1.0);
+  if (impactFrameMix > 0.001) {
+    let aspect = uComp.p2.y / max(uComp.p2.x, 1e-6);
+    let lightBg = clamp(uComp.p1.z, 0.0, 1.0);
+    let silInk = vec3<f32>(0.04, 0.035, 0.055);
+    let silPaper = vec3<f32>(1.0, 0.99, 0.95);
+    let silSplit = smoothstep(0.28, 0.42, luma);
+    var sakugaCol = mix(silInk, silPaper, silSplit);
+    let speedLine = evalRadialSpeedLines(centered, aspect, uComp.p4.z);
+    // Crisp polarity-aware speed lines: dark ink streaks over bright flash, bright rays over dark ink
+    let lineColor = mix(silPaper, silInk, silSplit * 0.85 + lightBg * 0.15);
+    sakugaCol = mix(sakugaCol, lineColor, speedLine * 0.92);
+    mapped = clamp(mix(mapped, sakugaCol, impactFrameMix * 0.88), vec3<f32>(0.0), vec3<f32>(1.0));
+  }
 
   // Linear -> sRGB gamma (1 / 2.2), NaN-safe
   let gammaInv = uComp.p2.z;
@@ -182,7 +283,27 @@ fn fsComposite(in : FullOut) -> @location(0) vec4<f32> {
 
 const HDR_FORMAT = 'rgba16float';
 const PASS_UNI_BYTES = 32; // 2 * vec4<f32>
-const COMP_UNI_BYTES = 64; // 4 * vec4<f32>
+const COMP_UNI_BYTES = 80; // 5 * vec4<f32>
+
+const COLOR_GRADE_MAP = {
+  neutral: 0,
+  sakuga: 1,
+  abyssal: 2,
+  ember: 3,
+  cel: 4,
+};
+
+function resolveColorGrade(grade) {
+  if (typeof grade === 'number' && Number.isFinite(grade)) {
+    const idx = Math.round(grade);
+    return idx >= 0 && idx <= 4 ? idx : 0;
+  }
+  if (typeof grade === 'string') {
+    const key = grade.trim().toLowerCase();
+    return Object.prototype.hasOwnProperty.call(COLOR_GRADE_MAP, key) ? COLOR_GRADE_MAP[key] : 0;
+  }
+  return 0;
+}
 
 function clamp01(v) {
   return v < 0 ? 0 : v > 1 ? 1 : v;
@@ -328,7 +449,7 @@ export function createPostProcess(device, presentationFormat) {
   const dUp0 = new Float32Array(8);
   const dUp1 = new Float32Array(8);
   const dUp2 = new Float32Array(8);
-  const dComp = new Float32Array(16);
+  const dComp = new Float32Array(20);
   const shakeOut = [0, 0, 0];
 
   // Mip chain state (reallocated ONLY inside resize when dimensions change)
@@ -490,14 +611,18 @@ export function createPostProcess(device, presentationFormat) {
     const exposure = Number.isFinite(p.exposure) ? Math.max(0.1, p.exposure) : 1.0;
     const impactTime = Number.isFinite(p.impactTime) ? p.impactTime : 0.16;
     const flashAmt = Number.isFinite(p.flashAmt) ? p.flashAmt : 0.0;
+    const impactFrameAmt = Number.isFinite(p.impactFrameAmt) ? p.impactFrameAmt : 0.0;
+    const colorGrade = resolveColorGrade(p.colorGrade);
     const chromAmt = Number.isFinite(p.chromAmt) ? p.chromAmt : 0.0;
     const playTime = Number.isFinite(p.playTime) ? p.playTime : 0.0;
     const lightBg = p.lightBg ? 1.0 : 0.0;
 
-    // Chromatic impact envelope (~0.18s) and crisp 1-frame stylized anime flash (~0.028s)
+    // Chromatic impact envelope (~0.18s), crisp 1-frame flash (~0.028s), and sakuga impact frame (~0.035s)
     const impactPulse = evalImpactPulse(playTime, impactTime, 0.18);
     const flashPulse = evalImpactPulse(playTime, impactTime, 0.028);
     const flashMix = clamp01(flashAmt * flashPulse);
+    const impactFramePulse = evalImpactPulse(playTime, impactTime, 0.035);
+    const impactFrameMix = clamp01(impactFrameAmt * impactFramePulse);
 
     // Update uniform buffers before encoding render passes
     dBright[0] = bloomThreshold;
@@ -537,11 +662,15 @@ export function createPostProcess(device, presentationFormat) {
     dComp[8] = 1.0 / curW;
     dComp[9] = 1.0 / curH;
     dComp[10] = 1.0 / 2.2;
-    dComp[11] = 0.0;
+    dComp[11] = colorGrade;
     dComp[12] = 1.0;
     dComp[13] = 0.98;
     dComp[14] = 0.94;
     dComp[15] = flashMix;
+    dComp[16] = impactFrameMix;
+    dComp[17] = impactFramePulse;
+    dComp[18] = playTime;
+    dComp[19] = 0.0;
     device.queue.writeBuffer(uComp, 0, dComp);
 
     const { bgBright, bgComp } = getHdrBindGroups(hdrView);

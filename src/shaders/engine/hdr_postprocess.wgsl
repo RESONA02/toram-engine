@@ -6,6 +6,7 @@ struct PostUniforms {
   params0 : vec4<f32>,   // x = enabled (1.0 = HDR bloom+ACES, 0.0 = passthrough), y = bloomStrength, z = bloomThreshold, w = vignetteStrength
   texelSize : vec4<f32>, // xy = 1.0 / srcSize, z = blurOffset, w = exposure
   params1 : vec4<f32>,   // x = rcasStrength (0.0 = off), y = invRenderW, z = invRenderH, w = 0.0
+  impact0 : vec4<f32>,   // x = impactAmount (0..1), y = impactTier (0/2/3), z = chromaticKick, w = impactTimeSec
 };
 
 struct PostOut {
@@ -73,10 +74,25 @@ fn fsKawaseBlur(in : PostOut) -> @location(0) vec4<f32> {
 
 @fragment
 fn fsComposite(in : PostOut) -> @location(0) vec4<f32> {
-  let hdr = textureSample(srcTex, sampLin, in.uv).rgb;
+  var hdr = textureSample(srcTex, sampLin, in.uv).rgb;
 
   if (uPost.params0.x < 0.5) {
     return vec4<f32>(clamp(hdr, vec3<f32>(0.0), vec3<f32>(1.0)), 1.0);
+  }
+
+  let impactAmt = clamp(uPost.impact0.x, 0.0, 1.0);
+  let impactTier = uPost.impact0.y;
+  let centeredUv = in.uv - vec2<f32>(0.5, 0.5);
+  let radialLen = length(centeredUv);
+  let dirSafe = centeredUv / max(radialLen, 1e-5);
+
+  // Uniform branch: Monsoon radial chromatic kick on active impact frames (zero cost when idle)
+  if (uPost.impact0.x > 0.001) {
+    let kick = uPost.impact0.z * impactAmt;
+    let chromaOffset = dirSafe * kick * smoothstep(0.05, 0.75, radialLen);
+    let hdrR = textureSample(srcTex, sampLin, clamp(in.uv + chromaOffset, vec2<f32>(0.0), vec2<f32>(1.0))).r;
+    let hdrB = textureSample(srcTex, sampLin, clamp(in.uv - chromaOffset, vec2<f32>(0.0), vec2<f32>(1.0))).b;
+    hdr = vec3<f32>(hdrR, hdr.g, hdrB);
   }
 
   // Defer bloom fetch past passthrough uniform branch; hoist bloomAdd & exposure out of 5x RCAS tone-map calls
@@ -119,6 +135,41 @@ fn fsComposite(in : PostOut) -> @location(0) vec4<f32> {
     let min4 = min(min(nCol, sCol), min(eCol, wCol));
     let max4 = max(max(nCol, sCol), max(eCol, wCol));
     col = clamp(sharp, min(min4, col), max(max4, col));
+  }
+
+  // Monsoon Eclipse Impact FX (Tier 2 contrast punch / Tier 3 Sakuga ink silhouette + radial speed-lines)
+  if (impactAmt > 0.001) {
+    let lwImp = vec3<f32>(0.2126, 0.7152, 0.0722);
+    if (impactTier >= 2.5) {
+      // Tier 3: Anime Sakuga flash — high-contrast obsidian ink silhouette + violet/crimson rim punch (no blinding whiteout)
+      let lumaSak = dot(clamp(col, vec3<f32>(0.0), vec3<f32>(1.0)), lwImp);
+      let inkBand = smoothstep(0.24, 0.58, lumaSak);
+      let rimBand = smoothstep(0.42, 0.62, lumaSak) * (1.0 - smoothstep(0.68, 0.92, lumaSak));
+      let paperPeak = smoothstep(0.76, 0.98, lumaSak);
+      let obsidianInk = vec3<f32>(0.045, 0.032, 0.075);
+      let eclipseRim = mix(vec3<f32>(0.42, 0.16, 0.58), vec3<f32>(0.78, 0.14, 0.24), smoothstep(0.25, 0.85, radialLen));
+      let warmPaper = vec3<f32>(0.90, 0.86, 0.92);
+      let sakugaCol = mix(obsidianInk, warmPaper, inkBand * 0.78 + paperPeak * 0.22) + eclipseRim * rimBand * 0.72;
+      col = mix(col, clamp(sakugaCol, vec3<f32>(0.0), vec3<f32>(1.0)), impactAmt * 0.72);
+
+      // Subtle outer-edge radial speed-lines (strictly zero inside radius 0.42 so center is never obscured)
+      let aspectUv = centeredUv * vec2<f32>(1.35, 1.0);
+      let edgeDist = length(aspectUv);
+      let speedMask = smoothstep(0.42, 0.78, edgeDist);
+      let ang = atan2(aspectUv.y, aspectUv.x);
+      let rayA = abs(sin(ang * 28.0 + uPost.impact0.w * 42.0));
+      let rayB = abs(sin(ang * 49.0 - uPost.impact0.w * 31.0));
+      let raySharp = smoothstep(0.92, 0.995, rayA) * 0.65 + smoothstep(0.94, 0.997, rayB) * 0.55;
+      let speedLine = clamp(raySharp, 0.0, 1.0) * speedMask * impactAmt * 0.42;
+      col = mix(col, vec3<f32>(0.88, 0.82, 0.96), speedLine);
+      col = col * (1.0 - smoothstep(0.50, 1.05, edgeDist) * impactAmt * 0.22);
+    } else if (impactTier >= 1.5) {
+      // Tier 2: Subtle contrast punch + violet highlight rim (no blinding flash)
+      let cPunch = clamp((col - vec3<f32>(0.5)) * (1.0 + 0.22 * impactAmt) + vec3<f32>(0.5), vec3<f32>(0.0), vec3<f32>(1.0));
+      let t2Luma = dot(cPunch, lwImp);
+      let t2Rim = smoothstep(0.62, 0.96, t2Luma) * impactAmt * 0.08;
+      col = clamp(mix(col, cPunch, impactAmt * 0.85) + vec3<f32>(0.18, 0.14, 0.28) * t2Rim, vec3<f32>(0.0), vec3<f32>(1.0));
+    }
   }
 
   // Subtle radial edge vignette

@@ -84,12 +84,12 @@ fn fsMain(in : SwordTrailVertOut) -> @location(0) vec4<f32> {
   let alpha = clamp(smoothstep(0.28, 0.36, bodyShape) * in.colorAlpha.a * distFade, 0.0, 0.96);
   if (alpha < 0.04) { discard; }
 
-  // Crisp HDR Anime Color Banding (vivid cyan glow + white-hot cutting edge for Kawase bloom)
-  let inkCol  = vec3<f32>(0.02, 0.06, 0.14);
-  let baseCol = clamp(in.colorAlpha.rgb, vec3<f32>(0.0), vec3<f32>(1.0));
-  let deepCol = baseCol * vec3<f32>(0.18, 0.62, 1.08);
-  let vividCol = baseCol * vec3<f32>(0.42, 1.55, 2.35);
-  let highCol = mix(vividCol, vec3<f32>(1.8, 2.2, 2.6), 0.55);
+  // Color-driven HDR Anime Banding (preserves weapon & tier hue with Sumi-e ink rim)
+  let baseCol  = clamp(in.colorAlpha.rgb, vec3<f32>(0.0), vec3<f32>(1.0));
+  let inkCol   = mix(vec3<f32>(0.05, 0.03, 0.09), baseCol * 0.14, 0.30);
+  let deepCol  = baseCol * 0.48;
+  let vividCol = baseCol * 1.48;
+  let highCol  = mix(vividCol, vec3<f32>(1.85, 1.82, 2.08), 0.46);
 
   let midBand  = smoothstep(innerCut + 0.022, innerCut + 0.045, vB);
   let highBand = smoothstep(0.66, 0.76, vB) * smoothstep(0.08, 0.36, uT);
@@ -99,7 +99,7 @@ fn fsMain(in : SwordTrailVertOut) -> @location(0) vec4<f32> {
   let whiteCore = smoothstep(0.84, 0.88, vB) * (1.0 - smoothstep(0.972, 0.992, vB)) * smoothstep(0.10, 0.44, uT);
   let tipFlash  = smoothstep(0.72, 0.86, vB) * smoothstep(0.78, 0.97, uT);
   let edgeGlint = smoothstep(0.93, 0.975, vB) * smoothstep(0.44, 0.84, uT) * 0.55;
-  let hdrWhite  = vec3<f32>(2.8, 3.6, 4.4);
+  let hdrWhite  = mix(vec3<f32>(2.45, 2.35, 2.75), baseCol * 2.6 + vec3<f32>(0.65), 0.32);
 
   var col = mix(deepCol, vividCol, midBand);
   col = mix(col, highCol, highBand * 0.78);

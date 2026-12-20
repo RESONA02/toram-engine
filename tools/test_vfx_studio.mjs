@@ -84,8 +84,11 @@ try {
   // 1. Preset module & evaluator tests
   const VALID_COLOR_GRADES = ["neutral", "sakuga", "abyssal", "ember", "cel"];
 
-  test("BUILTIN_PRESETS has 12 presets including solar_judgment & eclipse_phantom", () => {
-    assert.equal(BUILTIN_PRESETS.length, 12);
+  test("BUILTIN_PRESETS has 15 presets including monsoon_blade, monsoon_horizon & monsoon_eclipse", () => {
+    assert.equal(BUILTIN_PRESETS.length, 15);
+    assert.ok(BUILTIN_PRESETS.includes("monsoon_blade"), "missing monsoon_blade preset");
+    assert.ok(BUILTIN_PRESETS.includes("monsoon_horizon"), "missing monsoon_horizon preset");
+    assert.ok(BUILTIN_PRESETS.includes("monsoon_eclipse"), "missing monsoon_eclipse preset");
     assert.ok(BUILTIN_PRESETS.includes("solar_judgment"), "missing solar_judgment preset");
     assert.ok(BUILTIN_PRESETS.includes("eclipse_phantom"), "missing eclipse_phantom preset");
     assert.ok(BUILTIN_PRESETS.includes("dimensional_rift"), "missing dimensional_rift preset");
@@ -185,11 +188,14 @@ try {
   });
 
   // 2. CLI subcommand tests
-  test("cli:list returns 12 builtins and elements", () => {
+  test("cli:list returns 15 builtins and elements", () => {
     const r = runCli(["list"]);
     assert.equal(r.status, 0, r.stderr || r.stdout);
     const json = JSON.parse(r.stdout);
-    assert.equal(json.builtins.length, 12);
+    assert.equal(json.builtins.length, 15);
+    assert.ok(json.builtins.includes("monsoon_blade"));
+    assert.ok(json.builtins.includes("monsoon_horizon"));
+    assert.ok(json.builtins.includes("monsoon_eclipse"));
     assert.ok(json.builtins.includes("dimensional_rift"));
     assert.ok(json.builtins.includes("sakuga_impact"));
     assert.ok(Array.isArray(json.elements) && json.elements.length >= 8);
@@ -390,6 +396,19 @@ try {
       for (const l of ev.layers) assert.ok(l.curve !== undefined, preset + "." + l.id + " missing curve");
     });
   }
+
+  test("round 6 monsoon tier presets: monsoon_blade, monsoon_horizon & monsoon_eclipse are daylight", () => {
+    for (const id of ["monsoon_blade", "monsoon_horizon", "monsoon_eclipse"]) {
+      const ev = evaluateGraph(makePresetGraph(id), "node", 0);
+      assert.equal(ev.stageEnv, "daylight", id + " must have stageEnv === daylight");
+      assert.ok(ev.layers.length >= 2, id + " must have >= 2 layers");
+    }
+    const mh = evaluateGraph(makePresetGraph("monsoon_horizon"), "node", 0);
+    assert.equal(mh.dummyAnim, "slash");
+    assert.equal(mh.groundDecal.enabled, true);
+    const me = evaluateGraph(makePresetGraph("monsoon_eclipse"), "node", 0);
+    assert.equal(me.groundDecal.enabled, true);
+  });
 
   test("round 4 showcase presets: solar_judgment (daylight/slash) & eclipse_phantom (night/spin)", () => {
     const s = evaluateGraph(makePresetGraph("solar_judgment"), "node", 0);

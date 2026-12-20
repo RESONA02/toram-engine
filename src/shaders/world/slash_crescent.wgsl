@@ -154,8 +154,15 @@ fn fsMain(in : CrescentVertOut) -> @location(0) vec4<f32> {
   let isPrimary = in.seedRaw < 99.0;
   let seed = select(in.seedRaw - 100.0, in.seedRaw, isPrimary);
   let distFade = 1.0 - smoothstep(46.0, 90.0, in.fogDepth);
-  let isUnderWash = (in.mode > 1.5 && in.mode < 2.5);
-  let isTopInk = (in.mode > 2.5);
+  let layerId  = floor(in.mode + 0.001);
+  let tierFrac = clamp((in.mode - layerId) / 0.8, 0.0, 1.0); // 0.0=Tier1 Blade-True, 0.5=Tier2 Combo Crest, 1.0=Tier3 Eclipse Art
+  let studioOverride = uSlash.colorTint.a > 0.5;
+  let burnGate  = select(smoothstep(0.15, 0.95, tierFrac), 1.0, studioOverride);
+  let splitGate = select(smoothstep(0.20, 0.95, tierFrac), 1.0, studioOverride);
+  let tierHdr      = select(mix(0.76, 1.20, tierFrac), 1.0, studioOverride);
+  let tierCoreGain = select(mix(0.66, 1.04, tierFrac), 1.0, studioOverride);
+  let isUnderWash = (layerId > 1.5 && layerId < 2.5);
+  let isTopInk    = (layerId > 2.5);
 
   let px = in.planePos.x * in.spinDir;
   let py = in.planePos.y;
@@ -228,7 +235,7 @@ fn fsMain(in : CrescentVertOut) -> @location(0) vec4<f32> {
   let masterAlpha = clamp(max(silkRaw * 0.96, brushWash * 0.78) * inArc * inBand * headWin * tailWin * lifeFade * groundFade, 0.0, 1.0);
 
   // Super-heated dissolve burn line along the active eroding edge of the slash arc
-  let burnW = clamp(uSlash.fxParams.x, 0.0, 0.28);
+  let burnW = clamp(uSlash.fxParams.x * burnGate, 0.0, 0.28);
   let burnStr = clamp(uSlash.burnColor.a, 0.0, 2.5);
   var burnLine = 0.0;
   if (burnW > 0.002 && burnStr > 0.001) {
@@ -262,7 +269,9 @@ fn fsMain(in : CrescentVertOut) -> @location(0) vec4<f32> {
   let c1 = bt * vec3<f32>(0.28,  0.20,  0.40);  // dark royal indigo-violet
   let c2 = bt * vec3<f32>(1.18,  0.76,  1.72);  // rich deep violet-indigo HDR (luma ~0.30, crisp on daylight)
   let c3 = vec3<f32>(2.35, 2.12, 3.25);         // slim, cool pearl-lavender sheen (drives localized bloom)
-  let burnCol = mix(c2, c3, 0.62) * uSlash.burnColor.rgb;
+  let monsoonBurnTint = mix(vec3<f32>(0.92, 0.62, 1.15), vec3<f32>(1.42, 0.44, 0.24), smoothstep(0.45, 0.95, tierFrac));
+  let effBurnTint = select(monsoonBurnTint, uSlash.burnColor.rgb, studioOverride);
+  let burnCol = mix(c2, c3, 0.62) * effBurnTint;
 
   // Layer A (mode 2.0): Smoky indigo-plum under-wash
   if (isUnderWash) {
@@ -307,7 +316,7 @@ fn fsMain(in : CrescentVertOut) -> @location(0) vec4<f32> {
   let fusedBody = clamp((silkRaw * 0.78 + brushWash * 0.62) * (0.42 + 0.58 * foldGap), 0.0, 1.0) * masterAlpha;
 
   // Subtle per-slash RGB chromatic split along the leading blade arc for anime impact punch
-  let rgbSplit = clamp(uSlash.fxParams.y, 0.0, 0.06);
+  let rgbSplit = clamp(uSlash.fxParams.y * splitGate, 0.0, 0.06);
   var splitFringe = vec3<f32>(0.0);
   if (rgbSplit > 0.0005) {
     let bR = textureSampleLevel(brushTex, brushSamp, vec2<f32>(scrollU + rgbSplit * 1.8, 1.0 - clamp(v + rgbSplit * 0.35, 0.0, 1.0)), 0.0).r;
@@ -320,7 +329,7 @@ fn fsMain(in : CrescentVertOut) -> @location(0) vec4<f32> {
     splitFringe = vec3<f32>(rEdge * 1.15, gEdge * 0.55, bEdge * 1.35) * leadMask * masterAlpha * (1.0 - life * 0.45);
   }
 
-  var finalCol = ((grad * fusedBody * 1.02 + c3 * tWhite * 1.02 + c2 * (rFinLip * lockCore * apexU * 0.24) + burnCol * burnLine * 0.90) * hdrMul + splitFringe * 0.48) * in.intensity * distFade;
+  var finalCol = ((grad * fusedBody * 1.02 + c3 * tWhite * 1.02 * tierCoreGain + c2 * (rFinLip * lockCore * apexU * 0.24) + burnCol * burnLine * 0.90) * hdrMul * tierHdr + splitFringe * 0.48) * in.intensity * distFade;
   var finalAlpha = clamp((fusedBody + tWhite + burnLine * 0.32) * distFade, 0.0, 1.0);
 
   // Fine lavender/white rim slivers (primary shell only)

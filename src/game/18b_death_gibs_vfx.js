@@ -257,19 +257,21 @@
       return d;
     }
 
-    // Reference gore-vfx.js color palettes (linear-ready sRGB approximations matching 3-band cel look)
-    const COL_BONE_LIGHT = [0.96, 0.95, 0.90]; // #f5f2e6
-    const COL_BONE_MID   = [0.84, 0.82, 0.75]; // #d6d1c0
-    const COL_BONE_DARK  = [0.66, 0.64, 0.62]; // #a8a29e
-    const COL_DROP_HI    = [1.00, 0.12, 0.24]; // #ff1e3c
-    const COL_DROP_DARK  = [0.60, 0.06, 0.14]; // #990f24
-    const COL_ZOMBIE_SKIN  = [0.42, 0.50, 0.36];
-    const COL_ZOMBIE_TUNIC = [0.22, 0.24, 0.28];
-    const COL_ZOMBIE_FLESH = [0.48, 0.09, 0.13];
-    const COL_BOSS_ARMOR   = [0.16, 0.14, 0.22];
-    const COL_BOSS_TRIM    = [0.58, 0.14, 0.20];
-    const COL_DECAL_BLOOD  = [0.36, 0.035, 0.086]; // #5c0916
-    const COL_DECAL_BONE   = [0.15, 0.11, 0.18];   // #261d2e
+    // Monsoon Eclipse harmonized death palettes (obsidian indigo shards + crimson-amber ember accent)
+    const COL_BONE_LIGHT   = [0.84, 0.84, 0.94]; // cooled mist-indigo bone highlight
+    const COL_BONE_MID     = [0.56, 0.54, 0.72]; // slate-indigo bone
+    const COL_BONE_DARK    = [0.24, 0.19, 0.36]; // obsidian indigo shard
+    const COL_OBSIDIAN     = [0.16, 0.12, 0.26]; // deep obsidian indigo shard
+    const COL_DROP_HI      = [0.92, 0.22, 0.28]; // crimson-eclipse droplet
+    const COL_DROP_DARK    = [0.46, 0.06, 0.18]; // deep plum-crimson shadow
+    const COL_EMBER_AMBER  = [0.98, 0.68, 0.16]; // amber ember accent
+    const COL_ZOMBIE_SKIN  = [0.34, 0.38, 0.42];
+    const COL_ZOMBIE_TUNIC = [0.18, 0.16, 0.28];
+    const COL_ZOMBIE_FLESH = [0.46, 0.09, 0.18];
+    const COL_BOSS_ARMOR   = [0.14, 0.10, 0.24];
+    const COL_BOSS_TRIM    = [0.64, 0.16, 0.26];
+    const COL_DECAL_BLOOD  = [0.28, 0.035, 0.11]; // deep crimson-plum eclipse splatter
+    const COL_DECAL_BONE   = [0.12, 0.09, 0.20];  // obsidian indigo scorch/shard mark
 
     function spawnGroundDecal(x, floorY, z, isBone, sc) {
       const d = allocDecal();
@@ -298,8 +300,9 @@
         const g = allocGib();
         const isJetCore = i < Math.floor(total * 0.55); // Pressurized cohesive liquid jet stream
         const isMist = !isJetCore && (i % 3 === 0);     // Fine airborne blood mist droplets
+        const isEmber = (i % 7 === 0);
         const isHi = (i % 4 === 0);
-        const col = isHi ? COL_DROP_HI : COL_DROP_DARK;
+        const col = isEmber ? COL_EMBER_AMBER : (isHi ? COL_DROP_HI : COL_DROP_DARK);
 
         const spreadAngle = (Math.random() - 0.5) * (isJetCore ? 0.58 : 1.75);
         const ca = Math.cos(spreadAngle);
@@ -351,7 +354,7 @@
     function spawnBoneShards(x, y, z, floorY, count, sc) {
       for (let i = 0; i < count; i++) {
         const g = allocGib();
-        const col = (i % 3 === 0) ? COL_BONE_LIGHT : (i % 3 === 1 ? COL_BONE_MID : COL_BONE_DARK);
+        const col = (i % 4 === 0) ? COL_OBSIDIAN : (i % 3 === 0 ? COL_BONE_LIGHT : (i % 3 === 1 ? COL_BONE_MID : COL_BONE_DARK));
         const ang = Math.random() * Math.PI * 2;
         const spd = 2.8 + Math.random() * 4.8;
         g.active = true;

@@ -47,6 +47,9 @@ export const BUILTIN_PRESETS = [
   "sakuga_impact",
   "solar_judgment",
   "eclipse_phantom",
+  "monsoon_blade",
+  "monsoon_horizon",
+  "monsoon_eclipse",
 ];
 
 export const NODE_DEFS = {
@@ -656,6 +659,100 @@ function buildPresetCore(name) {
         ],
       };
 
+    case "monsoon_blade":
+      // Monsoon Blade (Tier 1 Blade-True) — Steel-Mist Indigo + Sumi-e Ink Wash, calibrated for overcast daylight
+      return {
+        nodes: [
+          { id: "n1", type: "lib_tex",     x: 24,  y: 20,  title: "Slash Pack",    p: { assetId: "packed/pack_slash_master", channel: "luma", invert: 0, contrast: 1.15 } },
+          { id: "n2", type: "slash_arc",   x: 24,  y: 150, title: "Blade Arc",     p: { thickness: 0.16, taper: 1.65, arcLen: 0.78, soft: 0.22 } },
+          { id: "n3", type: "erosion",     x: 210, y: 20,  title: "Clean Erode",   p: { scrollU: 0.42, scrollV: 0.04, erosion: 0.28, softness: 0.06, distort: 0.06, fresnel: 0.55, fresnelPow: 2.2, vtxDisp: 0.0, burnWidth: 0.0, rgbSplit: 0.0, refractAmt: 0.0 } },
+          { id: "n4", type: "color_ramp",  x: 210, y: 150, title: "Steel Indigo",  p: { darkHex: "#1c2033", midHex: "#6f7ab3", brightHex: "#b8c0e6", coreHex: "#eef0fa", coreBias: 0.72, hdrBoost: 1.48 } },
+          { id: "n5", type: "color_ramp",  x: 210, y: 280, title: "Ink Wash",      p: { darkHex: "#0b0912", midHex: "#14111f", brightHex: "#2e2a42", coreHex: "#555a7c", coreBias: 0.78, hdrBoost: 0.90 } },
+          { id: "n6", type: "layer3d",     x: 410, y: 16,  title: "Ink Under-Wash",p: { shape: "crescent", blend: "alpha", radius: 1.42, widthMul: 0.74, pitch: 0.24, roll: -0.10, yawOff: 0.0, yOff: 0.04, spinDir: 1, delay: 0.0, dur: 0.34, intensity: 0.92, alpha: 0.88, hex: "#120c1c", uvScaleU: 1.0, uvScaleV: 1.0, groundFade: 1 } },
+          { id: "n7", type: "layer3d",     x: 410, y: 146, title: "Steel Edge",    p: { shape: "crescent", blend: "add",   radius: 1.38, widthMul: 0.62, pitch: 0.24, roll: -0.10, yawOff: 0.0, yOff: 0.04, spinDir: 1, delay: 0.02, dur: 0.30, intensity: 1.08, alpha: 0.92, hex: "#8a94cc", uvScaleU: 1.0, uvScaleV: 1.0, groundFade: 1 } },
+          { id: "n8", type: "particles3d", x: 410, y: 286, title: "Steel Sparks",  p: { mode: 1, count: 64, speed: 3.4, curl: 0.9, size: 0.08, stretch: 3.4, blend: "add", spriteId: "particles/spark_01", hex: "#d6dbf5", hdrBoost: 1.65, radius: 1.34, yOff: 0.04, pitch: 0.24, roll: -0.10, yawOff: 0.0, delay: 0.02, dur: 0.38, alpha: 0.86 } },
+          { id: "n9", type: "impact_fx",   x: 410, y: 416, title: "Subtle FX",     p: { impactTime: 0.10, shakeAmp: 0.015, flashAmt: 0.0, chromAmt: 0.0, bloomStrength: 0.55, bloomThreshold: 1.05 } },
+          { id: "out", type: "output3d",   x: 620, y: 220, p: {} },
+        ],
+        edges: [
+          { from: "n1", to: "n3", port: "tex" },
+          { from: "n3", to: "n6", port: "tex" },
+          { from: "n5", to: "n6", port: "col" },
+          { from: "n2", to: "n7", port: "tex" },
+          { from: "n4", to: "n7", port: "col" },
+          { from: "n6", to: "out", port: "tex" },
+          { from: "n7", to: "out", port: "tex" },
+          { from: "n8", to: "out", port: "tex" },
+          { from: "n9", to: "out", port: "tex" },
+        ],
+      };
+
+    case "monsoon_horizon":
+      // Monsoon Horizon (Tier 2 Combo Crest) — Dual-arc Obsidian Royal Violet + light crimson-violet burn rim
+      return {
+        nodes: [
+          { id: "n1", type: "lib_tex",     x: 24,  y: 20,  title: "Slash Pack",    p: { assetId: "packed/pack_slash_master", channel: "luma", invert: 0, contrast: 1.18 } },
+          { id: "n2", type: "lib_tex",     x: 24,  y: 150, title: "Energy Streaks",p: { assetId: "noise/energy_streaks_512", channel: "luma", invert: 0, contrast: 1.22 } },
+          { id: "n3", type: "erosion",     x: 210, y: 20,  title: "Horizon Burn",  p: { scrollU: 0.48, scrollV: 0.06, erosion: 0.29, softness: 0.065, distort: 0.09, fresnel: 0.70, fresnelPow: 2.3, vtxDisp: 0.04, burnWidth: 0.045, rgbSplit: 0.005, refractAmt: 0.010 } },
+          { id: "n4", type: "color_ramp",  x: 210, y: 150, title: "Royal Violet",  p: { darkHex: "#0f061e", midHex: "#5b21b6", brightHex: "#7c3aed", coreHex: "#c4b5fd", coreBias: 0.74, hdrBoost: 1.48 } },
+          { id: "n5", type: "color_ramp",  x: 210, y: 280, title: "Obsidian Wash", p: { darkHex: "#080312", midHex: "#150926", brightHex: "#3b1764", coreHex: "#6d28d9", coreBias: 0.78, hdrBoost: 0.96 } },
+          { id: "n6", type: "layer3d",     x: 410, y: 16,  title: "Obsidian Wash", p: { shape: "crescent", blend: "alpha", radius: 1.62, widthMul: 0.88, pitch: 0.25, roll: -0.14, yawOff: 0.0,  yOff: 0.03, spinDir: 1,  delay: 0.0,  dur: 0.42, intensity: 1.04, alpha: 0.94, hex: "#0f061e", uvScaleU: 1.0, uvScaleV: 1.0, groundFade: 1 } },
+          { id: "n7", type: "layer3d",     x: 410, y: 146, title: "Violet Crest",  p: { shape: "crescent", blend: "add",   radius: 1.56, widthMul: 0.72, pitch: 0.25, roll: -0.14, yawOff: 0.0,  yOff: 0.03, spinDir: 1,  delay: 0.02, dur: 0.36, intensity: 1.08, alpha: 0.92, hex: "#6d28d9", uvScaleU: 1.0, uvScaleV: 1.0, groundFade: 1 } },
+          { id: "n8", type: "layer3d",     x: 410, y: 276, title: "Horizon Counter",p:{ shape: "crescent", blend: "add",   radius: 1.64, widthMul: 0.56, pitch: 0.16, roll: 0.12,  yawOff: 0.22, yOff: 0.05, spinDir: 1,  delay: 0.05, dur: 0.36, intensity: 0.94, alpha: 0.82, hex: "#9d174d", uvScaleU: 1.1, uvScaleV: 1.0, groundFade: 1 } },
+          { id: "n9", type: "particles3d", x: 410, y: 406, title: "Horizon Sparks",p: { mode: 1, count: 130, speed: 3.7, curl: 1.2, size: 0.10, stretch: 3.4, blend: "add", spriteId: "particles/spark_01", hex: "#d8b4fe", hdrBoost: 1.65, radius: 1.46, yOff: 0.04, pitch: 0.24, roll: -0.12, yawOff: 0.0, delay: 0.02, dur: 0.48, alpha: 0.90 } },
+          { id: "n10", type: "particles3d",x: 410, y: 526, title: "Amber Flecks",  p: { mode: 1, count: 36,  speed: 4.1, curl: 1.3, size: 0.09, stretch: 3.2, blend: "add", spriteId: "particles/trace_06", hex: "#f59e0b", hdrBoost: 1.55, radius: 1.50, yOff: 0.04, pitch: 0.24, roll: -0.12, yawOff: 0.0, delay: 0.04, dur: 0.44, alpha: 0.86 } },
+          { id: "n11", type: "impact_fx",  x: 410, y: 646, title: "Horizon FX",    p: { impactTime: 0.12, shakeAmp: 0.035, flashAmt: 0.04, chromAmt: 0.004, bloomStrength: 0.48, bloomThreshold: 1.06 } },
+          { id: "out", type: "output3d",   x: 620, y: 240, p: {} },
+        ],
+        edges: [
+          { from: "n1", to: "n3", port: "tex" },
+          { from: "n3", to: "n6", port: "tex" },
+          { from: "n5", to: "n6", port: "col" },
+          { from: "n3", to: "n7", port: "tex" },
+          { from: "n4", to: "n7", port: "col" },
+          { from: "n2", to: "n8", port: "tex" },
+          { from: "n4", to: "n8", port: "col" },
+          { from: "n6", to: "out", port: "tex" },
+          { from: "n7", to: "out", port: "tex" },
+          { from: "n8", to: "out", port: "tex" },
+          { from: "n9", to: "out", port: "tex" },
+          { from: "n10", to: "out", port: "tex" },
+          { from: "n11", to: "out", port: "tex" },
+        ],
+      };
+
+    case "monsoon_eclipse":
+      // Monsoon Eclipse (Tier 3 Eclipse Art) — Deep Royal Violet + Heavy Obsidian Ink + Crimson-Amber Scorch Ring
+      return {
+        nodes: [
+          { id: "n1", type: "lib_tex",     x: 24,  y: 20,  title: "Slash Pack",    p: { assetId: "packed/pack_slash_master", channel: "luma", invert: 0, contrast: 1.18 } },
+          { id: "n2", type: "lib_tex",     x: 24,  y: 150, title: "Energy Streaks",p: { assetId: "noise/energy_streaks_512", channel: "luma", invert: 0, contrast: 1.28 } },
+          { id: "n3", type: "erosion",     x: 210, y: 20,  title: "Eclipse Burn",  p: { scrollU: 0.52, scrollV: 0.08, erosion: 0.28, softness: 0.065, distort: 0.11, fresnel: 0.78, fresnelPow: 2.4, vtxDisp: 0.06, burnWidth: 0.095, rgbSplit: 0.011, refractAmt: 0.020 } },
+          { id: "n4", type: "color_ramp",  x: 210, y: 150, title: "Eclipse Violet",p: { darkHex: "#0b0316", midHex: "#4c1d95", brightHex: "#7c3aed", coreHex: "#a78bfa", coreBias: 0.78, hdrBoost: 1.36 } },
+          { id: "n5", type: "color_ramp",  x: 210, y: 280, title: "Crimson Amber", p: { darkHex: "#1c060c", midHex: "#b91c1c", brightHex: "#ea580c", coreHex: "#f59e0b", coreBias: 0.74, hdrBoost: 1.44 } },
+          { id: "n6", type: "layer3d",     x: 410, y: 16,  title: "Obsidian Ink",  p: { shape: "crescent", blend: "alpha", radius: 1.82, widthMul: 1.00, pitch: 0.28, roll: -0.18, yawOff: 0.0, yOff: 0.02, spinDir: 1, delay: 0.0, dur: 0.54, intensity: 1.18, alpha: 0.99, hex: "#080310", uvScaleU: 1.0, uvScaleV: 1.0, groundFade: 1 } },
+          { id: "n7", type: "layer3d",     x: 410, y: 146, title: "Violet Core",   p: { shape: "crescent", blend: "add",   radius: 1.72, widthMul: 0.84, pitch: 0.28, roll: -0.18, yawOff: 0.0, yOff: 0.02, spinDir: 1, delay: 0.02, dur: 0.44, intensity: 0.98, alpha: 0.90, hex: "#5b21b6", uvScaleU: 1.0, uvScaleV: 1.0, groundFade: 1 } },
+          { id: "n8", type: "layer3d",     x: 410, y: 276, title: "Scorch Ring",   p: { shape: "ring",     blend: "add",   radius: 1.90, widthMul: 0.74, pitch: 1.54, roll: 0.0,   yawOff: 0.0, yOff: -0.46, spinDir: 1, delay: 0.06, dur: 0.54, intensity: 1.10, alpha: 0.94, hex: "#b91c1c", uvScaleU: 2.0, uvScaleV: 1.0, groundFade: 1 } },
+          { id: "n9", type: "particles3d", x: 410, y: 406, title: "Ember Sparks",  p: { mode: 1, count: 220, speed: 4.0, curl: 1.4, size: 0.11, stretch: 3.6, blend: "add", spriteId: "particles/trace_06", hex: "#ea580c", hdrBoost: 1.60, radius: 1.58, yOff: 0.04, pitch: 0.26, roll: -0.14, yawOff: 0.0, delay: 0.02, dur: 0.56, alpha: 0.94 } },
+          { id: "n10", type: "impact_fx",  x: 410, y: 526, title: "Eclipse FX",    p: { impactTime: 0.14, shakeAmp: 0.065, flashAmt: 0.06, chromAmt: 0.008, bloomStrength: 0.44, bloomThreshold: 1.08 } },
+          { id: "out", type: "output3d",   x: 620, y: 240, p: {} },
+        ],
+        edges: [
+          { from: "n1", to: "n3", port: "tex" },
+          { from: "n3", to: "n6", port: "tex" },
+          { from: "n4", to: "n6", port: "col" },
+          { from: "n3", to: "n7", port: "tex" },
+          { from: "n4", to: "n7", port: "col" },
+          { from: "n2", to: "n8", port: "tex" },
+          { from: "n5", to: "n8", port: "col" },
+          { from: "n6", to: "out", port: "tex" },
+          { from: "n7", to: "out", port: "tex" },
+          { from: "n8", to: "out", port: "tex" },
+          { from: "n9", to: "out", port: "tex" },
+          { from: "n10", to: "out", port: "tex" },
+        ],
+      };
+
     case "slash_v6":
     default:
       // Void Eclipse Slash — dark purple/black ink + crisp white core + void sparks + subtle impact flash
@@ -713,6 +810,9 @@ export const PRESET_META = Object.freeze({
   sakuga_impact:    { stageEnv: "studio",   dummyAnim: "slash", vfxLight: { color: "#fb923c", intensity: 1.0, radius: 3.2 }, groundDecal: { enabled: true, color: "#0c0c12", radius: 1.2 }, curve: "anime_snap" },
   solar_judgment:   { stageEnv: "daylight", dummyAnim: "slash", vfxLight: { color: "#fbbf24", intensity: 1.6, radius: 4.2 }, groundDecal: { enabled: true, color: "#1a0f08", radius: 2.0 }, curve: "hitstop_hold" },
   eclipse_phantom:  { stageEnv: "night",    dummyAnim: "spin",  vfxLight: { color: "#8b5cf6", intensity: 1.5, radius: 4.4 }, groundDecal: { enabled: true, color: "#a78bfa", radius: 2.2 }, curve: "rift_surge" },
+  monsoon_blade:    { stageEnv: "daylight", dummyAnim: "slash", vfxLight: { color: "#8a94cc", intensity: 0.45, radius: 2.6 }, groundDecal: { ..._GD_OFF }, curve: "anime_snap" },
+  monsoon_horizon:  { stageEnv: "daylight", dummyAnim: "slash", vfxLight: { color: "#7c3aed", intensity: 0.85, radius: 3.2 }, groundDecal: { enabled: true, color: "#140b24", radius: 1.4 }, curve: "anime_snap" },
+  monsoon_eclipse:  { stageEnv: "daylight", dummyAnim: "dive",  vfxLight: { color: "#7c3aed", intensity: 1.05, radius: 3.6 }, groundDecal: { enabled: true, color: "#140822", radius: 1.8 }, curve: "hitstop_hold" },
 });
 
 /**

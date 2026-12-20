@@ -227,17 +227,29 @@ fn fsMain(in : CombatVfxVertOut) -> @location(0) vec4<f32> {
   let life = clamp(in.colorLife.a, 0.0, 1.0);
 
   if (in.vfxKind < 1.5) {
-    // 1: 4-Point Anime Hit Spark Star + Diagonal Glint + Crisp Spark Needle
-    let hNeedle = exp(-abs(p.y) * 16.0) * exp(-abs(p.x) * 2.8);
-    let vNeedle = exp(-abs(p.x) * 16.0) * exp(-abs(p.y) * 2.8);
+    // 1: Sharpened 4-Point Anime Hit Spark Star + Subtle Dark-Indigo Cel-Ink Contrast Rim
+    let r = length(p);
+    let hNeedle = exp(-abs(p.y) * 21.0) * exp(-abs(p.x) * 2.55);
+    let vNeedle = exp(-abs(p.x) * 21.0) * exp(-abs(p.y) * 2.55);
     let d1 = abs(p.x - p.y) * 0.7071;
     let d2 = abs(p.x + p.y) * 0.7071;
-    let diagGlint = (exp(-d1 * 18.0) + exp(-d2 * 18.0)) * exp(-length(p) * 4.5) * 0.42;
-    let core = exp(-dot(p, p) * 28.0);
-    let flare = hNeedle * 1.22 + vNeedle * 1.02 + diagGlint + core * 1.32;
+    let diagGlint = (exp(-d1 * 23.0) + exp(-d2 * 23.0)) * exp(-r * 5.0) * 0.48;
+    let core = exp(-dot(p, p) * 34.0);
+    let flare = hNeedle * 1.28 + vNeedle * 1.08 + diagGlint + core * 1.38;
 
-    let col = mix(in.colorLife.rgb, vec3<f32>(1.0, 0.98, 0.92), clamp(core * 1.3, 0.0, 1.0));
-    let alpha = clamp(flare * life * distFade, 0.0, 1.0);
+    // Subtle dilated envelope for dark-indigo cel-ink micro-contrast rim on bright daylight grass
+    let hRim = exp(-abs(p.y) * 12.0) * exp(-abs(p.x) * 2.1);
+    let vRim = exp(-abs(p.x) * 12.0) * exp(-abs(p.y) * 2.1);
+    let dRim = (exp(-d1 * 14.0) + exp(-d2 * 14.0)) * exp(-r * 4.2) * 0.36;
+    let cRim = exp(-dot(p, p) * 16.0);
+    let rimEnv = hRim * 1.1 + vRim * 0.95 + dRim + cRim * 1.0;
+
+    let inkMask = smoothstep(0.18, 0.34, rimEnv);
+    let brightMask = smoothstep(0.32, 0.56, flare);
+    let inkCol = vec3<f32>(0.071, 0.047, 0.110); // #120c1c cel-ink indigo
+    let sparkCol = mix(in.colorLife.rgb, vec3<f32>(1.0, 0.98, 0.94), clamp(core * 1.35 + hNeedle * 0.25, 0.0, 1.0));
+    let col = mix(inkCol, sparkCol, brightMask);
+    let alpha = clamp(max(flare, inkMask * 0.62) * life * distFade, 0.0, 1.0);
     if (alpha < 0.01) { discard; }
     return vec4<f32>(clamp(col, vec3<f32>(0.0), vec3<f32>(1.0)), alpha);
   }
@@ -296,39 +308,88 @@ fn fsMain(in : CombatVfxVertOut) -> @location(0) vec4<f32> {
   }
 
   if (in.vfxKind < 6.5) {
-    // 6: World-Space Ground Shockwave Ring (Earth-Splitter / Jump Plunge / Charged Cleave / Lion's Claw)
+    // 6: Monsoon Eclipse World-Space Ground Shockwave Ring
+    // Obsidian Ink Outer Crack Ring + Crimson-Amber/Violet Super-Heated Inner Fracture Rim + Sumi-e Brush Rays
     let r = length(p);
     if (r > 1.0) { discard; }
     let prog = 1.0 - life;
     let dirN = p / max(r, 0.001);
-    let crackNoise = 0.55 * vfxVnoise(dirN * 3.4 + vec2<f32>(in.slashSeed, r * 4.5 - prog * 3.2))
-                   + 0.45 * vfxVnoise(p * 6.5 - dirN * prog * 2.6 + vec2<f32>(in.slashSeed * 1.7));
-    let rad1 = 0.16 + prog * 0.78;
-    let d1 = (r - rad1) * 11.0;
-    let ring1 = exp(-(d1 * d1)) * (0.72 + 0.36 * crackNoise);
-    let rad2 = 0.06 + prog * 0.56;
-    let d2 = (r - rad2) * 15.0;
-    let ring2 = exp(-(d2 * d2)) * 0.58 * life;
-    let rays = smoothstep(0.52, 0.84, crackNoise) * smoothstep(1.0, 0.22, r) * smoothstep(0.08, 0.34, r) * 0.52;
-    let shape = clamp(ring1 * 1.45 + ring2 * 1.15 + rays * 0.75, 0.0, 1.0) * smoothstep(1.0, 0.78, r);
-    let alpha = clamp(shape * pow(max(1e-5, life), 0.75) * distFade, 0.0, 0.95);
+    let ang = atan2(p.y, p.x);
+
+    let crackNoise = 0.55 * vfxVnoise(dirN * 3.8 + vec2<f32>(in.slashSeed, r * 4.8 - prog * 3.0))
+                   + 0.45 * vfxVnoise(p * 7.2 - dirN * prog * 2.6 + vec2<f32>(in.slashSeed * 1.7));
+    let brushAngular = vfxVnoise(vec2<f32>(ang * 5.2 + in.slashSeed * 2.3, r * 3.6 - prog * 1.8));
+    let brushFine = vfxVnoise(vec2<f32>(ang * 13.5 - in.slashSeed * 1.4, r * 8.2));
+
+    let rad1 = 0.16 + prog * 0.76;
+    let wobble = (brushAngular - 0.5) * 0.055;
+    let d1 = (r + wobble - rad1) * 12.5;
+    let ring1 = exp(-(d1 * d1)) * (0.76 + 0.34 * crackNoise);
+
+    // Outer Obsidian Ink ring framing the shockwave crest for daylight grass/dirt pop
+    let dInk = (r + wobble * 1.15 - (rad1 + 0.045)) * 10.5;
+    let ringInkOuter = exp(-(dInk * dInk)) * (0.72 + 0.40 * brushFine);
+
+    // Super-heated inner fracture lip just inside primary ring
+    let dHot = (r + wobble * 0.85 - (rad1 - 0.032)) * 18.0;
+    let ringHotInner = exp(-(dHot * dHot)) * (0.85 + 0.25 * crackNoise);
+
+    // Secondary echo ring
+    let rad2 = 0.06 + prog * 0.54;
+    let d2 = (r - rad2) * 15.5;
+    let ring2 = exp(-(d2 * d2)) * 0.62 * life;
+
+    // Crisp procedural Sumi-e brush crack rays radiating outward
+    let rayBand = smoothstep(0.54, 0.76, brushAngular * 0.68 + brushFine * 0.48);
+    let rayTaper = smoothstep(1.0, 0.20, r) * smoothstep(0.06, 0.24, r) * smoothstep(rad1 + 0.16, rad1 - 0.08, r);
+    let inkRays = rayBand * rayTaper * (0.68 + 0.32 * smoothstep(0.35, 0.85, crackNoise));
+    let emberRays = smoothstep(0.68, 0.90, brushAngular * 0.60 + crackNoise * 0.55) * rayTaper;
+
+    let inkMask = clamp(ringInkOuter * 1.12 + inkRays * 0.92, 0.0, 1.0);
+    let energyMask = clamp(ring1 * 1.25 + ringHotInner * 1.15 + ring2 * 1.05 + emberRays * 0.78, 0.0, 1.0);
+    let outerFade = smoothstep(1.0, 0.78, r);
+    let shape = clamp(max(inkMask * 0.88, energyMask), 0.0, 1.0) * outerFade;
+    let alpha = clamp(shape * pow(max(1e-5, life), 0.72) * distFade, 0.0, 0.96);
     if (alpha < 0.015) { discard; }
-    let col = mix(in.colorLife.rgb, vec3<f32>(0.92, 0.86, 1.00), clamp(ring1 * 0.75, 0.0, 1.0));
-    return vec4<f32>(col * 1.95, alpha);
+
+    let obsidianInk = vec3<f32>(0.071, 0.047, 0.110); // #120c1c cel-ink
+    let crimsonEmber = vec3<f32>(0.863, 0.149, 0.149); // #dc2626
+    let amberEmber = vec3<f32>(0.961, 0.620, 0.043);   // #f59e0b
+    let emberGrad = mix(crimsonEmber, amberEmber, clamp(ringHotInner * 1.25 + emberRays * 0.5, 0.0, 1.0));
+    let violetCrest = mix(in.colorLife.rgb, vec3<f32>(0.92, 0.86, 1.00), clamp(ring1 * 0.75, 0.0, 1.0));
+
+    let hotCol = mix(violetCrest, emberGrad, clamp(ringHotInner * 0.72 + emberRays * 0.55, 0.0, 1.0));
+    let col = mix(obsidianInk, hotCol, smoothstep(0.18, 0.62, energyMask)) * mix(1.0, 1.85, clamp(energyMask, 0.0, 1.0));
+    return vec4<f32>(col, alpha);
   }
 
-  // 7: World-Space Forward Piercing Thrust Cone (Dash Piercing Thrust)
+  // 7: Monsoon Eclipse World-Space Forward Piercing Thrust Cone (cel-banded wind rings + Sumi-e ink edge taper)
   let prog7 = 1.0 - life;
-  let fwdMask = smoothstep(-0.92, -0.30, p.y) * (1.0 - smoothstep(0.65, 1.0, p.y));
+  let fwdMask = smoothstep(-0.92, -0.28, p.y) * (1.0 - smoothstep(0.64, 1.0, p.y));
   let coneW = max(0.055, (0.98 - p.y) * 0.36);
+  let coneNoise = vfxVnoise(vec2<f32>(p.y * 9.5 - prog7 * 6.0, sign(p.x) * 3.1 + in.slashSeed));
   let lanceRatio = max(1e-5, abs(p.x) / coneW);
   let lance = exp(-pow(lanceRatio, 1.75) * 3.8) * fwdMask;
-  let needle = exp(-abs(p.x) * 18.0) * smoothstep(-0.85, 0.15, p.y) * (1.0 - smoothstep(0.75, 1.0, p.y));
-  let shockD = p.y - (-0.35 + prog7 * 1.05);
-  let ringS = exp(-(shockD * shockD) * 28.0) * exp(-abs(p.x) * 3.4) * smoothstep(1.0, 0.15, abs(p.x));
-  let shape7 = clamp(lance * 0.95 + needle * 1.15 + ringS * 0.90, 0.0, 1.0);
-  let alpha7 = clamp(shape7 * pow(max(1e-5, life), 0.78) * distFade, 0.0, 0.92);
+
+  // Sumi-e ink edge taper along the outer cone border
+  let edgeDist = abs(lanceRatio - 0.88 + (coneNoise - 0.5) * 0.14);
+  let inkEdge = (1.0 - smoothstep(0.04, 0.22, edgeDist)) * fwdMask * smoothstep(-0.85, -0.10, p.y);
+
+  // Crisp cel-banded pressure wind rings sweeping forward
+  let needle = exp(-abs(p.x) * 20.0) * smoothstep(-0.85, 0.15, p.y) * (1.0 - smoothstep(0.76, 1.0, p.y));
+  let shockD = p.y - (-0.36 + prog7 * 1.06);
+  let ringS = (1.0 - smoothstep(0.045, 0.095, abs(shockD))) * exp(-abs(p.x) * 3.1) * smoothstep(1.0, 0.18, abs(p.x));
+  let shockD2 = p.y - (-0.62 + prog7 * 0.88);
+  let ringS2 = (1.0 - smoothstep(0.032, 0.072, abs(shockD2))) * exp(-abs(p.x) * 4.0) * smoothstep(0.95, 0.20, abs(p.x)) * 0.72;
+
+  let energy7 = clamp(lance * 0.92 + needle * 1.20 + ringS * 0.96 + ringS2 * 0.80, 0.0, 1.0);
+  let shape7 = clamp(max(energy7, inkEdge * 0.82), 0.0, 1.0);
+  let alpha7 = clamp(shape7 * pow(max(1e-5, life), 0.76) * distFade, 0.0, 0.94);
   if (alpha7 < 0.015) { discard; }
-  let col7 = mix(in.colorLife.rgb, vec3<f32>(1.0, 0.99, 0.96), clamp(needle * 0.85 + ringS * 0.45, 0.0, 1.0));
-  return vec4<f32>(col7 * 1.65, alpha7);
+
+  let ink7 = vec3<f32>(0.071, 0.047, 0.110); // #120c1c cel-ink
+  let windBand = mix(in.colorLife.rgb, vec3<f32>(0.961, 0.620, 0.043), clamp(ringS * 0.42 + ringS2 * 0.28, 0.0, 1.0));
+  let core7 = mix(windBand, vec3<f32>(1.0, 0.99, 0.96), clamp(needle * 0.88 + ringS * 0.36, 0.0, 1.0));
+  let col7 = mix(ink7, core7, smoothstep(0.14, 0.46, energy7)) * mix(1.0, 1.70, clamp(energy7, 0.0, 1.0));
+  return vec4<f32>(col7, alpha7);
 }

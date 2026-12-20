@@ -101,31 +101,52 @@ fn fsGib(in : GibVertOut) -> @location(0) vec4<f32> {
   let n = normalize(in.worldNorm);
   let sunDir = normalize(u.sunDir.xyz);
   let viewDir = normalize(u.camPos.xyz - in.worldPos);
+  let obsidianInk = vec3<f32>(0.071, 0.047, 0.110); // #120c1c Monsoon Eclipse cel-ink
+  let crimsonEmber = vec3<f32>(0.863, 0.149, 0.149); // #dc2626
+  let amberEmber = vec3<f32>(0.961, 0.620, 0.043);   // #f59e0b
   var col : vec3<f32>;
+  var outAlpha = in.colorAlpha.a;
 
   if (in.shapeFlag > 0.5) {
-    // Realistic wet fluid blood shading: glossy Fresnel + crisp sunlight specular + rich wine-crimson core
+    // Monsoon Eclipse glossy wet fluid droplet: obsidian-indigo shadow core + crimson-amber ember Fresnel rim
     let ndl = clamp(dot(n, sunDir), 0.0, 1.0);
     let halfVec = normalize(sunDir + viewDir);
-    let spec = pow(max(dot(n, halfVec), 0.0001), 42.0);
-    let fres = pow(max(1.0 - max(dot(n, viewDir), 0.0), 0.0001), 2.4);
+    let spec = pow(max(1e-5, dot(n, halfVec)), 42.0);
+    let fres = pow(max(1e-5, 1.0 - max(dot(n, viewDir), 0.0)), 2.4);
 
-    let deepCol = in.colorAlpha.rgb * 0.42;
-    let brightCol = in.colorAlpha.rgb * 1.18;
+    let deepCol = mix(obsidianInk, in.colorAlpha.rgb * 0.50, 0.62);
+    let brightCol = in.colorAlpha.rgb * 1.15;
     let fluidBody = mix(deepCol, brightCol, ndl * 0.78 + 0.22);
-    let rimGlow = vec3<f32>(0.92, 0.14, 0.22) * fres * 0.35;
+    let rimGlow = mix(crimsonEmber, amberEmber, clamp(fres * 1.1, 0.0, 1.0)) * fres * 0.48;
     let wetSpec = u.lightColor.rgb * spec * 1.15;
     col = fluidBody + rimGlow + wetSpec;
   } else {
-    // 3-band stylized anime cel-shading matching monsters & hero
+    // 3-band Monsoon Eclipse cel-shading (obsidian-indigo shadow + crimson-amber ember rim & fade dissolve)
     let ndl = dot(n, sunDir) * 0.5 + 0.5;
-    var shade = 0.64;
+    var shade = 0.62;
     if (ndl > 0.68) {
       shade = 1.05;
     } else if (ndl > 0.42) {
-      shade = 0.85;
+      shade = 0.84;
     }
-    col = in.colorAlpha.rgb * mix(u.shadowTint.rgb, u.lightColor.rgb, shade);
+    let shadowCol = mix(u.shadowTint.rgb, vec3<f32>(0.11, 0.075, 0.18), 0.48);
+    let fres = pow(max(1e-5, 1.0 - max(dot(n, viewDir), 0.0)), 3.0);
+    let emberRim = mix(crimsonEmber, amberEmber, fres) * fres * 0.34;
+    col = in.colorAlpha.rgb * mix(shadowCol, u.lightColor.rgb, shade) + emberRim;
+
+    // Crimson-amber ember dissolve edge as chunks fade out
+    if (in.colorAlpha.a < 0.94) {
+      let cell = floor(in.worldPos * 14.0);
+      let dissolveN = fract(sin(dot(cell, vec3<f32>(12.9898, 78.233, 37.719))) * 43758.5453);
+      let thresh = 1.0 - in.colorAlpha.a;
+      if (dissolveN < thresh - 0.10) {
+        discard;
+      }
+      let edgeBand = 1.0 - smoothstep(thresh - 0.02, thresh + 0.14, dissolveN);
+      let edgeCol = mix(crimsonEmber, amberEmber, smoothstep(0.0, 1.0, edgeBand));
+      col = mix(col, edgeCol * 1.65, edgeBand * 0.88);
+      outAlpha = clamp(max(in.colorAlpha.a, edgeBand * 0.90), 0.0, 1.0);
+    }
   }
 
   // Aerial perspective fog
@@ -134,7 +155,7 @@ fn fsGib(in : GibVertOut) -> @location(0) vec4<f32> {
   let fogF = clamp(1.0 - exp(-(fd * fd)), 0.0, 0.92);
   col = mix(col, u.fogColor.rgb, fogF);
 
-  return vec4<f32>(col, in.colorAlpha.a);
+  return vec4<f32>(col, outAlpha);
 }
 
 @vertex
@@ -149,7 +170,7 @@ fn vsGibOutline(in : GibVertIn) -> GibVertOut {
   out.clipPos = select(u.viewProj * vec4<f32>(wp, 1.0), vec4<f32>(2.0, 2.0, 2.0, 1.0), isFluid);
   out.worldPos = wp;
   out.worldNorm = vec3<f32>(0.0, 1.0, 0.0);
-  out.colorAlpha = vec4<f32>(0.10, 0.07, 0.09, in.colorAlpha.a * 0.88);
+  out.colorAlpha = vec4<f32>(0.071, 0.047, 0.110, in.colorAlpha.a * 0.92);
   out.fogDepth = length(u.camPos.xyz - wp);
   out.shapeFlag = in.rotAndSh.w;
   return out;
@@ -217,8 +238,12 @@ fn fsDecal(in : DecalVertOut) -> @location(0) vec4<f32> {
   let fogDensity = u.shadowTint.w;
   let fd = in.fogDepth * fogDensity;
   let fogF = clamp(1.0 - exp(-(fd * fd)), 0.0, 0.92);
-  let darkCore = mix(in.colorAlpha.rgb * 0.58, in.colorAlpha.rgb, smoothstep(0.0, 0.65, d));
-  let col = mix(darkCore, u.fogColor.rgb, fogF);
+  let obsidianInk = vec3<f32>(0.071, 0.047, 0.110); // #120c1c
+  let emberEdge = mix(vec3<f32>(0.863, 0.149, 0.149), vec3<f32>(0.961, 0.620, 0.043), 0.35);
+  let rimBand = smoothstep(lobes - 0.16, lobes - 0.02, d) * in.colorAlpha.a;
+  let darkCore = mix(mix(obsidianInk, in.colorAlpha.rgb * 0.62, 0.58), in.colorAlpha.rgb, smoothstep(0.0, 0.62, d));
+  let rimmed = mix(darkCore, emberEdge, rimBand * 0.28);
+  let col = mix(rimmed, u.fogColor.rgb, fogF);
 
   return vec4<f32>(col, in.colorAlpha.a * mask);
 }

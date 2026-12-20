@@ -86,11 +86,11 @@ fn fsMain(in : EyeFlareVertOut) -> @location(0) vec4<f32> {
   let cx = dx * aspect;
   let r2 = cx * cx + dy * dy;
 
-  // Crisp narrow anamorphic horizontal laser streak + softer crimson outer streak
+  // Crisp narrow anamorphic horizontal laser streak + softer tinted outer streak
   let thinStreak = exp(-abs(dy) * 20.0) * exp(-abs(dx) * 1.85);
   let wideStreak = exp(-abs(dy) * 7.5) * exp(-abs(dx) * 2.60);
 
-  // Circular soft pink-magenta eye halo + blazing hot white-pink eye core
+  // Circular eye halo + blazing hot tint-matched eye core driven purely by in.colorAlpha.rgb
   let halo = exp(-r2 * 2.8);
   let core = exp(-r2 * 18.0);
 
@@ -98,10 +98,13 @@ fn fsMain(in : EyeFlareVertOut) -> @location(0) vec4<f32> {
   let edgeMask = (1.0 - smoothstep(0.72, 1.0, abs(dx))) * (1.0 - smoothstep(0.72, 1.0, abs(dy)));
 
   let a = in.colorAlpha.a;
-  let streakCol = in.colorAlpha.rgb * (wideStreak * 0.78 + thinStreak * 0.65)
-                + vec3<f32>(1.0, 0.68, 0.78) * (thinStreak * 0.78);
-  let haloCol = in.colorAlpha.rgb * (halo * 0.74);
-  let coreCol = vec3<f32>(1.0, 0.94, 0.97) * (core * 1.30);
+  let eyeTint = in.colorAlpha.rgb;
+  let hotStreakTint = mix(eyeTint, vec3<f32>(1.0, 0.99, 0.98), 0.56);
+  let coreTint = mix(eyeTint, vec3<f32>(1.0, 1.0, 1.0), 0.74);
+  let streakCol = eyeTint * (wideStreak * 0.78 + thinStreak * 0.65)
+                + hotStreakTint * (thinStreak * 0.78);
+  let haloCol = eyeTint * (halo * 0.74);
+  let coreCol = coreTint * (core * 1.30);
 
   // 1:1 Reference distance fade (18m..30m)
   let fade = 1.0 - smoothstep(18.0, 30.0, in.fogDepth);

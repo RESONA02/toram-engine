@@ -184,22 +184,35 @@
     const VIGNETTE_STRENGTH = 0.14;
     const EXPOSURE = 1.0;
 
-    // 4 dedicated 48-byte uniform buffers to eliminate uniform write races within one encoder
+    // 4 dedicated 64-byte uniform buffers to eliminate uniform write races within one encoder
     function makeCfgBuf(label) {
       return device.createBuffer({
         label,
-        size: 48,
+        size: 64,
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
       });
     }
 
-    const extractCfgBuf = makeCfgBuf("HdrPostExtractCfg48B");
-    const blurDownCfgBuf = makeCfgBuf("HdrPostBlurDownCfg48B");
-    const blurUpCfgBuf = makeCfgBuf("HdrPostBlurUpCfg48B");
-    const compCfgBuf = makeCfgBuf("HdrPostCompositeCfg48B");
-    const cfgScratch = new Float32Array(12);
+    const extractCfgBuf = makeCfgBuf("HdrPostExtractCfg64B");
+    const blurDownCfgBuf = makeCfgBuf("HdrPostBlurDownCfg64B");
+    const blurUpCfgBuf = makeCfgBuf("HdrPostBlurUpCfg64B");
+    const compCfgBuf = makeCfgBuf("HdrPostCompositeCfg64B");
+    const cfgScratch = new Float32Array(16);
 
-    function writeCfg(buf, enabledFlag, invW, invH, blurOffset, rcasStrength = 0.0, invRenderW = invW, invRenderH = invH) {
+    function writeCfg(
+      buf,
+      enabledFlag,
+      invW,
+      invH,
+      blurOffset,
+      rcasStrength = 0.0,
+      invRenderW = invW,
+      invRenderH = invH,
+      impactAmt = 0.0,
+      impactTierVal = 0.0,
+      chromaKickVal = 0.0,
+      impactTimeVal = 0.0
+    ) {
       cfgScratch[0] = enabledFlag;
       cfgScratch[1] = BLOOM_STRENGTH;
       cfgScratch[2] = BLOOM_THRESHOLD;
@@ -212,6 +225,10 @@
       cfgScratch[9] = invRenderW;
       cfgScratch[10] = invRenderH;
       cfgScratch[11] = 0.0;
+      cfgScratch[12] = impactAmt;
+      cfgScratch[13] = impactTierVal;
+      cfgScratch[14] = chromaKickVal;
+      cfgScratch[15] = impactTimeVal;
       device.queue.writeBuffer(buf, 0, cfgScratch);
     }
 
@@ -426,6 +443,75 @@
     let lastInvRenderW = -1.0;
     let lastInvRenderH = -1.0;
 
+    // Monsoon Eclipse Sakuga Impact Frame + Chromatic Kick runtime state
+    let impactLevel = 0.0;
+    let impactTier = 0;
+    let impactDuration = 0.0;
+    let impactRemaining = 0.0;
+    let impactClock = 0.0;
+    let impactTestLocked = false;
+    let impactLastTimeMs = (typeof performance !== "undefined" && performance.now) ? performance.now() : 0.0;
+
+    function getImpactChromaKick(tier) {
+      if (tier >= 3) return 0.0055;
+      if (tier >= 2) return 0.0025;
+      return 0.0;
+    }
+
+    function triggerImpact(tier = 2, durationSec) {
+      const nTier = Number(tier);
+      const t = (Number.isFinite(nTier) && nTier >= 3) ? 3 : 2;
+      const defaultDur = (t === 3) ? 0.060 : 0.045;
+      const nDur = Number(durationSec);
+      const dur = (Number.isFinite(nDur) && nDur > 0.0)
+        ? Math.max(0.016, Math.min(0.5, nDur))
+        : defaultDur;
+      impactTier = t;
+      impactDuration = dur;
+      impactRemaining = dur;
+      if (!impactTestLocked) {
+        impactLevel = 1.0;
+      }
+      compCfgDirty = true;
+    }
+
+    function setTestAmount(amt) {
+      const n = Number(amt);
+      const clamped = Number.isFinite(n) ? Math.max(0.0, Math.min(1.0, n)) : 0.0;
+      if (clamped <= 0.0) {
+        impactTestLocked = false;
+        impactLevel = 0.0;
+        impactRemaining = 0.0;
+        impactDuration = 0.0;
+        impactTier = 0;
+      } else {
+        impactTestLocked = true;
+        impactLevel = clamped;
+        if (impactTier < 2) impactTier = 3;
+      }
+      compCfgDirty = true;
+      return getImpactState();
+    }
+
+    function getImpactState() {
+      return {
+        amount: impactLevel,
+        tier: impactTier,
+        remainingSec: impactRemaining,
+        durationSec: impactDuration,
+        chromaticKick: getImpactChromaKick(impactTier),
+        testLocked: impactTestLocked,
+      };
+    }
+
+    if (typeof window !== "undefined") {
+      window.__TORAM_IMPACT_FX__ = {
+        triggerImpact,
+        getState: getImpactState,
+        setTestAmount,
+      };
+    }
+
     function ensureTargets(width, height) {
       const w = Math.max(1, width | 0);
       const h = Math.max(1, height | 0);
@@ -564,13 +650,51 @@
       const invRenderW = 1.0 / curW;
       const invRenderH = 1.0 / curH;
 
+      const nowMs = (typeof performance !== "undefined" && performance.now) ? performance.now() : impactLastTimeMs;
+      let dt = (opts && Number.isFinite(opts.dt) && opts.dt > 0.0)
+        ? opts.dt
+        : (impactLastTimeMs > 0.0 ? (nowMs - impactLastTimeMs) * 0.001 : 0.016);
+      impactLastTimeMs = nowMs;
+      dt = Number.isFinite(dt) ? Math.max(0.0, Math.min(0.05, dt)) : 0.016;
+      impactClock = (impactClock + dt) % 1000.0;
+
+      if (!impactTestLocked && impactRemaining > 0.0) {
+        impactRemaining = Math.max(0.0, impactRemaining - dt);
+        const u = impactDuration > 1e-5 ? (impactRemaining / impactDuration) : 0.0;
+        impactLevel = u;
+        if (impactRemaining <= 0.0) {
+          impactLevel = 0.0;
+          impactTier = 0;
+          impactDuration = 0.0;
+        }
+        compCfgDirty = true;
+      } else if (impactLevel > 0.001) {
+        compCfgDirty = true;
+      }
+
+      const activeImpactChroma = getImpactChromaKick(impactTier);
+      const wasCompDirty = compCfgDirty;
+
       if (
         compCfgDirty ||
         rcasStrength !== lastRcasStrength ||
         invRenderW !== lastInvRenderW ||
         invRenderH !== lastInvRenderH
       ) {
-        writeCfg(compCfgBuf, enabled ? 1.0 : 0.0, invRenderW, invRenderH, 0.0, rcasStrength, invRenderW, invRenderH);
+        writeCfg(
+          compCfgBuf,
+          enabled ? 1.0 : 0.0,
+          invRenderW,
+          invRenderH,
+          0.0,
+          rcasStrength,
+          invRenderW,
+          invRenderH,
+          impactLevel,
+          impactTier,
+          activeImpactChroma,
+          impactClock
+        );
         lastRcasStrength = rcasStrength;
         lastInvRenderW = invRenderW;
         lastInvRenderH = invRenderH;
@@ -657,9 +781,22 @@
 
       if (useSmaaRcas && enabled) {
         const smaaRcas = (rcasOverride !== null) ? rcasOverride : (renderScale < 0.98 ? 0.42 : 0.32);
-        if (compCfgDirty || Math.abs(smaaRcas - lastSmaaRcas) > 1e-4) {
+        if (wasCompDirty || compCfgDirty || Math.abs(smaaRcas - lastSmaaRcas) > 1e-4) {
           // Disable RCAS & vignette in intermediate tonemap pass so SMAA edge detection sees clean LDR
-          writeCfg(compCfgBuf, 1.0, 1.0 / curW, 1.0 / curH, 0.0, 0.0, 1.0 / curW, 1.0 / curH);
+          writeCfg(
+            compCfgBuf,
+            1.0,
+            1.0 / curW,
+            1.0 / curH,
+            0.0,
+            0.0,
+            1.0 / curW,
+            1.0 / curH,
+            impactLevel,
+            impactTier,
+            activeImpactChroma,
+            impactClock
+          );
           cfgScratch[3] = 0.0; // vignetteStrength = 0 in tonemap intermediate
           device.queue.writeBuffer(compCfgBuf, 0, cfgScratch);
 

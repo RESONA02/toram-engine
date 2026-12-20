@@ -17,7 +17,7 @@
   const ATTACK_MOVES = Object.freeze({
     1: Object.freeze({
       stage: 1, id: "ds_kesa_solo_guard", name: "R-Kesa Solo + L-Guard", shortLabel: "1/8", category: "light", keyHint: "LMB",
-      dur: 0.49, windupEnd: 0.24, strikeEnd: 0.46, followEnd: 0.62, cancelMoveU: 0.66,
+      dur: 0.66, windupEnd: 0.24, strikeEnd: 0.46, followEnd: 0.62, cancelMoveU: 0.66,
       cancelDashU: 0.42, cancelArtU: 0.44,
       delayBranchStage: 0, delayWindowStartU: 0.0, delayWindowEndU: 0.0,
       chainStartT: 0.0, chainFrom: Object.freeze([]), nextLightStage: 2,
@@ -31,7 +31,7 @@
     }),
     2: Object.freeze({
       stage: 2, id: "ds_left_backhand_horizon", name: "L-Backhand Horizon", shortLabel: "2/8", category: "light", keyHint: "LMB",
-      dur: 0.49, windupEnd: 0.22, strikeEnd: 0.52, followEnd: 0.66, cancelMoveU: 0.70,
+      dur: 0.72, windupEnd: 0.22, strikeEnd: 0.52, followEnd: 0.66, cancelMoveU: 0.70,
       cancelDashU: 0.46, cancelArtU: 0.48,
       delayBranchStage: 0, delayWindowStartU: 0.0, delayWindowEndU: 0.0,
       chainStartT: 0.200, chainFrom: Object.freeze([1]), nextLightStage: 3,
@@ -45,7 +45,7 @@
     }),
     3: Object.freeze({
       stage: 3, id: "ds_opposite_scissor_shear", name: "Opposite Scissor Shear", shortLabel: "3/8", category: "light", keyHint: "LMB",
-      dur: 0.54, windupEnd: 0.22, strikeEnd: 0.54, followEnd: 0.66, cancelMoveU: 0.72,
+      dur: 0.76, windupEnd: 0.22, strikeEnd: 0.54, followEnd: 0.66, cancelMoveU: 0.72,
       cancelDashU: 0.48, cancelArtU: 0.50,
       delayBranchStage: 11, delayWindowStartU: 0.66, delayWindowEndU: 0.90,
       chainStartT: 0.200, chainFrom: Object.freeze([2]), nextLightStage: 4,
@@ -60,7 +60,7 @@
     }),
     4: Object.freeze({
       stage: 4, id: "ds_hammer_and_wing", name: "Hammer & Wing", shortLabel: "4/8", category: "light", keyHint: "LMB",
-      dur: 0.59, windupEnd: 0.26, strikeEnd: 0.58, followEnd: 0.68, cancelMoveU: 0.74,
+      dur: 0.88, windupEnd: 0.26, strikeEnd: 0.58, followEnd: 0.68, cancelMoveU: 0.74,
       cancelDashU: 0.52, cancelArtU: 0.54,
       delayBranchStage: 0, delayWindowStartU: 0.0, delayWindowEndU: 0.0,
       chainStartT: 0.200, chainFrom: Object.freeze([3]), nextLightStage: 5,
@@ -90,7 +90,7 @@
     }),
     6: Object.freeze({
       stage: 6, id: "ds_sinawali_alt_8", name: "Sinawali Alternating 8", shortLabel: "6/8", category: "light", keyHint: "LMB",
-      dur: 0.56, windupEnd: 0.20, strikeEnd: 0.58, followEnd: 0.68, cancelMoveU: 0.74,
+      dur: 0.70, windupEnd: 0.20, strikeEnd: 0.58, followEnd: 0.68, cancelMoveU: 0.74,
       cancelDashU: 0.52, cancelArtU: 0.54,
       delayBranchStage: 0, delayWindowStartU: 0.0, delayWindowEndU: 0.0,
       chainStartT: 0.200, chainFrom: Object.freeze([5]), nextLightStage: 7,
@@ -119,7 +119,7 @@
     }),
     8: Object.freeze({
       stage: 8, id: "ds_grand_outward_scissors", name: "Grand Outward X-Scissors", shortLabel: "8/8", category: "light", keyHint: "LMB",
-      dur: 0.77, windupEnd: 0.22, strikeEnd: 0.66, followEnd: 0.78, cancelMoveU: 0.82,
+      dur: 0.52, windupEnd: 0.22, strikeEnd: 0.66, followEnd: 0.78, cancelMoveU: 0.82,
       cancelDashU: 0.64, cancelArtU: 0.66,
       delayBranchStage: 0, delayWindowStartU: 0.0, delayWindowEndU: 0.0,
       chainStartT: 0.200, chainFrom: Object.freeze([7]), nextLightStage: 1,
@@ -180,7 +180,7 @@
     }),
     12: Object.freeze({
       stage: 12, id: "ds_klum_flurry_breaker", name: "Klum Tri Pop Breaker", shortLabel: "DLY-B", category: "light", keyHint: "PAUSE",
-      dur: 0.79, windupEnd: 0.20, strikeEnd: 0.64, followEnd: 0.78, cancelMoveU: 0.82,
+      dur: 0.94, windupEnd: 0.20, strikeEnd: 0.64, followEnd: 0.78, cancelMoveU: 0.82,
       cancelDashU: 0.60, cancelArtU: 0.62,
       delayBranchStage: 0, delayWindowStartU: 0.0, delayWindowEndU: 0.0,
       chainStartT: 0.200, chainFrom: Object.freeze([5]), nextLightStage: 1,
@@ -265,7 +265,7 @@
     1: [
       kf(0.000, {}),
       kf(0.180, { hipY: -0.072, hipRx: -0.020, hipRy: -0.480, chRx: -0.030, chRy: -0.600, aRRx: -2.280, aRRy: -0.340, aRRz: 0.240, eRRx: -0.620, swordPitch: 1.440, swordRoll: -1.450, aLRx: -0.180, aLRy: -0.720, aLRz: -0.820, eLRx: -1.260, swordPitchL: 1.080, swordRollL: -0.960 }),
-      kf(0.350, { hipY: -0.106, hipRx: 0.160, hipRy: 0.440, chRx: 0.180, chRy: 0.560, aRRx: -0.960, aRRy: 0.780, aRRz: 0.480, eRRx: -0.060, swordPitch: 2.780, swordRoll: -1.450, aLRx: -0.320, aLRy: -0.920, aLRz: -1.020, eLRx: -1.160, swordPitchL: 1.200, swordRollL: -1.100, leapY: 0.05 }),
+      kf(0.350, { hipY: -0.098, hipRx: 0.140, hipRy: 0.440, chRx: 0.160, chRy: 0.560, aRRx: -1.140, aRRy: 0.780, aRRz: 0.480, eRRx: -0.060, swordPitch: 2.680, swordRoll: -1.450, aLRx: -0.320, aLRy: -0.920, aLRz: -1.020, eLRx: -1.160, swordPitchL: 1.200, swordRollL: -1.100, leapY: 0.05 }),
       kf(0.620, H_1_TO_2),
       kf(1.000, {}),
     ],
@@ -291,7 +291,7 @@
       kf(0.000, {}),
       kf(0.200, H_3_TO_4),
       kf(0.300, { hipY: -0.044, hipRx: -0.040, hipRy: -0.160, chRx: -0.050, chRy: -0.200, aRRx: -2.420, aRRy: 0.080, aRRz: 0.120, eRRx: -0.440, swordPitch: 1.320, swordRoll: -0.100, aLRx: -1.040, aLRy: -1.180, aLRz: -1.120, eLRx: -0.140, swordPitchL: 1.720, swordRollL: -1.160 }),
-      kf(0.400, { hipY: -0.096, hipRx: 0.200, hipRy: 0.140, chRx: 0.220, chRy: 0.180, aRRx: -0.980, aRRy: 0.140, aRRz: 0.260, eRRx: -0.080, swordPitch: 2.860, swordRoll: -0.100, aLRx: -1.240, aLRy: -1.120, aLRz: -1.360, eLRx: -0.040, swordPitchL: 2.650, swordRollL: -1.140, leapY: 0.16 }),
+      kf(0.400, { hipY: -0.096, hipRx: 0.180, hipRy: 0.140, chRx: 0.200, chRy: 0.180, aRRx: -1.160, aRRy: 0.140, aRRz: 0.260, eRRx: -0.080, swordPitch: 2.760, swordRoll: -0.100, aLRx: -1.240, aLRy: -1.120, aLRz: -1.360, eLRx: -0.040, swordPitchL: 2.650, swordRollL: -1.140, leapY: 0.16 }),
       kf(0.520, { hipY: -0.132, hipRx: 0.240, hipRy: -0.340, chRx: 0.260, chRy: -0.440, aRRx: -0.820, aRRy: -0.380, aRRz: 0.240, eRRx: -0.640, swordPitch: 2.720, swordRoll: -0.350, aLRx: -1.680, aLRy: 0.260, aLRz: -0.880, eLRx: -0.320, swordPitchL: 2.380, swordRollL: -0.620 }),
       kf(0.680, H_4_TO_5),
       kf(1.000, {}),
@@ -309,7 +309,7 @@
     6: [
       kf(0.000, {}),
       kf(0.200, H_5_TO_6),
-      kf(0.340, { hipY: -0.086, hipRx: 0.120, hipRy: 0.520, chRx: 0.140, chRy: 0.660, aRRx: -1.020, aRRy: 0.920, aRRz: 0.580, eRRx: -0.040, swordPitch: 2.740, swordRoll: -1.450, aLRx: -0.540, aLRy: -0.880, aLRz: -1.020, eLRx: -0.960, swordPitchL: 2.380, swordRollL: -0.920 }),
+      kf(0.340, { hipY: -0.086, hipRx: 0.120, hipRy: 0.520, chRx: 0.140, chRy: 0.660, aRRx: -1.200, aRRy: 0.920, aRRz: 0.580, eRRx: -0.040, swordPitch: 2.640, swordRoll: -1.450, aLRx: -0.540, aLRy: -0.880, aLRz: -1.020, eLRx: -0.960, swordPitchL: 2.380, swordRollL: -0.920 }),
       kf(0.520, { hipY: -0.106, hipRx: 0.150, hipRy: -0.640, chRx: 0.170, chRy: -0.800, aRRx: -0.880, aRRy: -0.840, aRRz: 0.640, eRRx: -0.120, swordPitch: 2.660, swordRoll: -1.450, aLRx: -1.260, aLRy: -1.080, aLRz: -0.740, eLRx: -0.040, swordPitchL: 2.660, swordRollL: -1.120 }),
       kf(0.680, H_6_TO_7),
       kf(1.000, {}),
@@ -327,7 +327,7 @@
       kf(0.000, {}),
       kf(0.200, H_7_TO_8),
       kf(0.380, { hipY: -0.094, hipRx: 0.160, hipRy: -0.300, chRx: 0.180, chRy: -0.400, aRRx: -1.120, aRRy: -1.320, aRRz: 0.880, eRRx: -0.040, swordPitch: 2.640, swordRoll: -1.450, aLRx: -1.220, aLRy: 1.440, aLRz: -0.960, eLRx: -0.040, swordPitchL: 2.640, swordRollL: -1.260, spin: -2.450, leapY: 0.28 }),
-      kf(0.600, { hipY: -0.118, hipRx: 0.220, hipRy: 0.000, chRx: 0.240, chRy: 0.000, aRRx: -1.080, aRRy: 0.960, aRRz: 0.660, eRRx: -0.040, swordPitch: 2.740, swordRoll: -1.450, aLRx: -1.240, aLRy: -0.980, aLRz: -0.720, eLRx: -0.040, swordPitchL: 2.660, swordRollL: -1.040, spin: -6.283185, leapY: 0.08 }),
+      kf(0.600, { hipY: -0.112, hipRx: 0.180, hipRy: 0.000, chRx: 0.200, chRy: 0.000, aRRx: -1.480, aRRy: 0.960, aRRz: 0.660, eRRx: -0.040, swordPitch: 2.380, swordRoll: -1.450, aLRx: -1.480, aLRy: -0.980, aLRz: -0.720, eLRx: -0.040, swordPitchL: 2.380, swordRollL: -1.040, spin: -6.283185, leapY: 0.08 }),
       kf(0.780, { hipY: -0.098, hipRx: 0.140, hipRy: 0.180, chRx: 0.160, chRy: 0.240, spin: -6.283185 }),
       kf(1.000, { spin: -6.283185 }),
     ],
@@ -338,7 +338,7 @@
       kf(0.200, { hipY: -0.112, hipRx: 0.160, hipRy: 0.540, chRx: 0.180, chRy: 0.680, aRRx: -1.040, aRRy: 0.780, aRRz: 0.340, eRRx: -0.120, swordPitch: 2.740, swordRoll: -1.450, aLRx: -1.540, aLRy: -0.720, aLRz: -0.520, eLRx: -0.340, swordPitchL: 2.520, swordRollL: -0.920, spin: -1.050 }),
       kf(0.360, { hipY: -0.090, hipRx: 0.140, hipRy: -0.620, chRx: 0.160, chRy: -0.760, aRRx: -0.920, aRRy: -0.940, aRRz: 0.880, eRRx: -0.180, swordPitch: 2.660, swordRoll: -1.450, aLRx: -1.260, aLRy: 1.020, aLRz: -0.740, eLRx: -0.040, swordPitchL: 2.660, swordRollL: -1.140, spin: -2.850, leapY: 0.20 }),
       kf(0.540, { hipY: -0.086, hipRx: 0.130, hipRy: 0.560, chRx: 0.150, chRy: 0.700, aRRx: -1.080, aRRy: 0.960, aRRz: 0.720, eRRx: -0.060, swordPitch: 2.720, swordRoll: -1.450, aLRx: -0.920, aLRy: -1.040, aLRz: -1.060, eLRx: -0.040, swordPitchL: 2.660, swordRollL: -1.100, spin: -4.850, leapY: 0.24 }),
-      kf(0.720, { hipY: -0.140, hipRx: 0.240, hipRy: 0.000, chRx: 0.260, chRy: 0.000, aRRx: -1.020, aRRy: 0.720, aRRz: 0.360, eRRx: -0.080, swordPitch: 2.840, swordRoll: -1.450, aLRx: -1.180, aLRy: -0.760, aLRz: -0.360, eLRx: -0.100, swordPitchL: 2.640, swordRollL: -1.000, spin: -6.283185 }),
+      kf(0.720, { hipY: -0.128, hipRx: 0.200, hipRy: 0.000, chRx: 0.220, chRy: 0.000, aRRx: -1.360, aRRy: 0.720, aRRz: 0.360, eRRx: -0.080, swordPitch: 2.520, swordRoll: -1.450, aLRx: -1.360, aLRy: -0.760, aLRz: -0.360, eLRx: -0.100, swordPitchL: 2.480, swordRollL: -1.000, spin: -6.283185 }),
       kf(0.860, Object.assign({}, H_1_TO_2, { spin: -6.283185 })),
       kf(1.000, { spin: -6.283185 }),
     ],
@@ -347,7 +347,7 @@
       kf(0.000, {}),
       kf(0.140, { hipY: -0.150, hipRx: 0.260, hipRy: -0.240, chRx: 0.280, chRy: -0.300, aRRx: -0.480, aRRy: 0.160, aRRz: 0.280, eRRx: -1.320, swordPitch: 1.480, swordRoll: -0.100, aLRx: -0.460, aLRy: -0.160, aLRz: -0.280, eLRx: -1.300, swordPitchL: 1.480, swordRollL: -0.240, leapY: 0.0 }),
       kf(0.300, { hipY: 0.040, hipRx: -0.220, hipRy: 0.180, chRx: -0.260, chRy: 0.220, aRRx: -2.620, aRRy: 0.320, aRRz: 0.280, eRRx: -0.420, swordPitch: 1.380, swordRoll: -0.100, aLRx: -2.420, aLRy: -0.360, aLRz: -0.320, eLRx: -0.460, swordPitchL: 1.460, swordRollL: -0.420, flip: -3.14159, leapY: 1.90 }),
-      kf(0.540, { hipY: -0.168, hipRx: 0.340, hipRy: 0.000, chRx: 0.360, chRy: 0.000, aRRx: -0.920, aRRy: 0.240, aRRz: 0.220, eRRx: -0.120, swordPitch: 2.920, swordRoll: -0.100, aLRx: -0.960, aLRy: -0.280, aLRz: -0.240, eLRx: -0.220, swordPitchL: 2.860, swordRollL: -0.180, flip: -6.283185, leapY: 0.0 }),
+      kf(0.540, { hipY: -0.140, hipRx: 0.240, hipRy: 0.000, chRx: 0.260, chRy: 0.000, aRRx: -1.320, aRRy: 0.240, aRRz: 0.220, eRRx: -0.120, swordPitch: 2.380, swordRoll: -0.100, aLRx: -1.320, aLRy: -0.280, aLRz: -0.240, eLRx: -0.220, swordPitchL: 2.360, swordRollL: -0.180, flip: -6.283185, leapY: 0.0 }),
       kf(1.000, { flip: -6.283185, leapY: 0.0 }),
     ],
     // 11 (Delay A: 3 -> pause -> LMB): Rising Twin-Fang (low-forward scoop -> sky upward cut!)

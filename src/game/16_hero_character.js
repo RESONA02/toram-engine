@@ -2042,6 +2042,8 @@
         tp.eRRx = _op.eRRx || -0.15;
         tp.swordPitch = _op.swordPitch || DEFAULT_SWORD_PITCH;
         tp.swordRoll = _op.swordRoll || 0;
+        if (Number.isFinite(_op.swordPitchL)) tp.swordPitchL = _op.swordPitchL;
+        if (Number.isFinite(_op.swordRollL)) tp.swordRollL = _op.swordRollL;
         tp.spin = _op.spin || 0;
         tp.flipPitch = _op.flip || 0;
         tp.leapY = (_op.leapY && _op.leapY > 0) ? _op.leapY : 0;
@@ -3037,6 +3039,34 @@
         } else if (ikApplied && minBootAboveGround < -0.003) {
           const lift = clamp(minBootAboveGround / Math.max(0.5, sy), -0.35, 0.0);
           curPose.hipY -= lift;
+          computeRigMatrices(p, curPose.hipY);
+        }
+      }
+
+      // 3b-hard) Hard Floor Collision Anti-Sink Guard (prevents feet from EVER penetrating terrain/studio floor,
+      // including Anim Studio override previews & keyframe clips with explicit leg angles; toggle via window.__FLOOR_COLLISION__)
+      const floorCollisionOn = (window.__FLOOR_COLLISION__ !== false);
+      if (floorCollisionOn && !_isAirborneLeapOrFlip && p.grounded && (p.y || 0) <= 1e-4) {
+        const syFc = squashState.y || 1.0;
+        const restAnkleFc = Math.max(0.055, sk.ankleY + 0.008);
+        const fLLenFc = Math.hypot(mFootL[8], mFootL[9], mFootL[10]) || 1.0;
+        const fRLenFc = Math.hypot(mFootR[8], mFootR[9], mFootR[10]) || 1.0;
+        const fwdLYFc = mFootL[9] / fLLenFc;
+        const fwdRYFc = mFootR[9] / fRLenFc;
+        const bootDropLFc = Math.sqrt(Math.max(0.2, 1.0 - fwdLYFc * fwdLYFc)) * restAnkleFc * syFc
+          + (fwdLYFc < 0 ? -fwdLYFc * 0.105 * syFc : fwdLYFc * 0.045 * syFc);
+        const bootDropRFc = Math.sqrt(Math.max(0.2, 1.0 - fwdRYFc * fwdRYFc)) * restAnkleFc * syFc
+          + (fwdRYFc < 0 ? -fwdRYFc * 0.105 * syFc : fwdRYFc * 0.045 * syFc);
+        const getSurfFc = typeof window.getWalkableSurfaceY === "function" ? window.getWalkableSurfaceY : null;
+        const surfLFc = getSurfFc ? getSurfFc(mFootL[12], mFootL[14], 0) : (p.worldY || 0);
+        const surfRFc = getSurfFc ? getSurfFc(mFootR[12], mFootR[14], 0) : (p.worldY || 0);
+        const minPen = Math.min(
+          (mFootL[13] - surfLFc) - bootDropLFc,
+          (mFootR[13] - surfRFc) - bootDropRFc
+        );
+        if (minPen < -0.0005) {
+          const liftFc = clamp(minPen / Math.max(0.5, syFc), -0.60, 0.0);
+          curPose.hipY -= liftFc;
           computeRigMatrices(p, curPose.hipY);
         }
       }

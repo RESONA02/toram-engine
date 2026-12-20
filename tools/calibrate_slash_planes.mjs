@@ -138,7 +138,7 @@ function specPeakDir(yawOff, roll, pitch, spinDir, life = 0.38) {
   const s = spinDir < 0 ? -1 : 1;
   const thetaPeak = -2.57611 + 0.44 * (2.07345 - (-2.57611));
   const whipEase = 1.0 - Math.pow(Math.max(1e-5, 1.0 - life), 3.2);
-  const planeTwist = s * (-0.36 + whipEase * 0.62);
+  const planeTwist = s * (-0.28 + whipEase * 0.44);
   let d = [Math.cos(thetaPeak) * s, 0, Math.sin(thetaPeak)];
   d = rotY(d, planeTwist);
   d = rotX(d, pitch);
@@ -371,87 +371,111 @@ function extractSpecsFromSource() {
   return vm.runInNewContext("(" + expr + ")", { Math, Object });
 }
 
-console.log(`Skeleton source: ${skSource}`);
-console.log(`  pelvisY=${sk.pelvisY.toFixed(4)} waistY=${sk.waistY.toFixed(4)} shoulderY=${sk.shoulderY.toFixed(4)} shoulderX=${sk.shoulderX.toFixed(4)} uArm=${sk.upperArmLen.toFixed(4)} lArm=${sk.lowerArmLen.toFixed(4)}`);
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
-if (SOLVE_MODE) {
-  console.log("\n=== FK SWING-PLANE SOLVER (All 12 Moves, dt=1/60) ===");
+if (isMain) {
+  console.log(`Skeleton source: ${skSource}`);
+  console.log(`  pelvisY=${sk.pelvisY.toFixed(4)} waistY=${sk.waistY.toFixed(4)} shoulderY=${sk.shoulderY.toFixed(4)} shoulderX=${sk.shoulderX.toFixed(4)} uArm=${sk.upperArmLen.toFixed(4)} lArm=${sk.lowerArmLen.toFixed(4)}`);
+
+  if (SOLVE_MODE) {
+    console.log("\n=== FK SWING-PLANE SOLVER (All 12 Moves, dt=1/60) ===");
+    for (let s = 1; s <= 12; s++) {
+      const mv = sandbox.ATTACK_MOVES[s];
+      console.log(`\nStage ${s}: ${mv.name} (dur=${mv.dur}, windupEnd=${mv.windupEnd}, strikeEnd=${mv.strikeEnd}, followEnd=${mv.followEnd})`);
+      for (let h = 0; h < mv.hits.length; h++) {
+        const b = sampleBeat(s, mv, h, "auto");
+        const p = b.primary;
+        const fwdTarget = [0, 0, 1];
+        const spinDir = Math.abs(p.sweepN[1]) >= 0.2 ? (p.sweepN[1] < 0 ? 1 : -1) : (p.Lnorm[1] < 0 ? 1 : -1);
+        const solved = chooseYawForFront(p.sweepN, spinDir, fwdTarget);
+        const yOff = clamp(p.centroid[1], 0.65, 1.55);
+        console.log(
+          `  [${h}] u=${mv.hits[h].u.toFixed(2)} win=[${b.u0.toFixed(2)}..${b.u1.toFixed(2)}] hand=${b.useHand} (R=${b.aR.arcLen.toFixed(2)}m L=${b.aL.arcLen.toFixed(2)}m) leap=[0:${b.leapAtU0.toFixed(2)} avg:${b.leapAvg.toFixed(2)} max:${b.leapMax.toFixed(2)}]`
+        );
+        console.log(
+          `      cen=(${p.centroid.map((v) => v.toFixed(2)).join(",")}) sweepN=(${p.sweepN.map((v) => v.toFixed(3)).join(",")}) Lnorm=(${p.Lnorm.map((v) => v.toFixed(3)).join(",")}) incl=${p.inclDeg.toFixed(1)}deg plan=${p.planarity.toFixed(2)} lin=${p.linearity.toFixed(2)}${p.isLinear ? "(LIN)" : ""}`
+        );
+        console.log(
+          `      R_sweepN=(${b.aR.sweepN.map((v) => v.toFixed(2)).join(",")}) L_sweepN=(${b.aL.sweepN.map((v) => v.toFixed(2)).join(",")})`
+        );
+        console.log(
+          `      -> yawOff:${solved.yawOff.toFixed(3)} roll:${solved.roll.toFixed(3)} pitch:${solved.pitch.toFixed(3)} spinDir:${spinDir} yOff:${yOff.toFixed(2)} peakDot:${solved.peakDot.toFixed(2)}`
+        );
+      }
+    }
+    process.exit(0);
+  }
+
+  const specs = extractSpecsFromSource();
+  if (!specs) {
+    console.error("[FAIL] Could not locate SLASH_PLANE_SPECS in src/game/18_combat_vfx.js");
+    process.exit(1);
+  }
+
+  console.log("\n=== SLASH_PLANE_SPECS VALIDATION TABLE ===");
+  console.log("Stage | Beat | Hand | Win        | InclFK | InclSp | AlignDeg | DotN   | SpinOK | PeakFwd | Shells | Dur   | Status");
+  console.log("------+------+------+------------+--------+--------+----------+--------+--------+---------+--------+-------+-------");
+
+  let fail = 0;
+  let alignedStages = 0;
   for (let s = 1; s <= 12; s++) {
     const mv = sandbox.ATTACK_MOVES[s];
-    console.log(`\nStage ${s}: ${mv.name} (dur=${mv.dur}, windupEnd=${mv.windupEnd}, strikeEnd=${mv.strikeEnd}, followEnd=${mv.followEnd})`);
-    for (let h = 0; h < mv.hits.length; h++) {
-      const b = sampleBeat(s, mv, h, "auto");
-      const p = b.primary;
-      const fwdTarget = [0, 0, 1];
-      // Evaluate both spinDir=+1 and -1 against p.sweepN and pick the natural one with lower roll distortion
-      const spinDir = Math.abs(p.sweepN[1]) >= 0.2 ? (p.sweepN[1] < 0 ? 1 : -1) : (p.Lnorm[1] < 0 ? 1 : -1);
-      const solved = chooseYawForFront(p.sweepN, spinDir, fwdTarget);
-      const yOff = clamp(p.centroid[1], 0.65, 1.55);
-      console.log(
-        `  [${h}] u=${mv.hits[h].u.toFixed(2)} win=[${b.u0.toFixed(2)}..${b.u1.toFixed(2)}] hand=${b.useHand} (R=${b.aR.arcLen.toFixed(2)}m L=${b.aL.arcLen.toFixed(2)}m) leap=[0:${b.leapAtU0.toFixed(2)} avg:${b.leapAvg.toFixed(2)} max:${b.leapMax.toFixed(2)}]`
-      );
-      console.log(
-        `      cen=(${p.centroid.map((v) => v.toFixed(2)).join(",")}) sweepN=(${p.sweepN.map((v) => v.toFixed(3)).join(",")}) Lnorm=(${p.Lnorm.map((v) => v.toFixed(3)).join(",")}) incl=${p.inclDeg.toFixed(1)}deg plan=${p.planarity.toFixed(2)} lin=${p.linearity.toFixed(2)}${p.isLinear ? "(LIN)" : ""}`
-      );
-      console.log(
-        `      R_sweepN=(${b.aR.sweepN.map((v) => v.toFixed(2)).join(",")}) L_sweepN=(${b.aL.sweepN.map((v) => v.toFixed(2)).join(",")})`
-      );
-      console.log(
-        `      -> yawOff:${solved.yawOff.toFixed(3)} roll:${solved.roll.toFixed(3)} pitch:${solved.pitch.toFixed(3)} spinDir:${spinDir} yOff:${yOff.toFixed(2)} peakDot:${solved.peakDot.toFixed(2)}`
-      );
-    }
-  }
-  process.exit(0);
-}
-
-const specs = extractSpecsFromSource();
-if (!specs) {
-  console.error("[FAIL] Could not locate SLASH_PLANE_SPECS in src/game/18_combat_vfx.js");
-  process.exit(1);
-}
-
-console.log("\n=== SLASH_PLANE_SPECS VALIDATION TABLE ===");
-console.log("Stage | Beat | Hand | Win        | InclFK | InclSp | AlignDeg | DotN   | SpinOK | PeakFwd | Shells | Dur   | Status");
-console.log("------+------+------+------------+--------+--------+----------+--------+--------+---------+--------+-------+-------");
-
-let fail = 0;
-let alignedStages = 0;
-for (let s = 1; s <= 12; s++) {
-  const mv = sandbox.ATTACK_MOVES[s];
-  const stSpecs = specs[s];
-  if (!Array.isArray(stSpecs) || stSpecs.length !== mv.hits.length) {
-    console.log(`${String(s).padStart(5)} | MISSING/MISMATCH (expected ${mv.hits.length}, got ${stSpecs ? stSpecs.length : 0})`);
-    fail++;
-    continue;
-  }
-  let stageOk = true;
-  for (let h = 0; h < mv.hits.length; h++) {
-    const sp = stSpecs[h];
-    const hand = sp.hand || "auto";
-    const b = sampleBeat(s, mv, h, hand);
-    const fkN = b.primary.sweepN;
-    const spN = specSweepNormal(sp.yawOff || 0, sp.roll || 0, sp.pitch || 0, sp.spinDir || 1);
-    const dotN = dot3(fkN, spN);
-    const alignDeg = Math.acos(clamp(dotN, -1, 1)) * (180 / Math.PI);
-    const inclFk = Math.acos(clamp(Math.abs(fkN[1]), 0, 1)) * (180 / Math.PI);
-    const inclSp = Math.acos(clamp(Math.abs(spN[1]), 0, 1)) * (180 / Math.PI);
-    const spinOk = dotN > 0;
-    const peakDir = specPeakDir(sp.yawOff || 0, sp.roll || 0, sp.pitch || 0, sp.spinDir || 1, 0.38);
-    const peakFwd = dot3(peakDir, [0, 0, 1]);
-    const peakOk = peakFwd >= 0.5;
-    const shellOk = sp.shellTier === 2 || sp.shellTier === 3;
-    const durOk = sp.dur >= 0.22 && sp.dur <= 0.46;
-    const ok = alignDeg <= 5.0 && spinOk && peakOk && shellOk && durOk;
-    if (!ok) {
+    const stSpecs = specs[s];
+    if (!Array.isArray(stSpecs) || stSpecs.length !== mv.hits.length) {
+      console.log(`${String(s).padStart(5)} | MISSING/MISMATCH (expected ${mv.hits.length}, got ${stSpecs ? stSpecs.length : 0})`);
       fail++;
-      stageOk = false;
+      continue;
     }
-    console.log(
-      `${String(s).padStart(5)} | ${String(h).padStart(4)} | ${String(b.useHand).padStart(4)} | ${b.u0.toFixed(2)}..${b.u1.toFixed(2)} | ${inclFk.toFixed(1).padStart(5)}° | ${inclSp.toFixed(1).padStart(5)}° | ${alignDeg.toFixed(1).padStart(7)}° | ${dotN.toFixed(3).padStart(6)} | ${spinOk ? "  OK  " : " FAIL "} | ${peakFwd.toFixed(2).padStart(7)} | ${String(sp.shellTier).padStart(6)} | ${sp.dur.toFixed(2).padStart(5)} | ${ok ? "PASS" : "FAIL"}`
-    );
+    let stageOk = true;
+    for (let h = 0; h < mv.hits.length; h++) {
+      const sp = stSpecs[h];
+      const hand = sp.hand || "auto";
+      const b = sampleBeat(s, mv, h, hand);
+      const fkN = b.primary.sweepN;
+      const spN = specSweepNormal(sp.yawOff || 0, sp.roll || 0, sp.pitch || 0, sp.spinDir || 1);
+      const dotN = dot3(fkN, spN);
+      const alignDeg = Math.acos(clamp(dotN, -1, 1)) * (180 / Math.PI);
+      const inclFk = Math.acos(clamp(Math.abs(fkN[1]), 0, 1)) * (180 / Math.PI);
+      const inclSp = Math.acos(clamp(Math.abs(spN[1]), 0, 1)) * (180 / Math.PI);
+      const spinOk = dotN > 0;
+      const peakDir = specPeakDir(sp.yawOff || 0, sp.roll || 0, sp.pitch || 0, sp.spinDir || 1, 0.38);
+      const peakFwd = dot3(peakDir, [0, 0, 1]);
+      const peakOk = peakFwd >= 0.5;
+      const shellOk = sp.shellTier === 2 || sp.shellTier === 3;
+      const durOk = sp.dur >= 0.22 && sp.dur <= 0.46;
+      const ok = alignDeg <= 5.0 && spinOk && peakOk && shellOk && durOk;
+      if (!ok) {
+        fail++;
+        stageOk = false;
+      }
+      console.log(
+        `${String(s).padStart(5)} | ${String(h).padStart(4)} | ${String(b.useHand).padStart(4)} | ${b.u0.toFixed(2)}..${b.u1.toFixed(2)} | ${inclFk.toFixed(1).padStart(5)}° | ${inclSp.toFixed(1).padStart(5)}° | ${alignDeg.toFixed(1).padStart(7)}° | ${dotN.toFixed(3).padStart(6)} | ${spinOk ? "  OK  " : " FAIL "} | ${peakFwd.toFixed(2).padStart(7)} | ${String(sp.shellTier).padStart(6)} | ${sp.dur.toFixed(2).padStart(5)} | ${ok ? "PASS" : "FAIL"}`
+      );
+    }
+    if (stageOk) alignedStages++;
   }
-  if (stageOk) alignedStages++;
+
+  console.log(`\nALIGNED STAGES: ${alignedStages}/12 | TOTAL FAILURES: ${fail}`);
+  process.exit(fail > 0 ? 1 : 0);
 }
 
-console.log(`\nALIGNED STAGES: ${alignedStages}/12 | TOTAL FAILURES: ${fail}`);
-process.exit(fail > 0 ? 1 : 0);
+export {
+  sandbox,
+  sk,
+  skSource,
+  loadHeadlessContext,
+  evalFK,
+  sampleBeat,
+  extractSpecsFromSource,
+  clampHumanoidPose,
+  specSweepNormal,
+  specPeakDir,
+  analyzeBladePath,
+  chooseYawForFront,
+  rotX,
+  rotY,
+  rotZ,
+  clamp,
+  dot3,
+  norm3,
+};

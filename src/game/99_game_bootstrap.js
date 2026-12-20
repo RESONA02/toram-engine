@@ -28,8 +28,10 @@
 
     // Step 5 & 8B: Hero Character (R16 rig, 1:1 blinking/starry eyes/brows/mouth/blush, jump/dash/3-hit combo)
     const hero = createHeroCharacterSystem(engine);
-    if (typeof createAnimTuningUI === "function") createAnimTuningUI(engine, hero);
-    if (typeof createPoseEditorUI === "function") createPoseEditorUI(engine, hero);
+    // Keep live game HUD clean; Anim Lab & Pose Editor now live in anim_studio.html (pass ?debug_ui=1 to mount in-game)
+    const _mountDebugUi = new URLSearchParams(window.location.search).has("debug_ui");
+    if (_mountDebugUi && typeof createAnimTuningUI === "function") createAnimTuningUI(engine, hero);
+    if (_mountDebugUi && typeof createPoseEditorUI === "function") createPoseEditorUI(engine, hero);
 
     // Step 6, 7 & 8B: 100-Unit Monster Horde, Eye Flares, 5 Sleeping Slimes, Contact Shadows, 3D<->2D LOD & Hit Reaction
     const monsters = createMonstersAndLodSystem(engine);

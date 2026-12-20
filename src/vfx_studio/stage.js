@@ -780,9 +780,10 @@ function parseEnvMode(v) {
 // -----------------------------------------------------------------------------
 // Renderer Factory
 // -----------------------------------------------------------------------------
-export function createStageRenderer(device, hdrFormat, depthFormat) {
+export function createStageRenderer(device, hdrFormat, depthFormat, sampleCount = 1) {
   const colorFmt = hdrFormat || 'rgba16float';
   const depthFmt = depthFormat || 'depth24plus';
+  const msaaCount = Math.max(1, sampleCount | 0);
 
   const stageBGL = device.createBindGroupLayout({
     label: 'stage_bgl',
@@ -827,6 +828,7 @@ export function createStageRenderer(device, hdrFormat, depthFormat) {
       topology: 'triangle-list',
       cullMode: 'none',
     },
+    multisample: { count: msaaCount },
     depthStencil: {
       format: depthFmt,
       depthWriteEnabled: false,
@@ -858,6 +860,7 @@ export function createStageRenderer(device, hdrFormat, depthFormat) {
       topology: 'triangle-list',
       cullMode: 'back',
     },
+    multisample: { count: msaaCount },
     depthStencil: {
       format: depthFmt,
       depthWriteEnabled: true,

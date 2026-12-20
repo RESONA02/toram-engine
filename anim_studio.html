@@ -1,0 +1,2595 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Toram Anim Studio — Real Hero Rig &amp; Slash Calibration</title>
+  <style>
+    /* Inherited directly from vfx_studio.html matte dark design system */
+    :root {
+      --bg: #161619;
+      --panel: #1e1e22;
+      --panel-2: #26262c;
+      --panel-3: #303038;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.15);
+      --text: #e6e7ec;
+      --muted: #8c909c;
+      --accent: #4b8df8;
+      --accent-soft: rgba(75, 141, 248, 0.18);
+      --copper: #b8733a;
+      --copper-soft: rgba(184, 115, 58, 0.18);
+      --cyan: #5ea8be;
+      --ok: #6cc490;
+      --warn: #e0af68;
+      --danger: #e06c75;
+      --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: "Inter", "IBM Plex Sans Thai", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 11.5px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      display: grid;
+      grid-template-rows: 38px 1fr 24px;
+      width: 100%; height: 100%;
+    }
+
+    /* Slim Engine Top Menu Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 0 8px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      z-index: 20;
+      overflow: hidden;
+    }
+    .tb-group { display: flex; align-items: center; gap: 4px; min-width: 0; }
+    .brand { display: flex; align-items: center; gap: 6px; padding-right: 7px; border-right: 1px solid var(--border); }
+    .brand svg { width: 16px; height: 16px; color: var(--accent); flex-shrink: 0; }
+    .brand-title { font-size: 12px; font-weight: 600; letter-spacing: 0.01em; white-space: nowrap; }
+    .tb-sep { width: 1px; height: 16px; background: var(--border-strong); margin: 0 2px; flex-shrink: 0; }
+    .tb-label { font: 500 10px var(--mono); color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+
+    .ctrl-select {
+      height: 24px;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      padding: 0 6px;
+      font: 500 10.5px var(--sans);
+      outline: none;
+      max-width: 158px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: border-color 0.14s ease;
+    }
+    .ctrl-select:focus { border-color: var(--accent); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      height: 24px;
+      padding: 0 7px;
+      background: var(--panel-2);
+      color: #d4d6de;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font: 500 10.5px var(--sans);
+      cursor: pointer;
+      white-space: nowrap;
+      text-decoration: none;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+    .btn:hover { background: var(--panel-3); border-color: var(--border-strong); color: var(--text); }
+    .btn.primary { background: var(--accent-soft); border-color: var(--accent); color: #e8f1ff; }
+    .btn.primary:hover { background: rgba(75, 141, 248, 0.28); }
+    .btn.active { background: var(--accent-soft); border-color: var(--accent); color: #e8f1ff; }
+    .btn.copper { background: var(--copper-soft); border-color: rgba(184, 115, 58, 0.65); color: #f6ede4; }
+    .btn.danger { background: rgba(224, 108, 117, 0.12); border-color: rgba(224, 108, 117, 0.34); color: #f0b6bc; }
+    .btn.danger:hover { background: rgba(224, 108, 117, 0.22); }
+    .btn:disabled { opacity: 0.36; cursor: not-allowed; pointer-events: none; }
+    .btn svg { width: 13px; height: 13px; flex-shrink: 0; }
+    .btn-sm { height: 22px; padding: 0 7px; font-size: 10.5px; }
+
+    /* Main 3-Column Dock */
+    .workspace {
+      display: grid;
+      grid-template-columns: 184px 1fr 252px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .dock {
+      background: var(--panel);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .dock-left { border-right: 1px solid var(--border); }
+    .dock-right { border-left: 1px solid var(--border); }
+    .dock-hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 26px;
+      padding: 0 9px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .dock-hdr-l { display: flex; align-items: center; gap: 5px; }
+    .dock-hdr svg { width: 12px; height: 12px; opacity: 0.85; }
+
+    /* Left Dock: 12 Moves Outliner + Viewport/Stage Presets */
+    .outliner {
+      padding: 5px;
+      border-bottom: 1px solid var(--border);
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .out-row {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 26px;
+      padding: 0 7px;
+      border-radius: 5px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      color: #c8cbd4;
+      font-size: 11px;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .out-row:hover { background: var(--panel-2); }
+    .out-row.selected { background: var(--accent-soft); border-color: rgba(75, 141, 248, 0.55); color: #eef4ff; }
+    .out-row-l { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .out-num { font: 500 9.5px var(--mono); color: var(--muted); width: 15px; flex-shrink: 0; }
+    .out-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .out-meta { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .out-dot { width: 6px; height: 6px; border-radius: 99px; background: var(--ok); }
+    .out-dot.warn { background: var(--warn); }
+    .out-tag { font: 500 9px var(--mono); color: var(--muted); padding: 1px 4px; border: 1px solid var(--border); border-radius: 3px; }
+
+    .left-section {
+      padding: 8px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .cat-label { font-size: 9.5px; font-weight: 600; color: var(--muted); letter-spacing: 0.05em; text-transform: uppercase; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+    .grid-6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; }
+
+    /* Center Split: 3D Viewport + Docked Timeline */
+    .center-split {
+      display: grid;
+      grid-template-rows: 1fr 164px;
+      min-height: 0;
+      min-width: 0;
+    }
+    .viewport-wrap {
+      position: relative;
+      min-height: 0;
+      background: #141418;
+      overflow: hidden;
+    }
+    .viewport-wrap.fullscreen {
+      position: fixed;
+      inset: 0;
+      width: 100vw; height: 100vh;
+      z-index: 100;
+    }
+    #anim-canvas {
+      display: block;
+      width: 100%; height: 100%;
+      cursor: grab;
+    }
+    #anim-canvas:active { cursor: grabbing; }
+    #overlay-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+    }
+
+    .vp-hud-tl {
+      position: absolute; top: 8px; left: 8px;
+      display: flex; align-items: center; gap: 6px;
+      pointer-events: none;
+    }
+    .vp-hud-tr {
+      position: absolute; top: 8px; right: 8px;
+      display: flex; align-items: center; gap: 4px;
+    }
+    .vp-hud-bl {
+      position: absolute; bottom: 8px; left: 8px;
+      display: flex; align-items: center; gap: 8px;
+      pointer-events: none;
+    }
+    .vp-badge {
+      font: 500 10px var(--mono);
+      color: #c8ccd6;
+      background: rgba(22, 22, 26, 0.82);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 2px 7px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .legend-dot { width: 7px; height: 7px; border-radius: 99px; display: inline-block; }
+
+    /* Docked Timeline & Speed Graph */
+    .timeline-dock {
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .tl-body {
+      flex: 1;
+      padding: 7px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-height: 0;
+    }
+    .tl-controls {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .tl-scrubber {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .tl-time {
+      font: 500 10.5px var(--mono);
+      color: var(--text);
+      width: 44px;
+      text-align: right;
+    }
+    .tl-phases {
+      display: grid;
+      grid-template-columns: 28fr 32fr 40fr;
+      height: 16px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      font: 500 9.5px var(--mono);
+      color: var(--muted);
+    }
+    .tl-phases span {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--panel-2);
+      border-right: 1px solid var(--border);
+    }
+    .tl-phases span:last-child { border-right: none; }
+    .tl-phases .ph-active { background: rgba(75, 141, 248, 0.14); color: #b8d3ff; }
+
+    .tl-track-wrap {
+      position: relative;
+      height: 54px;
+      background: #141418;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      overflow: hidden;
+      cursor: ew-resize;
+    }
+    #speed-canvas {
+      display: block;
+      width: 100%; height: 100%;
+    }
+    .tl-playhead {
+      position: absolute;
+      top: 0; bottom: 0;
+      width: 1.5px;
+      background: #f0f4ff;
+      pointer-events: none;
+    }
+    .kf-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
+    }
+    .kf-chip {
+      height: 20px;
+      min-width: 34px;
+      padding: 0 5px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+      font: 500 9.5px var(--mono);
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+    .kf-chip:hover { color: var(--text); border-color: var(--border-strong); }
+    .kf-chip.active { background: var(--copper-soft); border-color: var(--copper); color: #f8ece1; }
+
+    /* Right Dock: Tabbed Inspector */
+    .tab-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 6px 8px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .tab-btn {
+      height: 25px;
+      background: var(--panel-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font: 500 11px var(--sans);
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--border-strong); }
+    .tab-btn.active { background: var(--accent-soft); border-color: var(--accent); color: #eef4ff; }
+
+    .insp-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .insp-tab { display: none; flex-direction: column; gap: 7px; }
+    .insp-tab.active { display: flex; }
+
+    .sl-row { display: flex; flex-direction: column; gap: 2px; }
+    .sl-hdr { display: flex; justify-content: space-between; font-size: 10.5px; color: #b5b9c4; }
+    .sl-val { font: 500 10.5px var(--mono); color: var(--text); }
+    .sl-input { width: 100%; height: 14px; accent-color: var(--copper); cursor: pointer; }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .metric-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .metric-k { font: 500 9.5px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    .metric-v { font: 600 12.5px var(--mono); color: var(--text); }
+    .metric-v.ok { color: var(--ok); }
+    .metric-v.warn { color: var(--warn); }
+    .metric-v.danger { color: var(--danger); }
+
+    .chk-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 7px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-size: 11px;
+      color: #d4d6de;
+      cursor: pointer;
+    }
+    .chk-row input { accent-color: var(--accent); cursor: pointer; }
+
+    /* Bottom Statusbar */
+    .statusbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      font: 500 10px var(--mono);
+      color: var(--muted);
+    }
+    .status-l, .status-r { display: flex; align-items: center; gap: 12px; }
+    .status-err { color: var(--danger); }
+    .status-ok { color: var(--ok); }
+
+    /* Loading overlay */
+    .loading-mask {
+      position: absolute;
+      inset: 0;
+      background: #141418;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      z-index: 50;
+      font: 500 12px var(--sans);
+      color: var(--muted);
+    }
+    .loading-mask.hidden { display: none; }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.22); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="tb-group">
+        <div class="brand">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="5" r="2.5"></circle>
+            <path d="M12 7.5v6"></path>
+            <path d="M6.5 11.5L12 10l5.5 1.5"></path>
+            <path d="M9 20l3-6.5 3 6.5"></path>
+          </svg>
+          <span class="brand-title">Toram Anim Studio</span>
+        </div>
+        <select id="move-select" class="ctrl-select" aria-label="Select Combat Move"></select>
+        <div class="tb-sep"></div>
+        <button id="btn-play" class="btn primary" type="button" title="Play / Pause [Space]">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+          <span>Play</span>
+        </button>
+        <button id="btn-freeze" class="btn" type="button" title="Freeze at current t">Freeze</button>
+        <div class="tb-sep"></div>
+        <span class="tb-label">Speed</span>
+        <button class="btn btn-sm spd-btn" data-spd="1.0" type="button">1.0x</button>
+        <button class="btn btn-sm spd-btn active" data-spd="0.5" type="button">0.5x</button>
+        <button class="btn btn-sm spd-btn" data-spd="0.25" type="button">0.25x</button>
+        <button class="btn btn-sm spd-btn" data-spd="0.1" type="button">0.1x</button>
+      </div>
+      <div class="tb-group">
+        <button id="btn-save" class="btn copper" type="button">Save</button>
+        <button id="btn-export" class="btn" type="button">Export .json</button>
+        <div class="tb-sep"></div>
+        <a class="btn" href="./vfx_studio.html" title="Open VFX Studio">VFX Studio</a>
+        <a class="btn" href="./toram_v2_webgpu.html" title="Back to Game">Game</a>
+      </div>
+    </header>
+
+    <!-- Main 3-Column Dock -->
+    <main class="workspace">
+      <!-- Left Dock: 12 Moves Outliner + Stage / Camera -->
+      <aside class="dock dock-left">
+        <div class="dock-hdr">
+          <div class="dock-hdr-l">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>
+            <span>Moves (12)</span>
+          </div>
+          <span id="moves-summary" style="font-family:var(--mono);font-size:9px;">LIVE RIG</span>
+        </div>
+        <div id="move-outliner" class="outliner"></div>
+
+        <div class="left-section">
+          <span class="cat-label">Overlays</span>
+          <label class="chk-row"><span>Blade Arc (3D)</span><input id="chk-arc" type="checkbox" checked /></label>
+          <label class="chk-row"><span>Current Slash</span><input id="chk-slash-cur" type="checkbox" checked /></label>
+          <label class="chk-row"><span>blade3pt Fit</span><input id="chk-slash-3pt" type="checkbox" checked /></label>
+          <label class="chk-row"><span>Guide Curve</span><input id="chk-guide" type="checkbox" /></label>
+          <label class="chk-row"><span>Footprint &amp; CoM</span><input id="chk-balance" type="checkbox" checked /></label>
+          <label class="chk-row"><span>Hand Grip</span><input id="chk-grip" type="checkbox" checked /></label>
+          <label class="chk-row"><span>Edge &amp; Hitbox</span><input id="chk-hitbox" type="checkbox" checked /></label>
+        </div>
+
+        <div class="left-section">
+          <span class="cat-label">Camera Preset</span>
+          <div class="grid-3">
+            <button class="btn btn-sm cam-btn active" data-cam="default" type="button">3/4</button>
+            <button class="btn btn-sm cam-btn" data-cam="front" type="button">Front</button>
+            <button class="btn btn-sm cam-btn" data-cam="side" type="button">Side</button>
+            <button class="btn btn-sm cam-btn" data-cam="top" type="button">Top</button>
+            <button class="btn btn-sm cam-btn" data-cam="back" type="button">Back</button>
+            <button class="btn btn-sm" id="btn-grid-toggle" type="button">Grid</button>
+          </div>
+          <span class="cat-label" style="margin-top:4px;">Stage Lighting</span>
+          <div class="grid-3">
+            <button class="btn btn-sm env-btn active" data-env="0" type="button">Studio</button>
+            <button class="btn btn-sm env-btn" data-env="1" type="button">Day</button>
+            <button class="btn btn-sm env-btn" data-env="2" type="button">Night</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center Split: 3D WebGPU Viewport + Docked Timeline -->
+      <section class="center-split">
+        <div class="viewport-wrap">
+          <canvas id="anim-canvas"></canvas>
+          <canvas id="overlay-canvas"></canvas>
+
+          <div id="loading-mask" class="loading-mask">
+            <span>Loading real hero rig &amp; WebGPU stage...</span>
+          </div>
+
+          <div class="vp-hud-tl">
+            <span class="vp-badge" id="badge-move">1. R-Kesa Solo + L-Guard</span>
+            <span class="vp-badge" id="badge-pose">t=0.00</span>
+          </div>
+          <div class="vp-hud-tr">
+            <button id="btn-fullscreen" class="btn btn-sm" type="button" title="Toggle Fullscreen [F]">Fullscreen</button>
+            <button id="btn-reset-cam" class="btn btn-sm" type="button">Reset View</button>
+          </div>
+          <div class="vp-hud-bl">
+            <span class="vp-badge"><i class="legend-dot" style="background:var(--cyan);"></i>Blade Arc</span>
+            <span class="vp-badge"><i class="legend-dot" style="background:var(--warn);"></i>Current Spec</span>
+            <span class="vp-badge"><i class="legend-dot" style="background:var(--ok);"></i>blade3pt Fit</span>
+            <span class="vp-badge"><i class="legend-dot" style="background:var(--copper);"></i>Guide</span>
+            <span class="vp-badge"><i class="legend-dot" style="background:var(--ok);"></i>CoM</span>
+          </div>
+        </div>
+
+        <div class="timeline-dock">
+          <div class="dock-hdr">
+            <div class="dock-hdr-l">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+              <span>Timeline &amp; Blade Tip Velocity</span>
+            </div>
+            <span id="tl-meta" style="font-family:var(--mono);font-size:9.5px;">dur 0.52s | peak 0.0 m/s</span>
+          </div>
+          <div class="tl-body">
+            <div class="tl-controls">
+              <input id="tl-scrub" class="tl-scrubber" type="range" min="0" max="1" step="0.005" value="0.25" />
+              <span id="tl-time-lbl" class="tl-time">0.25</span>
+            </div>
+            <div class="tl-phases">
+              <span>WINDUP (0.00–0.28)</span>
+              <span class="ph-active">ACTIVE (0.28–0.60)</span>
+              <span>RECOVERY (0.60–1.00)</span>
+            </div>
+            <div id="tl-track" class="tl-track-wrap" title="Click or drag to scrub animation time">
+              <canvas id="speed-canvas"></canvas>
+              <div id="tl-playhead" class="tl-playhead" style="left:25%;"></div>
+            </div>
+            <div id="kf-row" class="kf-row"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Dock: Tabbed Inspector -->
+      <aside class="dock dock-right">
+        <div class="dock-hdr">
+          <div class="dock-hdr-l">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 3v18M3 12h18"></path></svg>
+            <span>Inspector</span>
+          </div>
+          <span id="insp-badge" style="font-family:var(--mono);font-size:9px;">KF1</span>
+        </div>
+
+        <div class="tab-bar">
+          <button class="tab-btn active" data-tab="pose" type="button">Pose</button>
+          <button class="tab-btn" data-tab="slash" type="button">Slash</button>
+          <button class="tab-btn" data-tab="physics" type="button">Physics</button>
+        </div>
+
+        <div class="insp-scroll">
+          <!-- POSE TAB -->
+          <div id="tab-pose" class="insp-tab active">
+            <div id="pose-sliders"></div>
+            <div class="grid-2" style="margin-top:4px;">
+              <button id="btn-undo" class="btn btn-sm" type="button">Undo</button>
+              <button id="btn-redo" class="btn btn-sm" type="button">Redo</button>
+            </div>
+            <div class="grid-2">
+              <button id="btn-copy-clips" class="btn btn-sm" type="button">Copy JSON</button>
+              <button id="btn-reset-kf" class="btn btn-sm danger" type="button">Reset KF</button>
+            </div>
+            <button id="btn-reset-all" class="btn btn-sm danger" type="button">Reset All Clips</button>
+          </div>
+
+          <!-- SLASH TAB -->
+          <div id="tab-slash" class="insp-tab">
+            <div style="display:flex;align-items:center;gap:4px;">
+              <div id="slash-beats" style="display:flex;flex:1;gap:4px;"></div>
+              <button id="btn-slash-hand" class="btn btn-sm" type="button" style="width:52px;">R</button>
+            </div>
+            <div id="slash-sliders"></div>
+            <div class="grid-2" style="margin-top:4px;">
+              <button id="btn-autofit" class="btn btn-sm copper" type="button">Auto-Fit 3pt</button>
+              <button id="btn-copy-spec" class="btn btn-sm" type="button">Copy Spec</button>
+            </div>
+            <button id="btn-reset-spec" class="btn btn-sm danger" type="button">Reset Beat Spec</button>
+            <div id="slash-compare" class="metric-grid" style="margin-top:4px;">
+              <div class="metric-card"><span class="metric-k">Current Err</span><span id="m-cur-err" class="metric-v">—</span></div>
+              <div class="metric-card"><span class="metric-k">3pt Fit Err</span><span id="m-3pt-err" class="metric-v ok">—</span></div>
+            </div>
+          </div>
+
+          <!-- PHYSICS TAB -->
+          <div id="tab-physics" class="insp-tab">
+            <label class="chk-row"><span>Heavy Anim Solver</span><input id="chk-heavy" type="checkbox" checked /></label>
+            <label class="chk-row"><span>Souls Heavy Style</span><input id="chk-souls" type="checkbox" checked /></label>
+            <label class="chk-row"><span>Trail Ribbon</span><input id="chk-trail" type="checkbox" checked /></label>
+            <label class="chk-row"><span>Floor Collision (Anti-Sink)</span><input id="chk-floor-col" type="checkbox" checked /></label>
+            <div id="phys-sliders"></div>
+            <span class="cat-label" style="margin-top:4px;">Rotational Dynamics (No Air Drag)</span>
+            <div class="metric-grid">
+              <div class="metric-card"><span class="metric-k">Peak Speed</span><span id="m-speed" class="metric-v">0.0 m/s</span></div>
+              <div class="metric-card"><span class="metric-k">Kinetic E</span><span id="m-ke" class="metric-v">0.0 J</span></div>
+              <div class="metric-card"><span class="metric-k">Peak Torque</span><span id="m-torque" class="metric-v">0.0 Nm</span></div>
+              <div class="metric-card"><span class="metric-k">Min Tip Y</span><span id="m-miny" class="metric-v">0.00 m</span></div>
+              <div class="metric-card"><span class="metric-k">Ground Clamps</span><span id="m-clamp" class="metric-v">0</span></div>
+              <div class="metric-card"><span class="metric-k">Snap-Back</span><span id="m-snap" class="metric-v ok">NO</span></div>
+            </div>
+            <div class="metric-card" style="margin-top:2px;">
+              <span class="metric-k">Inertia (I = 1/3 mL²)</span>
+              <span id="m-inertia" class="metric-v" style="font-size:11px;">0.622 kg·m² (1.6kg, 1.08m)</span>
+            </div>
+            <span class="cat-label" style="margin-top:6px;">Footprint &amp; Gravity (g = 9.81 m/s²)</span>
+            <div class="metric-grid">
+              <div class="metric-card"><span class="metric-k">Foot L / R Y</span><span id="m-feet-y" class="metric-v ok">0.00 / 0.00</span></div>
+              <div class="metric-card"><span class="metric-k">Foot Slide</span><span id="m-slide" class="metric-v ok">NO</span></div>
+              <div class="metric-card"><span class="metric-k">CoM Balance</span><span id="m-balance" class="metric-v ok">OK</span></div>
+              <div class="metric-card"><span class="metric-k">Jump Gravity</span><span id="m-gravity" class="metric-v">N/A</span></div>
+            </div>
+            <span class="cat-label" style="margin-top:6px;">Hand Grip (1H / 2H / Dual)</span>
+            <div class="grid-4">
+              <button class="btn btn-sm grip-btn active" data-grip="auto" type="button">Auto</button>
+              <button class="btn btn-sm grip-btn" data-grip="1H" type="button">1H</button>
+              <button class="btn btn-sm grip-btn" data-grip="2H" type="button">2H</button>
+              <button class="btn btn-sm grip-btn" data-grip="DUAL" type="button">Dual</button>
+            </div>
+            <div class="metric-grid">
+              <div class="metric-card"><span class="metric-k">Grip Mode</span><span id="m-grip-mode" class="metric-v">—</span></div>
+              <div class="metric-card"><span class="metric-k">Gap R / L</span><span id="m-grip-gap" class="metric-v ok">0.0 / 0.0 cm</span></div>
+              <div class="metric-card"><span class="metric-k">Reach R / L</span><span id="m-grip-reach" class="metric-v ok">0 / 0%</span></div>
+              <div class="metric-card"><span class="metric-k">Grip Status</span><span id="m-grip-status" class="metric-v ok">OK</span></div>
+            </div>
+            <button id="btn-snap-grip" class="btn btn-sm copper" type="button" style="margin-top:2px;">Snap Grip (Relax 2H Reach)</button>
+            <span class="cat-label" style="margin-top:6px;">Edge (Hasuji) &amp; Dummy Hitbox</span>
+            <div class="sl-row">
+              <div class="sl-hdr"><span>Dummy Dist</span><span id="hv-dummyZ" class="sl-val">1.55 m</span></div>
+              <input id="hs-dummyZ" class="sl-input" type="range" min="0.80" max="3.20" step="0.05" value="1.55" />
+            </div>
+            <div class="metric-grid">
+              <div class="metric-card"><span class="metric-k">Edge Angle</span><span id="m-edge" class="metric-v">IDLE</span></div>
+              <div class="metric-card"><span class="metric-k">Dummy Hit</span><span id="m-hit" class="metric-v">MISS</span></div>
+              <div class="metric-card"><span class="metric-k">Impact Y / U</span><span id="m-hit-info" class="metric-v">—</span></div>
+              <div class="metric-card"><span class="metric-k">Hit Edge</span><span id="m-hit-edge" class="metric-v">—</span></div>
+              <div class="metric-card"><span class="metric-k">Body Zone</span><span id="m-hit-zone" class="metric-v">—</span></div>
+              <div class="metric-card"><span class="metric-k">Part Effect</span><span id="m-hit-effect" class="metric-v">—</span></div>
+            </div>
+            <div style="display:flex;align-items:center;gap:4px;margin-top:2px;">
+              <label class="chk-row" style="flex:1;padding:3px 6px;"><span>Keep Marks</span><input id="chk-keep-marks" type="checkbox" /></label>
+              <button id="btn-clear-marks" class="btn btn-sm" type="button">Clear Marks</button>
+            </div>
+            <div class="metric-grid" style="margin-top:2px;">
+              <div class="metric-card"><span class="metric-k">Total DMG</span><span id="m-dummy-total" class="metric-v">0</span></div>
+              <div class="metric-card"><span class="metric-k">Last Hit</span><span id="m-dummy-last" class="metric-v">—</span></div>
+            </div>
+            <div class="metric-card" style="margin-top:2px;">
+              <span class="metric-k">Cleave Decay (1st / 2nd / 3rd+)</span>
+              <span id="m-cleave-info" class="metric-v" style="font-size:10px;color:var(--muted);">100% · 55% · 30%</span>
+            </div>
+            <div class="metric-card" style="margin-top:2px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="metric-k">Blade Momentum</span>
+                <span id="m-mom-lbl" class="sl-val" style="font-size:9.5px;color:var(--ok);">READY</span>
+              </div>
+              <div style="height:5px;background:#141418;border:1px solid var(--border);border-radius:99px;overflow:hidden;margin-top:3px;">
+                <div id="m-mom-fill" style="height:100%;width:100%;background:#6cc490;transition:width 0.12s ease;"></div>
+              </div>
+            </div>
+            <div id="dummy-part-bars" style="display:flex;flex-direction:column;gap:3px;margin-top:2px;"></div>
+            <div class="grid-2" style="margin-top:2px;">
+              <button id="btn-test-slice" class="btn btn-sm copper" type="button">Slice All</button>
+              <button id="btn-reset-dummy" class="btn btn-sm" type="button">Reset Dummy HP</button>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-top:2px;">
+              <button class="btn btn-sm slice-btn" data-zone="HEAD" type="button" title="Slice HEAD">H</button>
+              <button class="btn btn-sm slice-btn" data-zone="TORSO" type="button" title="Slice TORSO">T</button>
+              <button class="btn btn-sm slice-btn" data-zone="ARM_L" type="button" title="Slice ARM_L">AL</button>
+              <button class="btn btn-sm slice-btn" data-zone="ARM_R" type="button" title="Slice ARM_R">AR</button>
+              <button class="btn btn-sm slice-btn" data-zone="LEGS" type="button" title="Slice LEGS">L</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Statusbar -->
+    <footer class="statusbar">
+      <div class="status-l">
+        <span id="st-msg" class="status-ok">Ready</span>
+        <span id="st-cam">Orbit: LMB Drag | Zoom: Wheel</span>
+      </div>
+      <div class="status-r">
+        <span id="st-fps">60 FPS</span>
+        <span id="st-backend">WebGPU · 4x MSAA</span>
+      </div>
+    </footer>
+  </div>
+
+  <script type="module">
+    import {
+      loadLiveGlobals,
+      createAnimStudioEngine,
+      projectPoint,
+      evalCurrentSpecArc,
+      fitBlade3PtArc,
+      evalGuideCurve,
+      computeArcDynamics,
+      GUIDE_KESA_PRESET,
+      computeFootBalance,
+      auditClipGravity,
+      computeHandGrip,
+      computeBladeEdgeMetrics,
+      computeDummyHit,
+      DUMMY_BODY_ZONES,
+      computeDummyZoneHit,
+      computeDummyZoneHits,
+      recordCutMarkPoint,
+      getInitialSwingMomentum,
+      consumeCutMomentum,
+    } from "./src/anim_studio/studio_engine.js";
+
+    const STAGE_ORDER = [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 4];
+
+    const POSE_SLIDERS = [
+      { key: "hipY",       label: "Hip Drop",    min: -0.26,  max: 0.08,  step: 0.005 },
+      { key: "hipRx",      label: "Hip Pitch",   min: -0.35,  max: 0.35,  step: 0.01 },
+      { key: "hipRy",      label: "Hip Yaw",     min: -1.40,  max: 1.40,  step: 0.02 },
+      { key: "chRx",       label: "Chest Pitch", min: -0.35,  max: 0.35,  step: 0.01 },
+      { key: "chRy",       label: "Chest Yaw",   min: -1.60,  max: 1.60,  step: 0.02 },
+      { key: "aRRx",       label: "Arm Pitch",   min: -2.85,  max: 1.20,  step: 0.02 },
+      { key: "aRRy",       label: "Arm Yaw",     min: -1.60,  max: 1.60,  step: 0.02 },
+      { key: "aRRz",       label: "Arm Roll",    min: -1.20,  max: 0.80,  step: 0.02 },
+      { key: "eRRx",       label: "Elbow Bend",  min: -1.85,  max: -0.05, step: 0.02 },
+      { key: "swordPitch", label: "Sword Pitch", min: 0.00,   max: 3.40,  step: 0.02 },
+      { key: "swordRoll",  label: "Edge Angle",  min: -1.60,  max: 1.60,  step: 0.02 },
+      { key: "spin",       label: "Root Spin",   min: -12.60, max: 12.60, step: 0.05 },
+      { key: "flip",       label: "Flip Pitch",  min: -6.30,  max: 6.30,  step: 0.05 },
+      { key: "leapY",      label: "Leap Height", min: 0.00,   max: 2.00,  step: 0.02 },
+    ];
+
+    const SLASH_SLIDERS = [
+      { key: "yawOff", label: "Yaw Off", min: -3.14, max: 3.14, step: 0.01 },
+      { key: "roll",   label: "Roll",    min: -1.57, max: 1.57, step: 0.01 },
+      { key: "pitch",  label: "Pitch",   min: -1.57, max: 1.57, step: 0.01 },
+      { key: "yOff",   label: "Y Off",   min:  0.20, max: 2.20, step: 0.01 },
+      { key: "fwdOff", label: "Fwd Off", min: -0.50, max: 1.20, step: 0.01 },
+      { key: "radius", label: "Radius",  min:  1.00, max: 3.50, step: 0.02 },
+      { key: "beatU",  label: "Beat U",  min:  0.00, max: 0.95, step: 0.01 },
+      { key: "dur",    label: "Dur (s)", min:  0.12, max: 0.60, step: 0.01 },
+    ];
+
+    const PHYS_SLIDERS = [
+      { key: "durScale",     label: "Duration Scale", min: 0.6, max: 2.0, step: 0.05 },
+      { key: "stepScale",    label: "Step Lunge",     min: 0.0, max: 1.8, step: 0.05 },
+      { key: "hitstopScale", label: "Hitstop Scale",  min: 0.0, max: 2.0, step: 0.05 },
+      { key: "coilScale",    label: "Windup Coil",    min: 0.5, max: 1.5, step: 0.05 },
+    ];
+
+    const el = (id) => document.getElementById(id);
+    const setStatus = (msg, isErr = false) => {
+      const s = el("st-msg");
+      s.textContent = msg;
+      s.className = isErr ? "status-err" : "status-ok";
+    };
+
+    const LS_KEYS = Object.freeze({
+      CLIPS: "toram_keyframe_clips_v1",
+      SPECS: "toram_v2_slash_specs_v1",
+      TUNING: "toram_heavy_tuning_v1",
+    });
+
+    const state = {
+      stage: 1,
+      kfIdx: 0,
+      beatIdx: 0,
+      t: 0.25,
+      playing: true,
+      frozen: false,
+      speed: 0.5,
+      hitstopLeft: 0,
+      hitstopFiredBeat: -1,
+      envMode: 0,
+      showGrid: true,
+      showArc: true,
+      showCurSlash: true,
+      show3ptSlash: true,
+      showGuide: false,
+      showBalance: true,
+      showGrip: true,
+      showHitbox: true,
+      dummyZ: 1.55,
+      prevEdgeTip: null,
+      lastEdge: null,
+      lastDummyHit: null,
+      loopHitRecord: null,
+      cutMarks: [],
+      activeCutStroke: null,
+      keepMarks: false,
+      lastZoneHit: null,
+      prevZoneWasHit: false,
+      hitCooldown: 0,
+      swingHitZones: new Set(),
+      swingHitOrder: 0,
+      swingMomentum: null,
+      swingMomentumMax: 1.15,
+      timeSinceLastContact: 1.0,
+      floatingDmg: [],
+      gripMode: "auto",
+      lastGrip: null,
+      prevFootState: { L: null, R: null },
+      lastBalance: null,
+      clipGravity: { isAirborne: false, label: "N/A", ratio: null },
+      sampledArc: [],
+      sampledDyn: null,
+      sampled3pt: null,
+      defaultSpecs: {},
+      runtimeSpecs: {},
+      snapByStage: {},
+      undoStack: [],
+      redoStack: [],
+    };
+
+    let studio = null;
+    let hero = null;
+    const arcScratch = new Float32Array(24 * 3);
+    const arcMeta = {};
+
+    function getClip(stage) {
+      return window.__KEYFRAME_CLIPS__ && window.__KEYFRAME_CLIPS__[stage];
+    }
+
+    function getSpec(stage, beatIdx) {
+      const arr = state.runtimeSpecs[stage];
+      if (!arr || !arr.length) return null;
+      return arr[Math.min(beatIdx, arr.length - 1)];
+    }
+
+    function syncUndoRedoButtons() {
+      el("btn-undo").disabled = state.undoStack.length === 0;
+      el("btn-redo").disabled = state.redoStack.length === 0;
+    }
+
+    function pushUndo() {
+      if (!window.__KEYFRAME_CLIPS__) return;
+      const snap = JSON.stringify(window.__KEYFRAME_CLIPS__);
+      if (!snap || (state.undoStack.length && state.undoStack[state.undoStack.length - 1] === snap)) return;
+      state.undoStack.push(snap);
+      if (state.undoStack.length > 40) state.undoStack.shift();
+      state.redoStack.length = 0;
+      syncUndoRedoButtons();
+    }
+
+    function flushActiveCutStroke() {
+      if (state.keepMarks && state.activeCutStroke && state.activeCutStroke.points && state.activeCutStroke.points.length >= 1) {
+        recordCutMarkPoint(state.cutMarks, state.activeCutStroke, null, state.t);
+      }
+      state.activeCutStroke = null;
+    }
+
+    function curSlashLife() {
+      const sp = getSpec(state.stage, state.beatIdx);
+      const beatU = (sp && Number.isFinite(sp.beatU)) ? sp.beatU : 0.28;
+      const winLen = 0.34;
+      const u = (state.t - beatU) / winLen;
+      if (u >= 0 && u <= 1) return Math.min(0.95, Math.max(0.0, u));
+      return 0.35;
+    }
+
+    function updateMoveDot(stage, hasSnapBack) {
+      state.snapByStage[stage] = !!hasSnapBack;
+      const row = document.querySelector(`.out-row[data-stage="${stage}"]`);
+      if (!row) return;
+      const dot = row.querySelector(".out-dot");
+      if (!dot) return;
+      dot.classList.toggle("warn", !!hasSnapBack);
+      dot.title = hasSnapBack ? "Snap-back reversal detected in blade arc" : "Clean arc";
+    }
+
+    function refreshAllMoveDots() {
+      if (!hero || typeof hero.sampleClipBladeArc !== "function") return;
+      const tmp = new Float32Array(24 * 3);
+      const meta = {};
+      for (const s of STAGE_ORDER) {
+        const sp = getSpec(s, 0);
+        const hand = (sp && sp.hand === "L") ? "L" : "R";
+        const n = hero.sampleClipBladeArc(s, hand, 0.08, 0.88, tmp, 24, meta);
+        const pts = [];
+        for (let i = 0; i < n; i++) pts.push([tmp[i * 3], tmp[i * 3 + 1], tmp[i * 3 + 2]]);
+        const mv = window.ATTACK_MOVES && window.ATTACK_MOVES[s];
+        const baseDur = (mv && mv.dur) ? mv.dur : 0.42;
+        const durScale = (window.__HEAVY_TUNING__ && window.__HEAVY_TUNING__.durScale) || 1.3;
+        const bladeMassKg = hand === "L" ? 1.45 : 1.6;
+        const bladeLenM = hand === "L" ? 1.06 : 1.08;
+        const dyn = computeArcDynamics(pts, baseDur * durScale, bladeMassKg, bladeLenM);
+        updateMoveDot(s, dyn.snapBack);
+      }
+    }
+
+    function applyOverridePose() {
+      if (!window.__POSE_EDITOR_OVERRIDE__) {
+        window.__POSE_EDITOR_OVERRIDE__ = { active: false, stage: 1, t: 0, pose: {} };
+      }
+      const ov = window.__POSE_EDITOR_OVERRIDE__;
+      const clip = getClip(state.stage);
+      const ht = window.__HEAVY_TUNING__ || { durScale: 1.3, stepScale: 1.0, hitstopScale: 1.4, coilScale: 1.5, trailEnabled: true };
+      if (clip && typeof window.evalKeyframeClip === "function") {
+        const nextPose = {};
+        window.evalKeyframeClip(clip, state.t, nextPose);
+        // Apply non-destructive Heavy Anim Solver preview modifiers when enabled
+        if (window.__USE_HEAVY_ANIM_SOLVER__ !== false) {
+          const soulsOn = window.__SOULS_HEAVY_STYLE__ !== false;
+          const coilSc = Number.isFinite(ht.coilScale) ? ht.coilScale : 1.5;
+          const t = state.t;
+          const wE = 0.42;
+          const fE = 0.80;
+          const inWindup = t < wE ? Math.sin((t / wE) * Math.PI * 0.85) : 0.0;
+          const inCleave = (t >= wE && t <= fE) ? Math.sin(((t - wE) / Math.max(0.05, fE - wE)) * Math.PI) : 0.0;
+          const crouchArch = Math.sin(Math.max(0, Math.min(1, t / Math.max(0.1, fE))) * Math.PI);
+          const baseDrop = soulsOn ? 0.042 : 0.018;
+          nextPose.hipY = (nextPose.hipY || 0) - baseDrop * crouchArch * (coilSc * 0.65);
+          nextPose.hipRx = (nextPose.hipRx || 0) + ((soulsOn ? 0.028 : 0.014) * inCleave - (soulsOn ? 0.048 : 0.028) * inWindup) * (coilSc * 0.65);
+          nextPose.chRx = (nextPose.chRx || 0) + ((soulsOn ? 0.042 : 0.028) * inCleave - (soulsOn ? 0.022 : 0.014) * inWindup) * (coilSc * 0.65);
+          nextPose.eRRx = (nextPose.eRRx || -0.15) - 0.16 * inWindup * (coilSc * 0.5);
+        }
+        ov.pose = nextPose;
+      } else {
+        ov.pose = {};
+      }
+      ov.active = true;
+      ov.stage = state.stage;
+      ov.t = state.t;
+      studio.playerPos.isAttacking = true;
+      studio.playerPos.attackStage = state.stage;
+      studio.playerPos.attackProgress = state.t;
+      studio.playerPos.facingYaw = 0;
+      // Visual Step Lunge displacement during live playback only (centered at origin when paused/frozen)
+      if (state.playing && !state.frozen) {
+        const stepSc = Number.isFinite(ht.stepScale) ? ht.stepScale : 1.0;
+        const lungeEase = Math.sin(Math.min(1.0, Math.max(0.0, (state.t - 0.10) / 0.55)) * Math.PI * 0.5);
+        studio.playerPos.z = (state.t > 0.10 ? lungeEase : 0.0) * 0.42 * stepSc;
+      } else {
+        studio.playerPos.z = 0;
+      }
+    }
+
+    function resampleCurrentArc() {
+      if (!hero || typeof hero.sampleClipBladeArc !== "function") return;
+      const spec = getSpec(state.stage, state.beatIdx);
+      const hand = (spec && spec.hand === "L") ? "L" : "R";
+      const bladeMassKg = hand === "L" ? 1.45 : 1.6;
+      const bladeLenM = hand === "L" ? 1.06 : 1.08;
+      const n = hero.sampleClipBladeArc(state.stage, hand, 0.08, 0.88, arcScratch, 24, arcMeta);
+      const pts = [];
+      for (let i = 0; i < n; i++) {
+        pts.push([arcScratch[i * 3], arcScratch[i * 3 + 1], arcScratch[i * 3 + 2]]);
+      }
+      state.sampledArc = pts;
+
+      const mv = window.ATTACK_MOVES && window.ATTACK_MOVES[state.stage];
+      const baseDur = (mv && mv.dur) ? mv.dur : 0.42;
+      const durScale = (window.__HEAVY_TUNING__ && window.__HEAVY_TUNING__.durScale) || 1.3;
+      const dur = baseDur * durScale;
+
+      state.sampledDyn = computeArcDynamics(pts, dur, bladeMassKg, bladeLenM);
+      state.sampled3pt = fitBlade3PtArc(pts, 28);
+      updateMoveDot(state.stage, state.sampledDyn.snapBack);
+
+      // Update metrics
+      el("m-speed").textContent = state.sampledDyn.peakSpeed.toFixed(1) + " m/s";
+      el("m-speed").className = "metric-v" + (state.sampledDyn.peakSpeed > 35 ? " warn" : " ok");
+      el("m-ke").textContent = state.sampledDyn.peakKE.toFixed(1) + " J";
+      el("m-torque").textContent = state.sampledDyn.peakTorque.toFixed(1) + " Nm";
+      el("m-miny").textContent = state.sampledDyn.minY.toFixed(2) + " m";
+      el("m-miny").className = "metric-v" + (state.sampledDyn.minY < 0.05 ? " danger" : "");
+      el("m-clamp").textContent = String(state.sampledDyn.groundClamps);
+      el("m-snap").textContent = state.sampledDyn.snapBack ? "YES" : "NO";
+      el("m-snap").className = "metric-v" + (state.sampledDyn.snapBack ? " warn" : " ok");
+      el("m-inertia").textContent = `${state.sampledDyn.inertia.toFixed(3)} kg·m² (${bladeMassKg.toFixed(2)}kg, ${bladeLenM.toFixed(2)}m)`;
+      el("tl-meta").textContent = `dur ${dur.toFixed(2)}s | peak ${state.sampledDyn.peakSpeed.toFixed(1)} m/s`;
+
+      state.clipGravity = auditClipGravity(getClip(state.stage), dur);
+      const gravEl = el("m-gravity");
+      if (state.clipGravity.isAirborne && state.clipGravity.ratio !== null) {
+        gravEl.textContent = `${state.clipGravity.label} (${state.clipGravity.ratio.toFixed(2)}x)`;
+        gravEl.className = "metric-v" + (state.clipGravity.label === "OK" ? " ok" : " warn");
+      } else {
+        gravEl.textContent = "N/A";
+        gravEl.className = "metric-v";
+      }
+
+      // Error comparison Current vs blade3pt (including exact WGSL planeTwist)
+      const curPts = spec ? evalCurrentSpecArc(spec, 0, arcMeta.avgLeapY || 0, 24, curSlashLife()) : [];
+      const curErr = meanMinDist(pts, curPts);
+      const fitErr = state.sampled3pt ? meanMinDist(pts, state.sampled3pt.arcPts) : 0;
+      el("m-cur-err").textContent = curPts.length ? curErr.toFixed(2) + " m" : "—";
+      el("m-cur-err").className = "metric-v" + (curErr > 0.35 ? " warn" : " ok");
+      el("m-3pt-err").textContent = state.sampled3pt ? fitErr.toFixed(2) + " m" : "—";
+
+      drawSpeedGraph();
+    }
+
+    function meanMinDist(srcPts, targetPts) {
+      if (!srcPts.length || !targetPts.length) return 0;
+      let sum = 0;
+      for (let i = 0; i < srcPts.length; i++) {
+        let best = Infinity;
+        for (let j = 0; j < targetPts.length; j++) {
+          const d = Math.hypot(
+            srcPts[i][0] - targetPts[j][0],
+            srcPts[i][1] - targetPts[j][1],
+            srcPts[i][2] - targetPts[j][2]
+          );
+          if (d < best) best = d;
+        }
+        sum += best;
+      }
+      return sum / srcPts.length;
+    }
+
+    function drawSpeedGraph() {
+      const cv = el("speed-canvas");
+      const wrap = el("tl-track");
+      const rect = wrap.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      const w = Math.max(100, Math.round((rect.width || wrap.clientWidth) * dpr));
+      const h = Math.max(30, Math.round((rect.height || wrap.clientHeight) * dpr));
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+      const ctx = cv.getContext("2d");
+      if (!ctx) return;
+      ctx.clearRect(0, 0, w, h);
+
+      // Baseline grid
+      ctx.strokeStyle = "rgba(255,255,255,0.06)";
+      ctx.lineWidth = 1;
+      for (let i = 1; i <= 3; i++) {
+        const y = (h / 4) * i;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+
+      const speeds = (state.sampledDyn && state.sampledDyn.speeds) || [];
+      if (speeds.length > 1) {
+        const maxS = Math.max(15, ...speeds);
+        ctx.beginPath();
+        for (let i = 0; i < speeds.length; i++) {
+          const x = (i / (speeds.length - 1)) * w;
+          const y = h - 4 * dpr - (speeds[i] / maxS) * (h - 10 * dpr);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = "#5ea8be";
+        ctx.lineWidth = 1.75 * dpr;
+        ctx.stroke();
+
+        // Fill subtle area
+        ctx.lineTo(w, h);
+        ctx.lineTo(0, h);
+        ctx.closePath();
+        ctx.fillStyle = "rgba(94, 168, 190, 0.14)";
+        ctx.fill();
+      }
+
+      // Keyframe ticks
+      const clip = getClip(state.stage);
+      if (clip && clip.length) {
+        for (let i = 0; i < clip.length; i++) {
+          const x = (clip[i].t || 0) * w;
+          ctx.strokeStyle = (i === state.kfIdx) ? "#b8733a" : "rgba(255,255,255,0.22)";
+          ctx.lineWidth = (i === state.kfIdx ? 2 : 1) * dpr;
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        }
+      }
+    }
+
+    function draw3DOverlays() {
+      const ov = el("overlay-canvas");
+      const wrap = ov.parentElement;
+      const rect = wrap.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      const w = Math.max(64, Math.round((rect.width || wrap.clientWidth) * dpr));
+      const h = Math.max(64, Math.round((rect.height || wrap.clientHeight) * dpr));
+      if (ov.width !== w || ov.height !== h) { ov.width = w; ov.height = h; }
+      const ctx = ov.getContext("2d");
+      if (!ctx) return;
+      ctx.clearRect(0, 0, w, h);
+      if (!studio) return;
+
+      const drawPolyline = (pts, color, widthPx, dash = null) => {
+        if (!pts || pts.length < 2) return;
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = widthPx * dpr;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        if (dash) ctx.setLineDash(dash.map((d) => d * dpr));
+        ctx.beginPath();
+        let started = false;
+        for (let i = 0; i < pts.length; i++) {
+          const p = projectPoint(studio.vp, pts[i], w, h);
+          if (!p) { started = false; continue; }
+          if (!started) { ctx.moveTo(p[0], p[1]); started = true; }
+          else ctx.lineTo(p[0], p[1]);
+        }
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      const zShift = studio.playerPos.z || 0;
+      const shiftZ = (pts) => (zShift === 0 ? pts : pts.map((p) => [p[0], p[1], p[2] + zShift]));
+
+      // 1) Actual swept blade arc (cyan)
+      if (state.showArc && state.sampledArc.length > 1) {
+        const arcPts = shiftZ(state.sampledArc);
+        drawPolyline(arcPts, "rgba(94, 168, 190, 0.92)", 2.2);
+        const last = projectPoint(studio.vp, arcPts[arcPts.length - 1], w, h);
+        if (last) {
+          ctx.fillStyle = "#5ea8be";
+          ctx.beginPath(); ctx.arc(last[0], last[1], 3.5 * dpr, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      // 1b) Live Trail Ribbon segment behind current playhead (when Trail Ribbon toggle is ON)
+      if ((!window.__HEAVY_TUNING__ || window.__HEAVY_TUNING__.trailEnabled !== false) && state.sampledArc.length > 2) {
+        const uNorm = Math.max(0, Math.min(1, (state.t - 0.08) / 0.80));
+        const headIdx = Math.min(state.sampledArc.length - 1, Math.floor(uNorm * (state.sampledArc.length - 1)));
+        const tailIdx = Math.max(0, headIdx - 7);
+        if (headIdx > tailIdx) {
+          ctx.save();
+          ctx.lineCap = "round";
+          for (let i = tailIdx; i < headIdx; i++) {
+            const frac = (i - tailIdx + 1) / (headIdx - tailIdx + 1);
+            const p0 = projectPoint(studio.vp, [state.sampledArc[i][0], state.sampledArc[i][1], state.sampledArc[i][2] + zShift], w, h);
+            const p1 = projectPoint(studio.vp, [state.sampledArc[i + 1][0], state.sampledArc[i + 1][1], state.sampledArc[i + 1][2] + zShift], w, h);
+            if (!p0 || !p1) continue;
+            ctx.strokeStyle = `rgba(224, 232, 246, ${(0.14 + frac * 0.62).toFixed(3)})`;
+            ctx.lineWidth = (1.5 + frac * 5.0) * dpr;
+            ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+
+      // 2) Current SLASH_PLANE_SPECS arc (amber dashed, exact WGSL planeTwist)
+      if (state.showCurSlash) {
+        const spec = getSpec(state.stage, state.beatIdx);
+        if (spec) {
+          const curPts = evalCurrentSpecArc(spec, 0, arcMeta.avgLeapY || 0, 28, curSlashLife());
+          if (zShift !== 0) {
+            for (let i = 0; i < curPts.length; i++) curPts[i][2] += zShift;
+          }
+          drawPolyline(curPts, "rgba(224, 175, 104, 0.85)", 1.9, [5, 4]);
+        }
+      }
+
+      // 3) blade3pt dynamic fit arc (green)
+      if (state.show3ptSlash && state.sampled3pt) {
+        drawPolyline(shiftZ(state.sampled3pt.arcPts), "rgba(108, 196, 144, 0.92)", 2.0);
+      }
+
+      // 4) Quadratic Bézier Guide Curve (copper)
+      if (state.showGuide) {
+        const gPts = evalGuideCurve(GUIDE_KESA_PRESET.P0, GUIDE_KESA_PRESET.P1, GUIDE_KESA_PRESET.P2, 28);
+        drawPolyline(gPts, "rgba(184, 115, 58, 0.95)", 2.2, [6, 3]);
+        for (const p3 of [GUIDE_KESA_PRESET.P0, GUIDE_KESA_PRESET.P1, GUIDE_KESA_PRESET.P2]) {
+          const sp = projectPoint(studio.vp, p3, w, h);
+          if (sp) {
+            ctx.fillStyle = "#b8733a";
+            ctx.beginPath(); ctx.arc(sp[0], sp[1], 4 * dpr, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      }
+
+      // 5) Footprint Contact, Support Polygon & CoM Gravity Plumb Line
+      const bal = state.lastBalance;
+      if (state.showBalance && bal) {
+        const stateColor = (st) => st === "sunk" ? "#e06c75" : (st === "air" ? "#e0af68" : "#6cc490");
+        const balColor = bal.balanceState === "FALL" ? "#e06c75" : (bal.balanceState === "LEAN" ? "#e0af68" : "#6cc490");
+
+        // Support polygon
+        if (bal.supportPoly && bal.supportPoly.length >= 3) {
+          ctx.save();
+          ctx.beginPath();
+          let ok = true;
+          for (let i = 0; i < bal.supportPoly.length; i++) {
+            const p = projectPoint(studio.vp, bal.supportPoly[i], w, h);
+            if (!p) { ok = false; break; }
+            if (i === 0) ctx.moveTo(p[0], p[1]);
+            else ctx.lineTo(p[0], p[1]);
+          }
+          if (ok) {
+            ctx.closePath();
+            ctx.fillStyle = bal.balanceState === "FALL"
+              ? "rgba(224, 108, 117, 0.14)"
+              : (bal.balanceState === "LEAN" ? "rgba(224, 175, 104, 0.11)" : "rgba(108, 196, 144, 0.09)");
+            ctx.fill();
+            ctx.strokeStyle = balColor;
+            ctx.globalAlpha = 0.55;
+            ctx.lineWidth = 1.2 * dpr;
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Left & Right footprints on y = 0
+        for (const f of [bal.footL, bal.footR]) {
+          if (!f) continue;
+          const col = stateColor(f.status);
+          const closed = f.corners.concat([f.corners[0]]);
+          drawPolyline(closed, col, 1.8, f.status === "air" ? [4, 3] : null);
+          if (f.sliding && f.slideFrom) {
+            drawPolyline([f.slideFrom, f.groundCenter], "#e06c75", 1.8, [3, 2]);
+          }
+        }
+
+        // Gravity plumb line (CoM -> CoM_proj on floor)
+        const pCom = projectPoint(studio.vp, bal.com, w, h);
+        const pProj = projectPoint(studio.vp, bal.comProj, w, h);
+        if (pCom && pProj) {
+          ctx.save();
+          ctx.strokeStyle = balColor;
+          ctx.lineWidth = 1.5 * dpr;
+          ctx.setLineDash([4 * dpr, 3 * dpr]);
+          ctx.beginPath(); ctx.moveTo(pCom[0], pCom[1]); ctx.lineTo(pProj[0], pProj[1]); ctx.stroke();
+          ctx.setLineDash([]);
+          // CoM sphere dot
+          ctx.fillStyle = balColor;
+          ctx.beginPath(); ctx.arc(pCom[0], pCom[1], 4.5 * dpr, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#141418";
+          ctx.lineWidth = 1.5 * dpr;
+          ctx.stroke();
+          // Ground projection crosshair
+          ctx.beginPath(); ctx.arc(pProj[0], pProj[1], 3.2 * dpr, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // 6) Hand-Grip Detector (1H / 2H / Dual-Wield)
+      const grip = state.lastGrip;
+      if (state.showGrip && grip) {
+        const gColor = (st) => (st === "DETACHED" || st === "CLIP") ? "#e06c75" : ((st === "LOOSE" || st === "TIGHT") ? "#e0af68" : "#6cc490");
+        const drawGripPair = (handData, label) => {
+          if (!handData || !handData.pocketWorld) return;
+          const col = gColor(handData.status === "FREE" ? "OK" : handData.status);
+          const pHand = projectPoint(studio.vp, handData.pocketWorld, w, h);
+          if (handData.hiltWorld) {
+            const pHilt = projectPoint(studio.vp, handData.hiltWorld, w, h);
+            if (pHand && pHilt) {
+              ctx.save();
+              ctx.strokeStyle = col;
+              ctx.lineWidth = 2.0 * dpr;
+              ctx.beginPath(); ctx.moveTo(pHand[0], pHand[1]); ctx.lineTo(pHilt[0], pHilt[1]); ctx.stroke();
+              // Hilt diamond marker
+              ctx.strokeStyle = col;
+              ctx.fillStyle = "rgba(20,20,24,0.85)";
+              ctx.beginPath();
+              ctx.moveTo(pHilt[0], pHilt[1] - 4.5 * dpr);
+              ctx.lineTo(pHilt[0] + 4.5 * dpr, pHilt[1]);
+              ctx.lineTo(pHilt[0], pHilt[1] + 4.5 * dpr);
+              ctx.lineTo(pHilt[0] - 4.5 * dpr, pHilt[1]);
+              ctx.closePath();
+              ctx.fill(); ctx.stroke();
+              ctx.restore();
+            }
+          }
+          if (pHand) {
+            ctx.save();
+            ctx.fillStyle = col;
+            ctx.beginPath(); ctx.arc(pHand[0], pHand[1], 3.8 * dpr, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = "#141418"; ctx.lineWidth = 1.3 * dpr; ctx.stroke();
+            ctx.font = `600 ${Math.round(9.5 * dpr)}px ui-monospace, Menlo, monospace`;
+            ctx.fillStyle = "#eef1f7";
+            ctx.fillText(label, pHand[0] + 6 * dpr, pHand[1] - 4 * dpr);
+            ctx.restore();
+          }
+        };
+
+        // In 2H mode, highlight left-arm reach vector if tight/over-extended
+        if (grip.mode === "2H" && grip.left && grip.left.shoulderWorld && grip.left.hiltWorld && grip.left.reachPct >= 90) {
+          const rCol = grip.left.reachPct > 102 ? "#e06c75" : "#e0af68";
+          drawPolyline([grip.left.shoulderWorld, grip.left.hiltWorld], rCol, 1.5, [4, 3]);
+        }
+        drawGripPair(grip.right, "R");
+        drawGripPair(grip.left, grip.mode === "1H" ? "L*" : "L");
+      }
+
+      // 7) Blade Cutting-Edge (Hasuji ±X) Arrow, Multi-Zone Dummy Hitbox & Persistent Cut Marks
+      if (state.showHitbox) {
+        const edge = state.lastEdge;
+        const hitRec = (state.lastZoneHit && state.lastZoneHit.hit) ? state.lastZoneHit : state.loopHitRecord;
+        const activeZoneId = hitRec && hitRec.zone ? hitRec.zone.id : (hitRec && hitRec.zoneId ? hitRec.zoneId : null);
+        const eCol = (st) => st === "SLAP" ? "#e06c75" : (st === "ANGLE" ? "#e0af68" : (st === "EDGE" ? "#6cc490" : "#8c909c"));
+
+        // Draw multi-zone wireframe body (HEAD / TORSO / ARM_L / ARM_R / LEGS)
+        const dz = state.dummyZ || 1.55;
+        const ringSegs = 18;
+        const buildZoneRing = (cx, cz, rad, y) => {
+          const pts = [];
+          for (let i = 0; i <= ringSegs; i++) {
+            const a = (i / ringSegs) * Math.PI * 2;
+            pts.push([cx + Math.cos(a) * rad, y, cz + Math.sin(a) * rad]);
+          }
+          return pts;
+        };
+        for (let zi = 0; zi < DUMMY_BODY_ZONES.length; zi++) {
+          const z = DUMMY_BODY_ZONES[zi];
+          const isStruck = activeZoneId === z.id;
+          const zCol = isStruck
+            ? eCol(hitRec.edgeStatus === "IDLE" ? "EDGE" : hitRec.edgeStatus)
+            : "rgba(140, 144, 156, 0.42)";
+          const lw = isStruck ? 1.8 : 0.95;
+          drawPolyline(buildZoneRing(z.dx, dz + z.dz, z.radius, z.yMin), zCol, lw);
+          drawPolyline(buildZoneRing(z.dx, dz + z.dz, z.radius, z.yMax), zCol, lw);
+          const struts = z.id.startsWith("ARM_") ? 2 : 4;
+          for (let k = 0; k < struts; k++) {
+            const a = (k / struts) * Math.PI * 2;
+            const sx = z.dx + Math.cos(a) * z.radius;
+            const sz = dz + z.dz + Math.sin(a) * z.radius;
+            drawPolyline([[sx, z.yMin, sz], [sx, z.yMax, sz]], zCol, isStruck ? 1.3 : 0.85);
+          }
+        }
+
+        // Render persistent cut-mark slash scars carved onto the dummy surface
+        const allStrokes = state.activeCutStroke ? state.cutMarks.concat([state.activeCutStroke]) : state.cutMarks;
+        for (let si = 0; si < allStrokes.length; si++) {
+          const sk = allStrokes[si];
+          if (!sk || !sk.points || !sk.points.length) continue;
+          const sCol = eCol(sk.edgeStatus === "IDLE" ? "EDGE" : sk.edgeStatus);
+          if (sk.points.length >= 2) {
+            drawPolyline(sk.points, sCol, 2.8);
+          }
+          const pEntry = projectPoint(studio.vp, sk.points[0], w, h);
+          if (pEntry) {
+            ctx.save();
+            ctx.fillStyle = sCol;
+            ctx.beginPath(); ctx.arc(pEntry[0], pEntry[1], 3.2 * dpr, 0, Math.PI * 2); ctx.fill();
+            ctx.font = `600 ${Math.round(9 * dpr)}px ui-monospace, Menlo, monospace`;
+            ctx.fillStyle = "#eef1f7";
+            ctx.fillText(sk.zoneId || "", pEntry[0] + 5 * dpr, pEntry[1] - 4 * dpr);
+            ctx.restore();
+          }
+        }
+
+        // Sharp-edge (±X) vector arrow at active blade midpoint
+        if (edge && edge.midWorld && edge.edgeAxis) {
+          const col = eCol(edge.status);
+          const tipEnd = [
+            edge.midWorld[0] + edge.edgeAxis[0] * 0.28,
+            edge.midWorld[1] + edge.edgeAxis[1] * 0.28,
+            edge.midWorld[2] + edge.edgeAxis[2] * 0.28,
+          ];
+          const p0 = projectPoint(studio.vp, edge.midWorld, w, h);
+          const p1 = projectPoint(studio.vp, tipEnd, w, h);
+          if (p0 && p1) {
+            ctx.save();
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 2.4 * dpr;
+            ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
+            ctx.fillStyle = col;
+            ctx.beginPath(); ctx.arc(p1[0], p1[1], 3.2 * dpr, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        // Impact ring crosshair on dummy surface
+        if (hitRec && hitRec.point) {
+          const pHit = projectPoint(studio.vp, hitRec.point, w, h);
+          if (pHit) {
+            const ic = eCol(hitRec.edgeStatus === "IDLE" ? "EDGE" : hitRec.edgeStatus);
+            ctx.save();
+            ctx.strokeStyle = ic;
+            ctx.lineWidth = 2.0 * dpr;
+            ctx.beginPath(); ctx.arc(pHit[0], pHit[1], 7.5 * dpr, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(pHit[0] - 11 * dpr, pHit[1]); ctx.lineTo(pHit[0] + 11 * dpr, pHit[1]);
+            ctx.moveTo(pHit[0], pHit[1] - 11 * dpr); ctx.lineTo(pHit[0], pHit[1] + 11 * dpr);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+      }
+
+      // 8) Floating Damage Popups + Diagonal Cut-Seam Flash (matte, zero neon/emoji)
+      if (studio.dummyState && studio.dummyState.cutFlashTimer > 0 && studio.dummyState.lastCutPos) {
+        const cp = projectPoint(studio.vp, studio.dummyState.lastCutPos, w, h);
+        if (cp) {
+          const cf = Math.min(1, studio.dummyState.cutFlashTimer / 0.38);
+          const ang = studio.dummyState.lastCutAngle || 0.25;
+          const halfLen = (72 + (1 - cf) * 38) * dpr;
+          const dx = Math.cos(ang) * halfLen;
+          const dy = Math.sin(ang) * halfLen;
+          ctx.save();
+          ctx.globalAlpha = cf;
+          ctx.strokeStyle = "#f4e6d0";
+          ctx.lineWidth = (3.6 * cf + 0.8) * dpr;
+          ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(cp[0] - dx, cp[1] - dy); ctx.lineTo(cp[0] + dx, cp[1] + dy); ctx.stroke();
+          ctx.strokeStyle = "#e0af68";
+          ctx.lineWidth = (1.5 * cf) * dpr;
+          ctx.beginPath(); ctx.moveTo(cp[0] - dx * 1.15, cp[1] - dy * 1.15); ctx.lineTo(cp[0] + dx * 1.15, cp[1] + dy * 1.15); ctx.stroke();
+          ctx.restore();
+        }
+      }
+      if (state.floatingDmg.length > 0) {
+        ctx.save();
+        ctx.textAlign = "center";
+        for (let i = 0; i < state.floatingDmg.length; i++) {
+          const fd = state.floatingDmg[i];
+          const p = projectPoint(studio.vp, [fd.x, fd.y, fd.z], w, h);
+          if (!p) continue;
+          const alpha = Math.max(0, Math.min(1, fd.life / fd.maxLife));
+          const sz = Math.round((fd.isBreak ? 16 : (fd.isCrit ? 14 : 12)) * dpr);
+          ctx.globalAlpha = alpha;
+          ctx.font = `700 ${sz}px "IBM Plex Mono", ui-monospace, Menlo, monospace`;
+          ctx.lineWidth = 3.5 * dpr;
+          ctx.strokeStyle = "#141418";
+          ctx.strokeText(fd.text, p[0], p[1]);
+          ctx.fillStyle = fd.color;
+          ctx.fillText(fd.text, p[0], p[1]);
+        }
+        ctx.restore();
+      }
+    }
+
+    function buildMovesUI() {
+      const sel = el("move-select");
+      const out = el("move-outliner");
+      sel.innerHTML = "";
+      out.innerHTML = "";
+      for (const s of STAGE_ORDER) {
+        const mv = window.ATTACK_MOVES && window.ATTACK_MOVES[s];
+        const name = mv ? mv.name : `Stage ${s}`;
+        const keyHint = mv ? mv.keyHint : `S${s}`;
+        const beats = (state.runtimeSpecs[s] && state.runtimeSpecs[s].length) || 0;
+
+        const opt = document.createElement("option");
+        opt.value = String(s);
+        opt.textContent = `${s}. ${name} [${keyHint}]`;
+        sel.appendChild(opt);
+
+        const row = document.createElement("div");
+        row.className = "out-row" + (s === state.stage ? " selected" : "");
+        row.dataset.stage = String(s);
+        const rowL = document.createElement("div");
+        rowL.className = "out-row-l";
+        const numEl = document.createElement("span");
+        numEl.className = "out-num";
+        numEl.textContent = String(s);
+        const nameEl = document.createElement("span");
+        nameEl.className = "out-name";
+        nameEl.textContent = name;
+        rowL.append(numEl, nameEl);
+
+        const rowMeta = document.createElement("div");
+        rowMeta.className = "out-meta";
+        const tagEl = document.createElement("span");
+        tagEl.className = "out-tag";
+        tagEl.textContent = `${beats}b`;
+        const dotEl = document.createElement("span");
+        dotEl.className = "out-dot";
+        dotEl.title = "Evaluating blade arc...";
+        rowMeta.append(tagEl, dotEl);
+
+        row.append(rowL, rowMeta);
+        row.addEventListener("click", () => selectStage(s));
+        out.appendChild(row);
+      }
+      sel.value = String(state.stage);
+      sel.addEventListener("change", () => selectStage(Number(sel.value)));
+    }
+
+    function buildSliders() {
+      el("pose-sliders").innerHTML = POSE_SLIDERS.map((s) => `
+        <div class="sl-row">
+          <div class="sl-hdr"><span>${s.label}</span><span id="pv-${s.key}" class="sl-val">0.00</span></div>
+          <input id="ps-${s.key}" class="sl-input" type="range" min="${s.min}" max="${s.max}" step="${s.step}" value="0" />
+        </div>
+      `).join("");
+
+      el("slash-sliders").innerHTML = SLASH_SLIDERS.map((s) => `
+        <div class="sl-row">
+          <div class="sl-hdr"><span>${s.label}</span><span id="sv-${s.key}" class="sl-val">0.00</span></div>
+          <input id="ss-${s.key}" class="sl-input" type="range" min="${s.min}" max="${s.max}" step="${s.step}" value="0" />
+        </div>
+      `).join("");
+
+      el("phys-sliders").innerHTML = PHYS_SLIDERS.map((s) => `
+        <div class="sl-row">
+          <div class="sl-hdr"><span>${s.label}</span><span id="hv-${s.key}" class="sl-val">1.00x</span></div>
+          <input id="hs-${s.key}" class="sl-input" type="range" min="${s.min}" max="${s.max}" step="${s.step}" value="1" />
+        </div>
+      `).join("");
+
+      for (const s of POSE_SLIDERS) {
+        const inp = el(`ps-${s.key}`);
+        let keyUndoPushed = false;
+        inp.addEventListener("pointerdown", () => pushUndo());
+        inp.addEventListener("keydown", (e) => {
+          if (!keyUndoPushed && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"].includes(e.key)) {
+            pushUndo();
+            keyUndoPushed = true;
+          }
+        });
+        inp.addEventListener("keyup", () => { keyUndoPushed = false; });
+        inp.addEventListener("blur", () => { keyUndoPushed = false; });
+        inp.addEventListener("input", () => {
+          const clip = getClip(state.stage);
+          const kf = clip && clip[state.kfIdx];
+          if (!kf) return;
+          const v = parseFloat(inp.value);
+          kf[s.key] = v;
+          el(`pv-${s.key}`).textContent = v.toFixed(s.step < 0.01 ? 3 : 2);
+          state.t = kf.t || 0;
+          state.prevFootState = { L: null, R: null };
+          syncTimeUI();
+          applyOverridePose();
+          resampleCurrentArc();
+        });
+      }
+
+      for (const s of SLASH_SLIDERS) {
+        const inp = el(`ss-${s.key}`);
+        inp.addEventListener("input", () => {
+          const sp = getSpec(state.stage, state.beatIdx);
+          if (!sp) return;
+          const v = parseFloat(inp.value);
+          sp[s.key] = v;
+          el(`sv-${s.key}`).textContent = v.toFixed(2);
+          resampleCurrentArc();
+        });
+      }
+
+      const ht = window.__HEAVY_TUNING__ || { durScale: 1.3, stepScale: 1.0, hitstopScale: 1.4, coilScale: 1.5, trailEnabled: true };
+      window.__HEAVY_TUNING__ = ht;
+      for (const s of PHYS_SLIDERS) {
+        const inp = el(`hs-${s.key}`);
+        inp.value = String(ht[s.key] ?? 1.0);
+        el(`hv-${s.key}`).textContent = Number(inp.value).toFixed(2) + "x";
+        inp.addEventListener("input", () => {
+          const v = parseFloat(inp.value);
+          ht[s.key] = v;
+          el(`hv-${s.key}`).textContent = v.toFixed(2) + "x";
+          if (s.key === "coilScale") applyOverridePose();
+          resampleCurrentArc();
+        });
+      }
+    }
+
+    function syncKeyframeChips() {
+      const clip = getClip(state.stage) || [];
+      const row = el("kf-row");
+      row.innerHTML = "";
+      clip.forEach((kf, i) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "kf-chip" + (i === state.kfIdx ? " active" : "");
+        btn.textContent = `F${i + 1}`;
+        btn.title = `t = ${(kf.t || 0).toFixed(2)}`;
+        btn.addEventListener("click", () => {
+          state.kfIdx = i;
+          state.t = kf.t || 0;
+          state.frozen = true;
+          state.playing = false;
+          state.prevFootState = { L: null, R: null };
+          state.prevEdgeTip = null;
+          state.loopHitRecord = null;
+          flushActiveCutStroke();
+          if (!state.keepMarks) state.cutMarks.length = 0;
+          syncPlayBtn();
+          syncTimeUI();
+          syncPoseSliders();
+          syncKeyframeChips();
+          applyOverridePose();
+          drawSpeedGraph();
+        });
+        row.appendChild(btn);
+      });
+      el("insp-badge").textContent = `KF${state.kfIdx + 1}`;
+    }
+
+    function syncPoseSliders() {
+      const clip = getClip(state.stage) || [];
+      const kf = clip[state.kfIdx];
+      if (!kf) return;
+      for (const s of POSE_SLIDERS) {
+        const v = Number.isFinite(kf[s.key]) ? kf[s.key] : 0;
+        el(`ps-${s.key}`).value = String(v);
+        el(`pv-${s.key}`).textContent = v.toFixed(s.step < 0.01 ? 3 : 2);
+      }
+    }
+
+    function syncSlashBeatsAndSliders() {
+      const arr = state.runtimeSpecs[state.stage] || [];
+      const beatsEl = el("slash-beats");
+      beatsEl.innerHTML = "";
+      if (state.beatIdx >= arr.length) state.beatIdx = 0;
+      arr.forEach((_, i) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "btn btn-sm" + (i === state.beatIdx ? " active" : "");
+        b.textContent = `B${i + 1}`;
+        b.addEventListener("click", () => {
+          state.beatIdx = i;
+          syncSlashBeatsAndSliders();
+          resampleCurrentArc();
+        });
+        beatsEl.appendChild(b);
+      });
+      const sp = getSpec(state.stage, state.beatIdx);
+      if (sp) {
+        el("btn-slash-hand").textContent = sp.hand === "L" ? "L" : "R";
+        for (const s of SLASH_SLIDERS) {
+          const v = Number.isFinite(sp[s.key]) ? sp[s.key] : (s.key === "beatU" ? 0.25 : 0);
+          el(`ss-${s.key}`).value = String(v);
+          el(`sv-${s.key}`).textContent = v.toFixed(2);
+        }
+      }
+    }
+
+    function syncTimeUI() {
+      el("tl-scrub").value = String(state.t);
+      el("tl-time-lbl").textContent = state.t.toFixed(2);
+      el("tl-playhead").style.left = (state.t * 100).toFixed(2) + "%";
+      el("badge-pose").textContent = `t=${state.t.toFixed(2)}`;
+    }
+
+    function syncPlayBtn() {
+      const b = el("btn-play");
+      const span = b.querySelector("span");
+      if (span) span.textContent = state.playing ? "Pause" : "Play";
+      el("btn-freeze").classList.toggle("active", state.frozen);
+    }
+
+    function selectStage(stage) {
+      state.stage = stage;
+      state.kfIdx = 0;
+      state.beatIdx = 0;
+      state.t = 0.25;
+      state.hitstopLeft = 0;
+      state.hitstopFiredBeat = -1;
+      state.prevEdgeTip = null;
+      state.loopHitRecord = null;
+      resetSwingTracking();
+      flushActiveCutStroke();
+      if (!state.keepMarks) state.cutMarks.length = 0;
+      state.prevFootState = { L: null, R: null };
+      el("move-select").value = String(stage);
+      document.querySelectorAll(".out-row").forEach((r) => {
+        r.classList.toggle("selected", Number(r.dataset.stage) === stage);
+      });
+      const mv = window.ATTACK_MOVES && window.ATTACK_MOVES[stage];
+      el("badge-move").textContent = `${stage}. ${mv ? mv.name : "Stage"}`;
+      syncKeyframeChips();
+      syncPoseSliders();
+      syncSlashBeatsAndSliders();
+      syncTimeUI();
+      applyOverridePose();
+      resampleCurrentArc();
+    }
+
+    function wireEvents() {
+      // Tabs
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const tab = btn.dataset.tab;
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          document.querySelectorAll(".insp-tab").forEach((t) => t.classList.toggle("active", t.id === `tab-${tab}`));
+        });
+      });
+
+      // Play / Freeze / Speed
+      el("btn-play").addEventListener("click", () => {
+        state.playing = !state.playing;
+        if (state.playing) state.frozen = false;
+        syncPlayBtn();
+      });
+      el("btn-freeze").addEventListener("click", () => {
+        state.frozen = !state.frozen;
+        if (state.frozen) state.playing = false;
+        syncPlayBtn();
+      });
+      document.querySelectorAll(".spd-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.speed = parseFloat(btn.dataset.spd) || 0.5;
+          document.querySelectorAll(".spd-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        });
+      });
+
+      // Timeline scrub + drag on velocity canvas
+      const resetScrubTransient = () => {
+        state.playing = false;
+        state.frozen = true;
+        state.hitstopLeft = 0;
+        state.hitstopFiredBeat = -1;
+        state.prevFootState = { L: null, R: null };
+        state.prevEdgeTip = null;
+        state.loopHitRecord = null;
+        flushActiveCutStroke();
+        if (!state.keepMarks) state.cutMarks.length = 0;
+        syncPlayBtn();
+        syncTimeUI();
+        applyOverridePose();
+      };
+      el("tl-scrub").addEventListener("input", () => {
+        const v = parseFloat(el("tl-scrub").value);
+        state.t = Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0;
+        resetScrubTransient();
+      });
+      const track = el("tl-track");
+      let scrubbing = false;
+      const scrubFromEvt = (e) => {
+        const rect = track.getBoundingClientRect();
+        state.t = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+        resetScrubTransient();
+      };
+      track.addEventListener("pointerdown", (e) => {
+        scrubbing = true;
+        try { track.setPointerCapture(e.pointerId); } catch {}
+        scrubFromEvt(e);
+      });
+      track.addEventListener("pointermove", (e) => { if (scrubbing) scrubFromEvt(e); });
+      const endScrub = () => { scrubbing = false; };
+      track.addEventListener("pointerup", endScrub);
+      track.addEventListener("pointercancel", endScrub);
+      track.addEventListener("lostpointercapture", endScrub);
+
+      // Overlays & Camera & Env
+      el("chk-arc").addEventListener("change", (e) => { state.showArc = e.target.checked; });
+      el("chk-slash-cur").addEventListener("change", (e) => { state.showCurSlash = e.target.checked; });
+      el("chk-slash-3pt").addEventListener("change", (e) => { state.show3ptSlash = e.target.checked; });
+      el("chk-guide").addEventListener("change", (e) => { state.showGuide = e.target.checked; });
+      el("chk-balance").addEventListener("change", (e) => { state.showBalance = e.target.checked; });
+      el("chk-grip").addEventListener("change", (e) => { state.showGrip = e.target.checked; });
+      el("chk-hitbox").addEventListener("change", (e) => { state.showHitbox = e.target.checked; });
+      el("chk-keep-marks").addEventListener("change", (e) => { state.keepMarks = e.target.checked; });
+      el("btn-clear-marks").addEventListener("click", () => {
+        state.cutMarks.length = 0;
+        state.activeCutStroke = null;
+        state.loopHitRecord = null;
+        state.lastZoneHit = null;
+        setStatus("Cleared cut marks");
+      });
+      const triggerSlice = (zoneId, dirX = 0.92, dirZ = 0.38, hitY = 1.02) => {
+        if (!studio || typeof studio.impulseDummy !== "function") return;
+        const res = studio.impulseDummy(zoneId, "EDGE", 220, dirX, dirZ, hitY);
+        state.floatingDmg.push({
+          x: studio.dummyState.x + (zoneId === "ARM_L" ? 0.42 : (zoneId === "ARM_R" ? -0.42 : 0)),
+          y: Math.min(1.85, hitY + 0.25),
+          z: studio.dummyState.z,
+          vy: 1.15,
+          life: 1.05,
+          maxLife: 1.05,
+          text: res.isBreak ? `${res.dmg} SEVERED!` : `${res.dmg}`,
+          color: res.isBreak ? "#e06c75" : "#e0af68",
+          isCrit: true,
+          isBreak: res.isBreak,
+        });
+        el("m-dummy-total").textContent = String(studio.dummyState.totalDmg);
+        const ml = el("m-dummy-last");
+        ml.textContent = res.isBreak ? `${res.dmg} SEVERED!` : `${res.dmg}`;
+        ml.className = "metric-v" + (res.isBreak ? " danger" : " ok");
+        renderDummyPartBars();
+      };
+      el("btn-test-slice").addEventListener("click", () => {
+        triggerSlice("HEAD",  0.85, 0.45, 1.55);
+        triggerSlice("ARM_L", 0.96, 0.20, 1.24);
+        triggerSlice("ARM_R",-0.96, 0.20, 1.24);
+        triggerSlice("TORSO", 0.50, 0.80, 1.02);
+        triggerSlice("LEGS", -0.60, 0.72, 0.42);
+        setStatus("Sliced ALL 5 parts — auto-revives & reassembles in ~2.5s");
+      });
+      document.querySelectorAll(".slice-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const z = btn.dataset.zone;
+          const map = {
+            HEAD:  [ 0.85, 0.45, 1.55],
+            TORSO: [ 0.92, 0.38, 1.02],
+            ARM_L: [ 0.96, 0.20, 1.24],
+            ARM_R: [-0.96, 0.20, 1.24],
+            LEGS:  [-0.60, 0.72, 0.42],
+          };
+          const v = map[z] || [0.92, 0.38, 1.02];
+          triggerSlice(z, v[0], v[1], v[2]);
+          setStatus(`Sliced ${z} — auto-revives & reassembles in ~2.5s`);
+        });
+      });
+      el("btn-reset-dummy").addEventListener("click", () => {
+        if (studio && typeof studio.resetDummy === "function") studio.resetDummy();
+        state.floatingDmg.length = 0;
+        state.prevZoneWasHit = false;
+        state.hitCooldown = 0;
+        resetSwingTracking();
+        renderDummyPartBars();
+        el("m-dummy-total").textContent = "0";
+        el("m-dummy-last").textContent = "—";
+        el("m-dummy-last").className = "metric-v";
+        const ci = el("m-cleave-info");
+        if (ci) ci.textContent = "100% · 55% · 30%";
+        setStatus("Reset training dummy HP");
+      });
+      el("hs-dummyZ").addEventListener("input", () => {
+        const raw = parseFloat(el("hs-dummyZ").value);
+        const v = Number.isFinite(raw) ? raw : 1.55;
+        state.dummyZ = v;
+        state.cutMarks.length = 0;
+        state.activeCutStroke = null;
+        state.loopHitRecord = null;
+        state.lastZoneHit = null;
+        el("hv-dummyZ").textContent = v.toFixed(2) + " m";
+      });
+      document.querySelectorAll(".grip-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.gripMode = btn.dataset.grip || "auto";
+          document.querySelectorAll(".grip-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        });
+      });
+      el("btn-snap-grip").addEventListener("click", () => {
+        const clip = getClip(state.stage);
+        const kf = clip && clip[state.kfIdx];
+        const grip = state.lastGrip;
+        if (!kf || !grip) return;
+        if (grip.mode === "2H" && grip.left && grip.left.reachPct > 92) {
+          pushUndo();
+          // Gently bring right arm closer to chest centerline to relax left-arm 2H reach
+          const pull = Math.min(0.32, (grip.left.reachPct - 86) * 0.014);
+          kf.aRRy = Math.max(-1.60, Math.min(1.60, (kf.aRRy || 0) * (1 - pull) + 0.18 * pull));
+          kf.aRRz = Math.max(-1.20, Math.min(0.80, (kf.aRRz || 0) * (1 - pull) + 0.06 * pull));
+          state.t = kf.t || 0;
+          state.prevFootState = { L: null, R: null };
+          syncTimeUI();
+          syncPoseSliders();
+          applyOverridePose();
+          resampleCurrentArc();
+          setStatus(`Snapped 2H grip closer (relaxed reach on KF${state.kfIdx + 1})`);
+        } else {
+          setStatus(`Grip OK (${grip.mode}) — no reach adjustment needed`);
+        }
+      });
+      el("btn-grid-toggle").addEventListener("click", (e) => {
+        state.showGrid = !state.showGrid;
+        e.target.classList.toggle("active", state.showGrid);
+      });
+      el("btn-grid-toggle").classList.add("active");
+
+      document.querySelectorAll(".cam-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          studio.setCameraPreset(btn.dataset.cam);
+          document.querySelectorAll(".cam-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        });
+      });
+      el("btn-reset-cam").addEventListener("click", () => studio.setCameraPreset("default"));
+      const vpWrap = el("anim-canvas").parentElement;
+      const toggleFullscreen = () => {
+        const fs = vpWrap.classList.toggle("fullscreen");
+        el("btn-fullscreen").classList.toggle("active", fs);
+        el("btn-fullscreen").textContent = fs ? "Exit Full" : "Fullscreen";
+      };
+      el("btn-fullscreen").addEventListener("click", toggleFullscreen);
+      window.addEventListener("resize", () => drawSpeedGraph());
+      document.querySelectorAll(".env-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.envMode = Number(btn.dataset.env) || 0;
+          document.querySelectorAll(".env-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        });
+      });
+
+      // Orbit camera drag & zoom on #anim-canvas
+      const cv = el("anim-canvas");
+      let dragging = false, lastX = 0, lastY = 0;
+      cv.addEventListener("pointerdown", (e) => {
+        dragging = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        try { cv.setPointerCapture(e.pointerId); } catch {}
+      });
+      cv.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX; lastY = e.clientY;
+        studio.cam.yaw -= dx * 0.008;
+        studio.cam.pitch = Math.max(-0.25, Math.min(1.42, studio.cam.pitch + dy * 0.007));
+      });
+      const endDrag = () => { dragging = false; };
+      cv.addEventListener("pointerup", endDrag);
+      cv.addEventListener("pointercancel", endDrag);
+      cv.addEventListener("lostpointercapture", endDrag);
+      cv.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        studio.cam.dist = Math.max(1.5, Math.min(9.5, studio.cam.dist + e.deltaY * 0.003));
+      }, { passive: false });
+
+      // Physics toggles
+      el("chk-heavy").addEventListener("change", (e) => {
+        window.__USE_HEAVY_ANIM_SOLVER__ = e.target.checked;
+        state.prevFootState = { L: null, R: null };
+        applyOverridePose();
+        setStatus(`Heavy Anim Solver: ${e.target.checked ? "ON" : "OFF"}`);
+      });
+      el("chk-souls").addEventListener("change", (e) => {
+        window.__SOULS_HEAVY_STYLE__ = e.target.checked;
+        state.prevFootState = { L: null, R: null };
+        applyOverridePose();
+        setStatus(`Souls Heavy Style: ${e.target.checked ? "ON" : "OFF"}`);
+      });
+      el("chk-trail").addEventListener("change", (e) => {
+        if (!window.__HEAVY_TUNING__) window.__HEAVY_TUNING__ = {};
+        window.__HEAVY_TUNING__.trailEnabled = e.target.checked;
+        setStatus(`Trail Ribbon: ${e.target.checked ? "ON" : "OFF"}`);
+      });
+      window.__FLOOR_COLLISION__ = true;
+      el("chk-floor-col").addEventListener("change", (e) => {
+        window.__FLOOR_COLLISION__ = e.target.checked;
+        state.prevFootState = { L: null, R: null };
+      });
+
+      // Slash Hand / Auto-Fit / Copy / Reset
+      el("btn-slash-hand").addEventListener("click", () => {
+        const sp = getSpec(state.stage, state.beatIdx);
+        if (!sp) return;
+        sp.hand = sp.hand === "L" ? "R" : "L";
+        syncSlashBeatsAndSliders();
+        resampleCurrentArc();
+      });
+      el("btn-autofit").addEventListener("click", () => {
+        const sp = getSpec(state.stage, state.beatIdx);
+        if (!sp || !state.sampled3pt || !state.sampled3pt.center || !Number.isFinite(state.sampled3pt.radius)) return;
+        sp.radius = Math.max(1.0, Math.min(3.5, state.sampled3pt.radius));
+        sp.yOff = Math.max(0.2, Math.min(2.2, state.sampled3pt.center[1] - (arcMeta.avgLeapY || 0)));
+        sp.fwdOff = Math.max(-0.5, Math.min(1.2, state.sampled3pt.center[2]));
+        syncSlashBeatsAndSliders();
+        resampleCurrentArc();
+        setStatus(`Auto-fit radius=${sp.radius.toFixed(2)}m yOff=${sp.yOff.toFixed(2)}m`);
+      });
+      const copyJsonToClipboard = (text, okMsg) => {
+        if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
+          setStatus("Clipboard API unavailable in this context", true);
+          return;
+        }
+        navigator.clipboard.writeText(text)
+          .then(() => setStatus(okMsg))
+          .catch(() => setStatus("Clipboard copy failed", true));
+      };
+      el("btn-copy-spec").addEventListener("click", () => {
+        const sp = getSpec(state.stage, state.beatIdx);
+        if (!sp) return;
+        copyJsonToClipboard(JSON.stringify(sp, null, 2), "Copied slash beat spec to clipboard");
+      });
+      el("btn-reset-spec").addEventListener("click", () => {
+        const def = state.defaultSpecs[state.stage] && state.defaultSpecs[state.stage][state.beatIdx];
+        if (!def) return;
+        state.runtimeSpecs[state.stage][state.beatIdx] = Object.assign({}, def);
+        syncSlashBeatsAndSliders();
+        resampleCurrentArc();
+        setStatus("Reset slash beat spec");
+      });
+
+      // Undo / Redo / Save / Export / Copy / Reset
+      const applyClipSnapshot = (snap) => {
+        if (!snap) return false;
+        try {
+          const parsed = JSON.parse(snap);
+          if (!parsed || typeof parsed !== "object") return false;
+          window.__KEYFRAME_CLIPS__ = parsed;
+          const curClip = getClip(state.stage);
+          if (curClip && curClip.length) {
+            state.kfIdx = Math.max(0, Math.min(state.kfIdx, curClip.length - 1));
+          } else {
+            state.kfIdx = 0;
+          }
+          state.prevFootState = { L: null, R: null };
+          syncUndoRedoButtons();
+          syncKeyframeChips();
+          syncPoseSliders();
+          applyOverridePose();
+          resampleCurrentArc();
+          return true;
+        } catch (err) {
+          console.warn("Failed to apply clip snapshot:", err);
+          return false;
+        }
+      };
+      el("btn-undo").addEventListener("click", () => {
+        if (!state.undoStack.length) return;
+        const curSnap = window.__KEYFRAME_CLIPS__ ? JSON.stringify(window.__KEYFRAME_CLIPS__) : null;
+        const prevSnap = state.undoStack.pop();
+        if (applyClipSnapshot(prevSnap)) {
+          if (curSnap) state.redoStack.push(curSnap);
+          syncUndoRedoButtons();
+          setStatus("Undo applied");
+        } else {
+          syncUndoRedoButtons();
+          setStatus("Undo failed: corrupt snapshot", true);
+        }
+      });
+      el("btn-redo").addEventListener("click", () => {
+        if (!state.redoStack.length) return;
+        const curSnap = window.__KEYFRAME_CLIPS__ ? JSON.stringify(window.__KEYFRAME_CLIPS__) : null;
+        const nextSnap = state.redoStack.pop();
+        if (applyClipSnapshot(nextSnap)) {
+          if (curSnap) state.undoStack.push(curSnap);
+          syncUndoRedoButtons();
+          setStatus("Redo applied");
+        } else {
+          syncUndoRedoButtons();
+          setStatus("Redo failed: corrupt snapshot", true);
+        }
+      });
+      el("btn-save").addEventListener("click", () => {
+        try {
+          localStorage.setItem(LS_KEYS.CLIPS, JSON.stringify(window.__KEYFRAME_CLIPS__));
+          localStorage.setItem(LS_KEYS.SPECS, JSON.stringify(state.runtimeSpecs));
+          localStorage.setItem(LS_KEYS.TUNING, JSON.stringify(window.__HEAVY_TUNING__));
+          setStatus("Saved clips, slash specs & physics to localStorage");
+        } catch (e) { setStatus("Save failed: " + (e && e.message ? e.message : String(e)), true); }
+      });
+      el("btn-copy-clips").addEventListener("click", () => {
+        copyJsonToClipboard(JSON.stringify(window.__KEYFRAME_CLIPS__, null, 2), "Copied clips JSON to clipboard");
+      });
+      el("btn-export").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify({
+          clips: window.__KEYFRAME_CLIPS__,
+          slashSpecs: state.runtimeSpecs,
+          tuning: window.__HEAVY_TUNING__,
+        }, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `toram_anim_studio_stage${state.stage}.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        setStatus("Exported .json");
+      });
+      el("btn-reset-kf").addEventListener("click", () => {
+        const defClip = window.DEFAULT_GREATSWORD_CLIPS && window.DEFAULT_GREATSWORD_CLIPS[state.stage];
+        const curClip = getClip(state.stage);
+        if (!defClip || !curClip || !defClip[state.kfIdx]) return;
+        pushUndo();
+        curClip[state.kfIdx] = Object.assign({}, defClip[state.kfIdx]);
+        state.t = curClip[state.kfIdx].t || 0;
+        state.prevFootState = { L: null, R: null };
+        syncTimeUI();
+        syncKeyframeChips();
+        syncPoseSliders();
+        applyOverridePose();
+        resampleCurrentArc();
+        setStatus(`Reset Stage ${state.stage} KF${state.kfIdx + 1}`);
+      });
+      el("btn-reset-all").addEventListener("click", () => {
+        if (!window.DEFAULT_GREATSWORD_CLIPS) return;
+        pushUndo();
+        window.__KEYFRAME_CLIPS__ = JSON.parse(JSON.stringify(window.DEFAULT_GREATSWORD_CLIPS));
+        const curClip = getClip(state.stage);
+        if (curClip && curClip.length) {
+          state.kfIdx = Math.max(0, Math.min(state.kfIdx, curClip.length - 1));
+        } else {
+          state.kfIdx = 0;
+        }
+        state.prevFootState = { L: null, R: null };
+        syncKeyframeChips();
+        syncPoseSliders();
+        applyOverridePose();
+        refreshAllMoveDots();
+        resampleCurrentArc();
+        setStatus("Reset all clips to default");
+      });
+
+      // Keyboard shortcuts: Space (Play/Pause), F (Fullscreen), Escape (Exit Fullscreen)
+      window.addEventListener("keydown", (e) => {
+        const tgt = e.target;
+        const isEditable = tgt && (
+          tgt.tagName === "INPUT" ||
+          tgt.tagName === "SELECT" ||
+          tgt.tagName === "TEXTAREA" ||
+          tgt.isContentEditable
+        );
+        if (e.code === "Escape" && vpWrap.classList.contains("fullscreen")) {
+          e.preventDefault();
+          toggleFullscreen();
+          return;
+        }
+        if (isEditable || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (e.code === "Space") {
+          e.preventDefault();
+          state.playing = !state.playing;
+          if (state.playing) state.frozen = false;
+          syncPlayBtn();
+        } else if (e.code === "KeyF") {
+          e.preventDefault();
+          toggleFullscreen();
+        }
+      });
+    }
+
+    function syncMomentumUI(labelOverride = null) {
+      const lbl = el("m-mom-lbl");
+      const fill = el("m-mom-fill");
+      if (!lbl || !fill) return;
+      if (state.swingMomentum === null) {
+        lbl.textContent = labelOverride || "READY";
+        lbl.style.color = "var(--ok)";
+        fill.style.width = "100%";
+        fill.style.background = "#6cc490";
+        return;
+      }
+      const maxM = Math.max(0.5, state.swingMomentumMax || 1.15);
+      const pct = Math.max(0, Math.min(100, (state.swingMomentum / maxM) * 100));
+      lbl.textContent = labelOverride || (pct <= 0 ? "0% · STOP" : `${Math.round(pct)}%`);
+      const col = pct <= 0 ? "#e06c75" : (pct < 45 ? "#e0af68" : "#6cc490");
+      lbl.style.color = col;
+      fill.style.width = pct.toFixed(1) + "%";
+      fill.style.background = col;
+    }
+
+    function resetSwingTracking() {
+      state.swingHitZones.clear();
+      state.swingHitOrder = 0;
+      state.swingMomentum = null;
+      state.timeSinceLastContact = 1.0;
+      syncMomentumUI();
+    }
+
+    function renderDummyPartBars() {
+      const wrap = el("dummy-part-bars");
+      if (!wrap || !studio || !studio.dummyState) return;
+      wrap.innerHTML = "";
+      for (let i = 0; i < DUMMY_BODY_ZONES.length; i++) {
+        const z = DUMMY_BODY_ZONES[i];
+        const hp = Number.isFinite(studio.dummyState.partHp[z.id]) ? studio.dummyState.partHp[z.id] : z.maxHp;
+        const pct = Math.max(0, Math.min(100, (hp / z.maxHp) * 100));
+        const broken = !!studio.dummyState.brokenParts[z.id];
+        const row = document.createElement("div");
+        row.style.cssText = "display:flex;align-items:center;gap:5px;font:500 9.5px var(--mono);color:var(--muted);";
+        const lbl = document.createElement("span");
+        lbl.style.cssText = "width:38px;flex-shrink:0;";
+        lbl.textContent = z.id;
+        const track = document.createElement("div");
+        track.style.cssText = "flex:1;height:5px;background:#141418;border:1px solid var(--border);border-radius:99px;overflow:hidden;";
+        const fill = document.createElement("div");
+        fill.style.cssText = `height:100%;width:${pct.toFixed(1)}%;background:${broken ? "#e06c75" : (pct < 35 ? "#e0af68" : "#6cc490")};transition:width 0.12s ease;`;
+        track.appendChild(fill);
+        const val = document.createElement("span");
+        val.style.cssText = `width:44px;text-align:right;color:${broken ? "#e06c75" : "var(--text)"};`;
+        val.textContent = broken ? "BREAK" : `${hp}/${z.maxHp}`;
+        row.appendChild(lbl);
+        row.appendChild(track);
+        row.appendChild(val);
+        wrap.appendChild(row);
+      }
+    }
+
+    async function boot() {
+      try {
+        const { slashSpecs } = await loadLiveGlobals();
+        state.defaultSpecs = JSON.parse(JSON.stringify(slashSpecs));
+        state.runtimeSpecs = JSON.parse(JSON.stringify(slashSpecs));
+
+        // Restore saved edits safely from localStorage (clips, slashSpecs, heavy tuning)
+        let restoredParts = [];
+        try {
+          const savedClips = localStorage.getItem(LS_KEYS.CLIPS);
+          if (savedClips) {
+            const parsed = JSON.parse(savedClips);
+            if (parsed && typeof parsed === "object" && !Array.isArray(parsed) && window.__KEYFRAME_CLIPS__) {
+              let count = 0;
+              for (const k of Object.keys(parsed)) {
+                const st = Number(k);
+                if (!Number.isInteger(st) || st <= 0) continue;
+                const arr = parsed[k];
+                if (Array.isArray(arr) && arr.length && arr.every((item) => item && typeof item === "object" && !Array.isArray(item))) {
+                  window.__KEYFRAME_CLIPS__[st] = arr;
+                  count++;
+                }
+              }
+              if (count > 0) restoredParts.push("clips");
+            }
+          }
+        } catch (err) { console.warn("Ignoring corrupt saved clips:", err); }
+        try {
+          const savedSpecs = localStorage.getItem(LS_KEYS.SPECS);
+          if (savedSpecs) {
+            const parsed = JSON.parse(savedSpecs);
+            if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+              const numKeys = SLASH_SLIDERS.map((s) => s.key).concat(["spinDir"]);
+              let count = 0;
+              for (const k of Object.keys(parsed)) {
+                const st = Number(k);
+                if (!Number.isInteger(st) || !state.runtimeSpecs[st] || !Array.isArray(parsed[k])) continue;
+                for (let i = 0; i < Math.min(parsed[k].length, state.runtimeSpecs[st].length); i++) {
+                  const src = parsed[k][i];
+                  const dst = state.runtimeSpecs[st][i];
+                  if (!src || typeof src !== "object" || Array.isArray(src)) continue;
+                  for (const nk of numKeys) {
+                    if (Object.prototype.hasOwnProperty.call(src, nk) && Number.isFinite(src[nk])) {
+                      dst[nk] = src[nk];
+                    }
+                  }
+                  if (src.hand === "L" || src.hand === "R") dst.hand = src.hand;
+                  count++;
+                }
+              }
+              if (count > 0) restoredParts.push("specs");
+            }
+          }
+        } catch (err) { console.warn("Ignoring corrupt saved specs:", err); }
+        try {
+          const savedTune = localStorage.getItem(LS_KEYS.TUNING);
+          if (savedTune) {
+            const parsed = JSON.parse(savedTune);
+            if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+              const nextTune = Object.assign(
+                { durScale: 1.3, stepScale: 1.0, hitstopScale: 1.4, coilScale: 1.5, trailEnabled: true },
+                window.__HEAVY_TUNING__ || {}
+              );
+              let valid = false;
+              for (const s of PHYS_SLIDERS) {
+                if (Object.prototype.hasOwnProperty.call(parsed, s.key) && Number.isFinite(parsed[s.key])) {
+                  nextTune[s.key] = Math.max(s.min, Math.min(s.max, parsed[s.key]));
+                  valid = true;
+                }
+              }
+              if (typeof parsed.trailEnabled === "boolean") {
+                nextTune.trailEnabled = parsed.trailEnabled;
+                valid = true;
+              }
+              if (valid) {
+                window.__HEAVY_TUNING__ = nextTune;
+                restoredParts.push("tuning");
+              }
+            }
+          }
+        } catch (err) { console.warn("Ignoring corrupt saved tuning:", err); }
+
+        studio = await createAnimStudioEngine(el("anim-canvas"));
+        hero = window.createHeroCharacterSystem(studio.engine);
+
+        buildMovesUI();
+        buildSliders();
+        if (window.__HEAVY_TUNING__) {
+          el("chk-trail").checked = window.__HEAVY_TUNING__.trailEnabled !== false;
+        }
+        wireEvents();
+        renderDummyPartBars();
+        refreshAllMoveDots();
+        selectStage(1);
+        syncPlayBtn();
+        syncUndoRedoButtons();
+
+        el("loading-mask").classList.add("hidden");
+        setStatus(
+          restoredParts.length
+            ? `Real hero rig loaded (restored ${restoredParts.join(", ")} from localStorage)`
+            : "Real hero rig loaded on VFX Studio stage"
+        );
+
+        let lastT = performance.now();
+        let fpsFrames = 0;
+        let fpsTimer = 0;
+        const loop = (now) => {
+          const dt = Math.min(0.05, Math.max(0.001, (now - lastT) * 0.001));
+          lastT = now;
+          fpsFrames++;
+          fpsTimer += dt;
+          if (fpsTimer >= 0.5) {
+            el("st-fps").textContent = Math.round(fpsFrames / fpsTimer) + " FPS";
+            fpsFrames = 0;
+            fpsTimer = 0;
+          }
+
+          if (state.playing && !state.frozen) {
+            if (state.hitstopLeft > 0) {
+              state.hitstopLeft = Math.max(0, state.hitstopLeft - dt);
+            } else {
+              const mv = window.ATTACK_MOVES && window.ATTACK_MOVES[state.stage];
+              const baseDur = (mv && mv.dur) ? mv.dur : 0.42;
+              const ht = window.__HEAVY_TUNING__ || {};
+              const durScale = ht.durScale || 1.3;
+              const prevT = state.t;
+              state.t += (dt * state.speed) / Math.max(0.15, baseDur * durScale);
+              // Authentic impact hitstop pause when crossing active beatU
+              const sp = getSpec(state.stage, state.beatIdx);
+              const beatU = (sp && Number.isFinite(sp.beatU)) ? sp.beatU : 0.30;
+              const hsScale = Number.isFinite(ht.hitstopScale) ? ht.hitstopScale : 1.0;
+              if (hsScale > 0.01 && prevT < beatU && state.t >= beatU && state.hitstopFiredBeat !== state.beatIdx) {
+                state.hitstopLeft = (0.045 * hsScale) / Math.max(0.25, state.speed);
+                state.hitstopFiredBeat = state.beatIdx;
+              }
+              if (state.t > 1.0) {
+                state.t = state.t % 1.0;
+                state.hitstopFiredBeat = -1;
+                state.prevEdgeTip = null;
+                resetSwingTracking();
+                flushActiveCutStroke();
+                if (!state.keepMarks) {
+                  state.cutMarks.length = 0;
+                  state.loopHitRecord = null;
+                }
+                state.prevFootState = { L: null, R: null };
+              }
+              syncTimeUI();
+            }
+          }
+
+          applyOverridePose();
+          studio.renderFrame(dt, now * 0.001, {
+            envMode: state.envMode,
+            showGrid: state.showGrid,
+            showDummy3D: state.showHitbox,
+            dummyZ: state.dummyZ,
+          });
+          // Update floating damage popups + refresh Part HP bars on magnetic auto-revive
+          if (studio.dummyState && studio.dummyState.reviveFlash > 0.55) {
+            renderDummyPartBars();
+          }
+          if (state.hitCooldown > 0) state.hitCooldown = Math.max(0, state.hitCooldown - dt);
+          for (let i = state.floatingDmg.length - 1; i >= 0; i--) {
+            const fd = state.floatingDmg[i];
+            fd.life -= dt;
+            fd.y += fd.vy * dt;
+            fd.vy *= Math.max(0.2, 1.0 - dt * 2.4);
+            if (fd.life <= 0) state.floatingDmg.splice(i, 1);
+          }
+          if (hero) {
+            const slideDt = (state.playing && !state.frozen) ? (dt * state.speed) : 0;
+            const bal = computeFootBalance(hero, state.prevFootState, slideDt, studio.playerPos);
+            state.lastBalance = bal;
+            if (bal) {
+              const fy = el("m-feet-y");
+              if (fy) {
+                fy.textContent = `${bal.footL.soleY.toFixed(2)} / ${bal.footR.soleY.toFixed(2)}`;
+                const worst = (bal.footL.status === "sunk" || bal.footR.status === "sunk")
+                  ? " danger"
+                  : ((bal.footL.status === "air" || bal.footR.status === "air") ? " warn" : " ok");
+                fy.className = "metric-v" + worst;
+              }
+              const sl = el("m-slide");
+              if (sl) {
+                sl.textContent = bal.sliding ? "SLIDE" : "NO";
+                sl.className = "metric-v" + (bal.sliding ? " danger" : " ok");
+              }
+              const bm = el("m-balance");
+              if (bm) {
+                bm.textContent = bal.balanceState === "AIR"
+                  ? "AIR"
+                  : `${bal.balanceState} (${bal.balanceMargin >= 0 ? "+" : ""}${bal.balanceMargin.toFixed(2)})`;
+                bm.className = "metric-v" + (bal.balanceState === "FALL" ? " danger" : (bal.balanceState === "LEAN" ? " warn" : " ok"));
+              }
+            }
+            const specsForStage = state.runtimeSpecs[state.stage] || [];
+            const hasLeftBeat = specsForStage.some((sp) => sp && sp.hand === "L");
+            const grip = computeHandGrip(hero, state.gripMode, { hasLeftBladeBeat: hasLeftBeat });
+            state.lastGrip = grip;
+            if (grip) {
+              const gm = el("m-grip-mode");
+              if (gm) gm.textContent = grip.mode;
+              const gg = el("m-grip-gap");
+              if (gg) {
+                const gR = (grip.right.gapM * 100).toFixed(1);
+                const gL = grip.mode === "1H" ? "—" : (grip.left.gapM * 100).toFixed(1);
+                gg.textContent = `${gR} / ${gL} cm`;
+                const badGap = grip.right.status === "DETACHED" || grip.left.status === "DETACHED";
+                const warnGap = grip.right.status === "LOOSE" || grip.left.status === "LOOSE";
+                gg.className = "metric-v" + (badGap ? " danger" : (warnGap ? " warn" : " ok"));
+              }
+              const gr = el("m-grip-reach");
+              if (gr) {
+                gr.textContent = `${Math.round(grip.right.reachPct)} / ${Math.round(grip.left.reachPct)}%`;
+                const badR = grip.mode === "2H" && grip.left.reachPct > 102;
+                const warnR = grip.mode === "2H" && grip.left.reachPct >= 92;
+                gr.className = "metric-v" + (badR ? " danger" : (warnR ? " warn" : " ok"));
+              }
+              const gs = el("m-grip-status");
+              if (gs) {
+                gs.textContent = grip.overall;
+                gs.className = "metric-v" + ((grip.overall === "DETACHED" || grip.overall === "CLIP") ? " danger" : (grip.overall === "TIGHT" ? " warn" : " ok"));
+              }
+            }
+            // Live Blade Cutting-Edge (Hasuji) & Training Dummy Hitbox
+            const activeSp = getSpec(state.stage, state.beatIdx);
+            const activeHand = (activeSp && activeSp.hand === "L") ? "L" : "R";
+            const edgeDt = (state.playing && !state.frozen) ? (dt * state.speed) : 0;
+            const edge = computeBladeEdgeMetrics(hero, state.prevEdgeTip, edgeDt, activeHand);
+            if (edge) {
+              state.prevEdgeTip = edge.tipWorld.slice();
+              state.lastEdge = edge;
+              const dummy = { x: 0, z: state.dummyZ || 1.55, radius: 0.36, yMin: 0.0, yMax: 1.55 };
+              const zHits = computeDummyZoneHits(hero, dummy, activeHand, edge);
+              const zHit = zHits.length > 0
+                ? zHits[0]
+                : { hit: false, zone: null, point: null, hitHeight: 0, t: -1, edgeStatus: edge.status, edgeDeg: edge.angleDeg };
+              state.lastDummyHit = zHit;
+              state.lastZoneHit = zHit;
+              if (state.playing && !state.frozen) {
+                state.activeCutStroke = recordCutMarkPoint(state.cutMarks, state.activeCutStroke, zHit, state.t);
+                if (zHits.length > 0) {
+                  state.timeSinceLastContact = 0;
+                  if (typeof studio.impulseDummy === "function") {
+                    for (let hi = 0; hi < zHits.length; hi++) {
+                      const h = zHits[hi];
+                      const zoneId = h.zone ? h.zone.id : "TORSO";
+                      if (state.swingHitZones.has(zoneId)) continue;
+                      if (state.swingMomentum === null) {
+                        const initM = getInitialSwingMomentum(edge.status);
+                        state.swingMomentum = initM;
+                        state.swingMomentumMax = initM;
+                      }
+                      const isBroken = !!(studio.dummyState.brokenParts && studio.dummyState.brokenParts[zoneId]);
+                      const momRes = consumeCutMomentum(state.swingMomentum, h.zone, edge.status, isBroken);
+                      state.swingMomentum = momRes.remaining;
+                      state.swingHitZones.add(zoneId);
+                      if (!momRes.allowed) {
+                        // Non-blocking: hero animation keeps flowing smoothly; only damage penetration stops!
+                        state.floatingDmg.push({
+                          x: h.point[0],
+                          y: h.point[1] + 0.14,
+                          z: h.point[2],
+                          vy: 0.65,
+                          life: 0.65,
+                          maxLife: 0.65,
+                          text: "DAMPED",
+                          color: "#8c909c",
+                          isCrit: false,
+                          isBreak: false,
+                        });
+                        if (state.floatingDmg.length > 10) state.floatingDmg.shift();
+                        syncMomentumUI("0% · STOP");
+                        continue;
+                      }
+                      const order = state.swingHitOrder;
+                      const res = studio.impulseDummy(zoneId, edge.status, 40, edge.edgeAxis[0], edge.edgeAxis[2], h.point[1], {
+                        hitOrder: order,
+                        bladeT: h.t,
+                      });
+                      state.swingHitOrder += 1;
+                      const pctM = Math.round((state.swingMomentum / Math.max(0.5, state.swingMomentumMax)) * 100);
+                      syncMomentumUI(`${pctM}% · ${zoneId} (-${momRes.dragCost.toFixed(2)})`);
+                      const decayTag = order === 0 ? "" : ` (-${Math.round((1 - res.cleaveMult) * 100)}%)`;
+                      const tag = res.isBreak
+                        ? `${res.dmg} SEVERED!`
+                        : (res.isCrit ? `${res.dmg} CRIT` : `${res.dmg}${decayTag}`);
+                      const col = res.isBreak
+                        ? "#e06c75"
+                        : (res.isCrit ? "#e0af68" : (order >= 2 ? "#8c909c" : (order === 1 ? "#e0af68" : (edge.status === "SLAP" ? "#c8cbd4" : "#6cc490"))));
+                      state.floatingDmg.push({
+                        x: h.point[0],
+                        y: h.point[1] + 0.14 + order * 0.08,
+                        z: h.point[2],
+                        vy: res.isBreak ? 1.15 : 0.85,
+                        life: res.isBreak ? 1.05 : 0.82,
+                        maxLife: res.isBreak ? 1.05 : 0.82,
+                        text: tag,
+                        color: col,
+                        isCrit: res.isCrit,
+                        isBreak: res.isBreak,
+                      });
+                      if (state.floatingDmg.length > 10) state.floatingDmg.shift();
+                      el("m-dummy-total").textContent = String(studio.dummyState.totalDmg);
+                      const ml = el("m-dummy-last");
+                      ml.textContent = tag;
+                      ml.className = "metric-v" + (res.isBreak ? " danger" : (res.isCrit ? " warn" : " ok"));
+                      const ci = el("m-cleave-info");
+                      if (ci) {
+                        const ordLbl = order === 0 ? "1st" : (order === 1 ? "2nd" : `${order + 1}th`);
+                        const spLbl = res.sweetMult >= 1.0 ? "S-SPOT" : (res.sweetMult <= 0.75 ? "HILT" : "MID");
+                        ci.textContent = `${zoneId}: ${ordLbl} ${Math.round(res.cleaveMult * 100)}% · ${spLbl} ${Math.round(res.sweetMult * 100)}%`;
+                      }
+                      renderDummyPartBars();
+                    }
+                  }
+                } else {
+                  state.timeSinceLastContact += dt;
+                  if (state.timeSinceLastContact >= 0.16 && state.swingHitZones.size > 0) {
+                    resetSwingTracking();
+                  }
+                }
+                state.prevZoneWasHit = zHits.length > 0;
+              } else {
+                state.prevZoneWasHit = false;
+              }
+              if (zHit.hit && !state.loopHitRecord) {
+                state.loopHitRecord = {
+                  hit: true,
+                  zone: zHit.zone,
+                  zoneId: zHit.zone ? zHit.zone.id : "TORSO",
+                  point: zHit.point.slice(),
+                  hitHeight: zHit.hitHeight,
+                  hitU: state.t,
+                  edgeStatus: edge.status,
+                  edgeDeg: edge.angleDeg,
+                };
+              }
+              const me = el("m-edge");
+              if (me) {
+                me.textContent = edge.angleDeg !== null ? `${Math.round(edge.angleDeg)}° ${edge.status}` : "IDLE";
+                me.className = "metric-v" + (edge.status === "SLAP" ? " danger" : (edge.status === "ANGLE" ? " warn" : (edge.status === "EDGE" ? " ok" : "")));
+              }
+              const showHit = zHit.hit ? zHit : state.loopHitRecord;
+              const mh = el("m-hit");
+              if (mh) {
+                mh.textContent = showHit ? "HIT" : "MISS";
+                mh.className = "metric-v" + (showHit ? " ok" : " warn");
+              }
+              const mhi = el("m-hit-info");
+              if (mhi) {
+                mhi.textContent = showHit
+                  ? `${showHit.hitHeight.toFixed(2)}m @ ${(showHit.hitU ?? state.t).toFixed(2)}`
+                  : "—";
+              }
+              const mhe = el("m-hit-edge");
+              if (mhe) {
+                if (showHit) {
+                  const st = showHit.edgeStatus || "IDLE";
+                  mhe.textContent = showHit.edgeDeg !== null ? `${Math.round(showHit.edgeDeg)}° ${st}` : st;
+                  mhe.className = "metric-v" + (st === "SLAP" ? " danger" : (st === "ANGLE" ? " warn" : (st === "EDGE" ? " ok" : "")));
+                } else {
+                  mhe.textContent = "—";
+                  mhe.className = "metric-v";
+                }
+              }
+              const mhz = el("m-hit-zone");
+              if (mhz) {
+                if (showHit && showHit.zone) {
+                  mhz.textContent = `${showHit.zone.id} (${showHit.zone.mult.toFixed(2)}×)`;
+                  mhz.className = "metric-v " + (showHit.zone.id === "HEAD" ? "ok" : (showHit.zone.id.startsWith("ARM_") ? "warn" : ""));
+                } else {
+                  mhz.textContent = "—";
+                  mhz.className = "metric-v";
+                }
+              }
+              const mhf = el("m-hit-effect");
+              if (mhf) {
+                mhf.textContent = (showHit && showHit.zone) ? showHit.zone.effect : "—";
+                mhf.className = "metric-v" + (showHit && showHit.zone && showHit.zone.effect === "STAGGER" ? " ok" : "");
+              }
+            }
+          }
+          draw3DOverlays();
+          requestAnimationFrame(loop);
+        };
+        requestAnimationFrame(loop);
+      } catch (err) {
+        console.error(err);
+        const msg = (err && err.message) ? err.message : String(err);
+        const mask = el("loading-mask");
+        if (mask) {
+          mask.textContent = "";
+          const span = document.createElement("span");
+          span.style.color = "#e06c75";
+          span.textContent = "Failed to initialize Anim Studio: " + msg;
+          mask.appendChild(span);
+        }
+        setStatus("Boot error: " + msg, true);
+      }
+    }
+
+    boot();
+  </script>
+</body>
+</html>

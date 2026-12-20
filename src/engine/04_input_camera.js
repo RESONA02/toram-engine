@@ -116,6 +116,8 @@
       attackDirX: 0.0,
       attackDirZ: 1.0,
       attackStepPrevU: 0.0,
+      attackStepOverrideDist: -1.0,
+      move1GapLungeReadyMs: 0.0,
       chargeActive: false,
       chargeTime: 0.0,
       chargeTier: 0,
@@ -207,6 +209,7 @@
       playerPos.queuedMoveStage = 0;
       playerPos.hitstopTimer = 0.0;
       playerPos.attackStepPrevU = 0.0;
+      playerPos.attackStepOverrideDist = -1.0;
       playerPos.chargeActive = false;
       playerPos.chargeTime = 0.0;
       playerPos.chargeTier = 0;
@@ -437,6 +440,18 @@
       playerPos.attackBufferTimer = 0.0;
       playerPos.queuedMoveStage = 0;
       playerPos.attackStepPrevU = 0.0;
+      playerPos.attackStepOverrideDist = -1.0;
+      // Move 1 Gap-Closer Opener: lunges toward any locked target beyond 2.1m (capped at 4.2m, stops 1.45m short);
+      // 2.0s cooldown does NOT trigger at close range.
+      if (stage === 1 && playerPos.lockedMonster && !playerPos.lockedMonster.dead) {
+        const lm = playerPos.lockedMonster;
+        const distM = Math.hypot(lm.x - playerPos.x, lm.z - playerPos.z);
+        const nowMs = performance.now();
+        if (distM > 2.1 && nowMs >= (playerPos.move1GapLungeReadyMs || 0)) {
+          playerPos.attackStepOverrideDist = Math.min(4.2, Math.max(0.56, distM - 1.45));
+          playerPos.move1GapLungeReadyMs = nowMs + 2000.0;
+        }
+      }
       playerPos.swordVisible = true;
       playerPos.inCombatStance = true;
       moonlightQueued = false;
@@ -680,8 +695,41 @@
     window.triggerMoonlightArt = triggerMoonlightArt;
     window.damagePlayer = damagePlayer;
 
+    function clearKeysOnly() {
+      for (const k in keys) keys[k] = false;
+    }
+    function clearAllInputs() {
+      clearKeysOnly();
+      dragging = false;
+      tapPointerId = -1;
+      activeTouches.clear();
+      lastPinchDist = 0;
+      rmbHeld = false;
+      rmbActive = false;
+      rmbHoldDragDist = 0;
+      rmbHoldFired = false;
+      rmbReleaseHandled = true;
+      rmbDownFromPointer = false;
+      rmbDownFromMouse = false;
+      lmbDown = false;
+      lmbChargeTriggered = false;
+      keyJHeld = false;
+      keyJConsumed = false;
+      touchAtkHeld = false;
+      touchAtkChargeTriggered = false;
+      if (playerPos.chargeActive) releaseChargedCleave();
+    }
+
     window.addEventListener("keydown", (e) => {
-      if (isTypingInGameUI(document.activeElement)) return;
+      if (isTypingInGameUI(document.activeElement)) {
+        clearKeysOnly();
+        return;
+      }
+      // Never latch movement keys while OS/browser modifier shortcuts are held (Alt+Tab, Ctrl+S, Win+Shift+S, etc.)
+      if (e.ctrlKey || e.metaKey || e.altKey) {
+        clearKeysOnly();
+        return;
+      }
       keys[e.code] = true;
       if (
         e.code === "Space" ||
@@ -744,6 +792,9 @@
     });
     window.addEventListener("keyup", (e) => {
       keys[e.code] = false;
+      if (e.key === "Alt" || e.key === "Meta" || e.key === "Control") {
+        clearKeysOnly();
+      }
       if (e.code === "KeyJ") {
         if (playerPos.chargeActive) {
           releaseChargedCleave();
@@ -754,26 +805,14 @@
         keyJConsumed = false;
       }
     });
-    window.addEventListener("blur", () => {
-      for (const k in keys) keys[k] = false;
-      dragging = false;
-      tapPointerId = -1;
-      activeTouches.clear();
-      lastPinchDist = 0;
-      rmbHeld = false;
-      rmbActive = false;
-      rmbHoldDragDist = 0;
-      rmbHoldFired = false;
-      rmbReleaseHandled = true;
-      rmbDownFromPointer = false;
-      rmbDownFromMouse = false;
-      lmbDown = false;
-      lmbChargeTriggered = false;
-      keyJHeld = false;
-      keyJConsumed = false;
-      touchAtkHeld = false;
-      touchAtkChargeTriggered = false;
-      if (playerPos.chargeActive) releaseChargedCleave();
+    window.addEventListener("blur", clearAllInputs);
+    window.addEventListener("pagehide", clearAllInputs);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) clearAllInputs();
+    });
+    document.addEventListener("pointerlockchange", clearKeysOnly);
+    document.addEventListener("focusin", (e) => {
+      if (isTypingInGameUI(e.target)) clearKeysOnly();
     });
 
     let rmbDownX = 0, rmbDownY = 0, rmbDownTime = 0, rmbActive = false, tapLockDrag = 0;
@@ -1099,6 +1138,7 @@
             if (playerPos.comboWindow <= 0 && playerPos.attackTimer <= 0) {
               playerPos.attackStage = 0;
               playerPos.attackStepPrevU = 0.0;
+              playerPos.attackStepOverrideDist = -1.0;
               playerPos.lastChargeTier = 0;
             }
           }
@@ -1267,7 +1307,8 @@
         if (curU > playerPos.attackStepPrevU) {
           const _tStep = window.__HEAVY_TUNING__;
           const _stepSc = (_tStep && Number.isFinite(_tStep.stepScale)) ? _tStep.stepScale : 1.0;
-          rootAdv = hCfg.stepDist * _stepSc * (stepBellProgress(curU) - stepBellProgress(playerPos.attackStepPrevU));
+          const _effStepDist = (playerPos.attackStepOverrideDist > 0) ? playerPos.attackStepOverrideDist : hCfg.stepDist;
+          rootAdv = _effStepDist * _stepSc * (stepBellProgress(curU) - stepBellProgress(playerPos.attackStepPrevU));
           playerPos.attackStepPrevU = curU;
         }
       }

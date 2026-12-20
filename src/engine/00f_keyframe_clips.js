@@ -261,11 +261,11 @@
   }
 
   const DEFAULT_DUAL_SWORDS_CLIPS = {
-    // 1/8: R-Kesa Solo + L-Guard — True two-handed diagonal Kesa-giri (high right shoulder -> forward-down-left through target!)
+    // 1/8: R-Kesa Solo + L-Guard — Easy, wide horizontal-diagonal chest-height opener straight across TORSO bullseye!
     1: [
       kf(0.000, {}),
-      kf(0.180, { hipY: -0.072, hipRx: -0.020, hipRy: -0.480, chRx: -0.030, chRy: -0.600, aRRx: -2.280, aRRy: -0.340, aRRz: 0.240, eRRx: -0.620, swordPitch: 1.440, swordRoll: -1.450, aLRx: -0.180, aLRy: -0.720, aLRz: -0.820, eLRx: -1.260, swordPitchL: 1.080, swordRollL: -0.960 }),
-      kf(0.350, { hipY: -0.098, hipRx: 0.140, hipRy: 0.440, chRx: 0.160, chRy: 0.560, aRRx: -1.140, aRRy: 0.780, aRRz: 0.480, eRRx: -0.060, swordPitch: 2.680, swordRoll: -1.450, aLRx: -0.320, aLRy: -0.920, aLRz: -1.020, eLRx: -1.160, swordPitchL: 1.200, swordRollL: -1.100, leapY: 0.05 }),
+      kf(0.180, { hipY: -0.072, hipRx: 0.020, hipRy: -0.460, chRx: 0.030, chRy: -0.560, aRRx: -1.360, aRRy: -0.580, aRRz: 0.340, eRRx: -0.420, swordPitch: 2.240, swordRoll: -1.450, aLRx: -0.180, aLRy: -0.720, aLRz: -0.820, eLRx: -1.260, swordPitchL: 1.080, swordRollL: -0.960 }),
+      kf(0.350, { hipY: -0.096, hipRx: 0.110, hipRy: -0.040, chRx: 0.120, chRy: -0.060, aRRx: -1.240, aRRy: -0.080, aRRz: 0.340, eRRx: -0.060, swordPitch: 2.620, swordRoll: -1.450, aLRx: -0.320, aLRy: -0.920, aLRz: -1.020, eLRx: -1.160, swordPitchL: 1.200, swordRollL: -1.100, leapY: 0.04 }),
       kf(0.620, H_1_TO_2),
       kf(1.000, {}),
     ],
@@ -326,8 +326,8 @@
     8: [
       kf(0.000, {}),
       kf(0.200, H_7_TO_8),
-      kf(0.380, { hipY: -0.094, hipRx: 0.160, hipRy: -0.300, chRx: 0.180, chRy: -0.400, aRRx: -1.120, aRRy: -1.320, aRRz: 0.880, eRRx: -0.040, swordPitch: 2.640, swordRoll: -1.450, aLRx: -1.220, aLRy: 1.440, aLRz: -0.960, eLRx: -0.040, swordPitchL: 2.640, swordRollL: -1.260, spin: -2.450, leapY: 0.28 }),
-      kf(0.600, { hipY: -0.112, hipRx: 0.180, hipRy: 0.000, chRx: 0.200, chRy: 0.000, aRRx: -1.480, aRRy: 0.960, aRRz: 0.660, eRRx: -0.040, swordPitch: 2.380, swordRoll: -1.450, aLRx: -1.480, aLRy: -0.980, aLRz: -0.720, eLRx: -0.040, swordPitchL: 2.380, swordRollL: -1.040, spin: -6.283185, leapY: 0.08 }),
+      kf(0.380, { hipY: -0.094, hipRx: 0.160, hipRy: -0.220, chRx: 0.180, chRy: -0.280, aRRx: -1.160, aRRy: -0.920, aRRz: 0.620, eRRx: -0.040, swordPitch: 2.660, swordRoll: -1.450, aLRx: -1.200, aLRy: 0.960, aLRz: -0.680, eLRx: -0.040, swordPitchL: 2.660, swordRollL: -1.260, spin: -2.450, leapY: 0.22 }),
+      kf(0.600, { hipY: -0.112, hipRx: 0.180, hipRy: 0.000, chRx: 0.200, chRy: 0.000, aRRx: -1.240, aRRy: 0.420, aRRz: 0.360, eRRx: -0.040, swordPitch: 2.660, swordRoll: -1.450, aLRx: -1.240, aLRy: -0.440, aLRz: -0.380, eLRx: -0.040, swordPitchL: 2.660, swordRollL: -1.040, spin: -6.283185, leapY: 0.14 }),
       kf(0.780, { hipY: -0.098, hipRx: 0.140, hipRy: 0.180, chRx: 0.160, chRy: 0.240, spin: -6.283185 }),
       kf(1.000, { spin: -6.283185 }),
     ],
@@ -354,8 +354,8 @@
     11: [
       kf(0.000, {}),
       kf(0.200, H_3_TO_4),
-      kf(0.320, { hipY: -0.064, hipRx: -0.040, hipRy: 0.080, chRx: -0.060, chRy: 0.120, aRRx: -1.120, aRRy: 0.060, aRRz: 0.220, eRRx: -0.180, swordPitch: 2.580, swordRoll: -1.450, aLRx: -1.140, aLRy: 0.560, aLRz: -0.680, eLRx: -0.320, swordPitchL: 2.480, swordRollL: -0.780, leapY: 0.08 }),
-      kf(0.480, { hipY: 0.032, hipRx: -0.180, hipRy: -0.080, chRx: -0.220, chRy: -0.120, aRRx: -2.420, aRRy: 0.140, aRRz: 0.240, eRRx: -0.180, swordPitch: 1.560, swordRoll: -1.450, aLRx: -2.140, aLRy: -0.620, aLRz: -0.780, eLRx: -0.260, swordPitchL: 1.660, swordRollL: -0.840, leapY: 0.24 }),
+      kf(0.320, { hipY: -0.064, hipRx: -0.040, hipRy: 0.080, chRx: -0.060, chRy: 0.120, aRRx: -1.120, aRRy: 0.060, aRRz: 0.220, eRRx: -0.180, swordPitch: 2.580, swordRoll: -1.450, aLRx: -1.140, aLRy: 0.560, aLRz: -0.680, eLRx: -0.320, swordPitchL: 2.480, swordRollL: -0.780, leapY: 0.06 }),
+      kf(0.480, { hipY: 0.004, hipRx: -0.120, hipRy: -0.080, chRx: -0.160, chRy: -0.120, aRRx: -1.800, aRRy: 0.140, aRRz: 0.240, eRRx: -0.180, swordPitch: 1.720, swordRoll: -1.450, aLRx: -1.720, aLRy: -0.620, aLRz: -0.780, eLRx: -0.260, swordPitchL: 1.780, swordRollL: -0.840, leapY: 0.08 }),
       kf(1.000, {}),
     ],
     // 12 (Delay B: 5 -> pause -> LMB): Klum Tri Pop Breaker (extended double cut -> level skewer thrust!)

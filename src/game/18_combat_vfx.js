@@ -873,7 +873,7 @@
     // Active-swing follow uses live heroRootY (mRoot[13] = p.worldY + cp.leapY), so Stage 10 yOff = 0.71 excludes leapY.
     const SLASH_PLANE_SPECS = Object.freeze({
       1: Object.freeze([
-        Object.freeze({ hand: "R", yawOff:  2.164, roll:  0.341, pitch:  0.921, spinDir: -1, radius: 1.42, yOff: 0.89, fwdOff: 0.28, shellTier: 2, dur: 0.28, widthMul: 0.78, intensity: 1.22, beatU: 0.25 }),
+        Object.freeze({ hand: "R", yawOff:  2.094, roll:  0.551, pitch:  0.028, spinDir: -1, radius: 1.48, yOff: 1.02, fwdOff: 0.28, shellTier: 2, dur: 0.28, widthMul: 0.80, intensity: 1.24, beatU: 0.25 }),
       ]),
       2: Object.freeze([
         Object.freeze({ hand: "R", yawOff: -2.234, roll: -0.465, pitch: -0.215, spinDir:  1, radius: 1.38, yOff: 1.08, fwdOff: 0.22, shellTier: 2, dur: 0.31, widthMul: 0.80, intensity: 1.22, beatU: 0.30 }),
@@ -898,8 +898,8 @@
         Object.freeze({ hand: "R", yawOff:  2.129, roll:  0.445, pitch:  0.178, spinDir: -1, radius: 1.32, yOff: 1.15, fwdOff: 0.42, shellTier: 2, dur: 0.28, widthMul: 0.76, intensity: 1.26, beatU: 0.30 }),
       ]),
       8: Object.freeze([
-        Object.freeze({ hand: "L", yawOff: -2.234, roll: -0.130, pitch: -0.056, spinDir:  1, radius: 1.68, yOff: 1.01, fwdOff: 0.18, shellTier: 3, dur: 0.30, widthMul: 0.88, intensity: 1.26, beatU: 0.29 }),
-        Object.freeze({ hand: "L", yawOff: -2.129, roll: -0.311, pitch:  0.154, spinDir:  1, radius: 1.82, yOff: 0.71, fwdOff: 0.24, shellTier: 3, dur: 0.42, widthMul: 0.92, intensity: 1.32 }),
+        Object.freeze({ hand: "L", yawOff: -2.164, roll: -0.085, pitch: -0.084, spinDir:  1, radius: 1.68, yOff: 1.07, fwdOff: 0.18, shellTier: 3, dur: 0.30, widthMul: 0.88, intensity: 1.26, beatU: 0.29 }),
+        Object.freeze({ hand: "L", yawOff: -2.199, roll: -0.278, pitch: -0.175, spinDir:  1, radius: 1.82, yOff: 0.65, fwdOff: 0.24, shellTier: 3, dur: 0.42, widthMul: 0.92, intensity: 1.32 }),
       ]),
       9: Object.freeze([
         Object.freeze({ hand: "R", yawOff:  2.304, roll:  0.284, pitch: -0.396, spinDir: -1, radius: 1.52, yOff: 0.94, fwdOff: 0.20, shellTier: 2, dur: 0.24, widthMul: 0.82, intensity: 1.22 }),
@@ -911,8 +911,8 @@
         Object.freeze({ hand: "R", yawOff: -1.326, roll: -0.756, pitch:  1.465, spinDir:  1, radius: 1.76, yOff: 0.73, fwdOff: 0.28, shellTier: 3, dur: 0.42, widthMul: 0.90, intensity: 1.34, beatU: 0.44 }),
       ]),
       11: Object.freeze([
-        Object.freeze({ hand: "R", yawOff: -2.304, roll: -0.079, pitch: -0.482, spinDir:  1, radius: 1.44, yOff: 1.24, fwdOff: 0.24, shellTier: 2, dur: 0.26, widthMul: 0.80, intensity: 1.24, beatU: 0.26 }),
-        Object.freeze({ hand: "R", yawOff:  1.466, roll: -0.895, pitch: -1.520, spinDir: -1, radius: 1.52, yOff: 1.28, fwdOff: 0.26, shellTier: 2, dur: 0.30, widthMul: 0.82, intensity: 1.28 }),
+        Object.freeze({ hand: "R", yawOff: -2.234, roll: -0.308, pitch: -0.298, spinDir:  1, radius: 1.44, yOff: 1.24, fwdOff: 0.24, shellTier: 2, dur: 0.26, widthMul: 0.80, intensity: 1.24, beatU: 0.26 }),
+        Object.freeze({ hand: "R", yawOff:  1.606, roll: -0.779, pitch: -1.488, spinDir: -1, radius: 1.52, yOff: 1.28, fwdOff: 0.26, shellTier: 2, dur: 0.30, widthMul: 0.82, intensity: 1.28 }),
       ]),
       12: Object.freeze([
         Object.freeze({ hand: "R", yawOff: -2.548, roll:  0.113, pitch: -1.089, spinDir:  1, radius: 1.46, yOff: 0.94, fwdOff: 0.20, shellTier: 2, dur: 0.24, widthMul: 0.80, intensity: 1.22 }),
@@ -1062,29 +1062,10 @@
         slot.offY = followMeta.offY;
         slot.offZ = followMeta.offZ;
       }
-      if (!isSingleSword) {
-        // 2-shell echo lag: trails slightly behind the primary unspool like a spring echo
-        const slot2 = pushCrescentShell(x, y + 0.04, z, yaw - 0.10 * slot.spinDir, (roll || 0) + 0.18, (pitch || 0) + 0.12, baseRad * 0.90, violetCol, spinDir, baseDur * 1.10, baseWidth * 0.96, baseInt * wakeMul, baseSeed + 103.1, 2, vfxTierFrac);
-        if (followMeta && followMeta.stage > 0) {
-          slot2.followStage = followMeta.stage;
-          slot2.offX = followMeta.offX;
-          slot2.offY = followMeta.offY + 0.04;
-          slot2.offZ = followMeta.offZ;
-        }
-        // 3-shell heavy/art/finisher tier: wide outer whip
-        if (tier === 3) {
-          const slot3 = pushCrescentShell(x, y - 0.03, z, yaw - 0.10 * slot.spinDir, (roll || 0) - 0.14, (pitch || 0) - 0.09, baseRad * 1.05, violetCol, spinDir, baseDur * 0.85, baseWidth * 1.05, baseInt * 0.28, baseSeed + 107.4, 2, vfxTierFrac);
-          if (followMeta && followMeta.stage > 0) {
-            slot3.followStage = followMeta.stage;
-            slot3.offX = followMeta.offX;
-            slot3.offY = followMeta.offY - 0.03;
-            slot3.offZ = followMeta.offZ;
-          }
-        }
-      }
+      // 1 Hit = 1 Crisp Crescent (stacked slot2/slot3 echo shells removed for visual clarity)
 
-      // Tier-scaled rim sparks flying tangentially off the bright crescent edge
-      const sparkCount = vfxTierNum === 1 ? 2 : (vfxTierNum === 2 ? 4 : 7);
+      // Tier-scaled rim sparks flying tangentially off the bright crescent edge (capped 2-5)
+      const sparkCount = vfxTierNum === 1 ? 2 : (vfxTierNum === 2 ? 3 : 5);
       for (let i = 0; i < sparkCount; i++) {
         const pt = allocParticle();
         const u = 0.18 + (i / Math.max(1, sparkCount - 1)) * 0.68 + (Math.random() - 0.5) * 0.08;
@@ -1504,6 +1485,34 @@
     let prevMoveSeq = -1;
     let firedHitMask = 0;
     let slashFiredMask = 0;
+    // Live crescent hitbox records indexed by beat/hitIdx: { offX, offZ, radius, stage, moveSeq }
+    const _liveSlashArcs = [];
+    const _b3ArcBuf = new Float32Array(9 * 3);
+    const _b3Meta = {};
+
+    // ---- HITBOX DEBUG OVERLAY (Default ON; toggle with key [B] or window.__HITBOX_DEBUG__) ----
+    if (typeof window !== "undefined" && typeof window.__HITBOX_DEBUG__ === "undefined") {
+      window.__HITBOX_DEBUG__ = true;
+    }
+    const _hbLastArc = { valid: false, cx: 0, cz: 0, y: 0, rFwd: 0, rSide: 0, fwdX: 0, fwdZ: 1, age: 99, stage: 0 };
+    const _hbSnapR = { valid: false, b0x: 0, b0y: 0, b0z: 0, b1x: 0, b1y: 0, b1z: 0, hit: false, age: 99 };
+    const _hbSnapL = { valid: false, b0x: 0, b0y: 0, b0z: 0, b1x: 0, b1y: 0, b1z: 0, hit: false, age: 99 };
+    const _hbLastMsg = { text: "HITBOX READY - swing near a dummy", kind: "idle", age: 0 };
+    function _setHbMsg(text, kind) {
+      _hbLastMsg.text = text;
+      _hbLastMsg.kind = kind;
+      _hbLastMsg.age = 0;
+    }
+    if (typeof window !== "undefined" && !window.__hbDebugKeyBound) {
+      window.__hbDebugKeyBound = true;
+      window.addEventListener("keydown", (ev) => {
+        if (ev.code === "KeyB" && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+          const tag = ev.target && ev.target.tagName;
+          if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+          window.__HITBOX_DEBUG__ = !window.__HITBOX_DEBUG__;
+        }
+      });
+    }
     let chargeVfxTimer = 0.0;
     let prevChargeTier = 0;
     const PAL_MOON_TEAL = PAL_VIOLET_DEEP;
@@ -1599,6 +1608,7 @@
 
       // 1) Move-specific companion visual effects (Dark Purple / Obsidian / Soft Lavender; crescents fire at windupEnd via slashFiredMask)
       const isFinalHit = !!(moveDef && Array.isArray(moveDef.hits) && hitIdx === moveDef.hits.length - 1);
+      const hasActiveCrescent = slashFiredMask !== 0;
       let eclipseShockwaveSpawned = false;
       if ((stage === 9 && isFinalHit) || stage === 10 || (stage === 12 && isFinalHit)) {
         triggerImpactFx(3, 0.060);
@@ -1634,7 +1644,7 @@
         if (stage === 10 || (stage === 9 && isFinalHit) || (stage === 12 && isFinalHit) || hit.vfxKind === "lions_claw") {
           spawnMonsoonEclipseGroundShockwave(impactX, impactY, impactZ, ringScale, ringScale * 0.68, hit.dustCount || 14);
           eclipseShockwaveSpawned = true;
-          if (hit.vfxKind === "lions_claw" || tier === 2) {
+          if (!hasActiveCrescent && (hit.vfxKind === "lions_claw" || tier === 2)) {
             spawnSlashArc(p.x + fwdX * 0.35, p.worldY + 0.16, p.z + fwdZ * 0.35, yaw, stage, PAL_ELUCIDATOR, 1.32, -0.18, 4.45);
             spawnSlashArc(p.x + fwdX * 0.35, p.worldY + 0.16, p.z + fwdZ * 0.35, yaw, stage, PAL_REPULSER, -1.32, -0.18, 4.45);
           }
@@ -1642,25 +1652,33 @@
           spawnGroundShockwaveRing(impactX, impactY, impactZ, 1.4, ringScale, 0.46, tier === 2 ? PAL_VIOLET_SOFT : PAL_VIOLET_MAIN);
           if (tier === 2) {
             spawnGroundShockwaveRing(impactX, impactY + 0.03, impactZ, 0.8, ringScale * 0.72, 0.32, PAL_VIOLET_CORE);
-            spawnSlashArc(p.x + fwdX * 0.35, p.worldY + 0.16, p.z + fwdZ * 0.35, yaw, stage, PAL_ELUCIDATOR, 1.32, -0.18, 4.45);
-            spawnSlashArc(p.x + fwdX * 0.35, p.worldY + 0.16, p.z + fwdZ * 0.35, yaw, stage, PAL_REPULSER, -1.32, -0.18, 4.45);
+            if (!hasActiveCrescent) {
+              spawnSlashArc(p.x + fwdX * 0.35, p.worldY + 0.16, p.z + fwdZ * 0.35, yaw, stage, PAL_ELUCIDATOR, 1.32, -0.18, 4.45);
+              spawnSlashArc(p.x + fwdX * 0.35, p.worldY + 0.16, p.z + fwdZ * 0.35, yaw, stage, PAL_REPULSER, -1.32, -0.18, 4.45);
+            }
           }
           spawnRadialDust(impactX, impactY, impactZ, hit.dustCount || 14, 0.32, 3.2, 0.44, 1.35, 0.66, null);
         }
       } else if (hit.vfxKind === "thrust") {
         const thrustScale = Math.max(2.40, (hit.range || 3.6) * 0.68);
         spawnPiercingThrustCone(p.x, p.worldY, p.z, yaw, 2.6, thrustScale + 0.6, PAL_VIOLET_SOFT);
-        spawnSlashArc(p.x + fwdX * 0.45, p.worldY + 0.08, p.z + fwdZ * 0.45, yaw, stage, PAL_REPULSER, 0.14, 0.0, thrustScale);
+        if (!hasActiveCrescent) {
+          spawnSlashArc(p.x + fwdX * 0.45, p.worldY + 0.08, p.z + fwdZ * 0.45, yaw, stage, PAL_REPULSER, 0.14, 0.0, thrustScale);
+        }
         spawnRadialDust(p.x - fwdX * 0.35, p.worldY, p.z - fwdZ * 0.35, hit.dustCount || 6, 0.18, 2.4, 0.32, 0.92, 0.56, null);
       } else if (hit.vfxKind === "skybreaker") {
-        spawnSlashArc(p.x + fwdX * 0.4, p.worldY + 0.2, p.z + fwdZ * 0.4, yaw, stage, PAL_STEEL_AMBER, Math.PI * 0.5, -0.35, 4.3);
+        if (!hasActiveCrescent) {
+          spawnSlashArc(p.x + fwdX * 0.4, p.worldY + 0.2, p.z + fwdZ * 0.4, yaw, stage, PAL_STEEL_AMBER, Math.PI * 0.5, -0.35, 4.3);
+        }
         spawnRadialDust(impactX, impactY, impactZ, hit.dustCount || 10, 0.26, 2.6, 0.38, 1.10, 0.60, null);
       } else if (hit.vfxKind === "spin" || hit.vfxKind === "whirlwind" || hit.vfxKind === "whirlwind_fin") {
         const haloScale = Math.max(2.65, (hit.range || 3.8) * 0.76);
         const isFin = hit.vfxKind === "whirlwind_fin";
         const rightHaloCol = isFin ? PAL_VIOLET_SOFT : PAL_ELUCIDATOR;
-        spawnSlashArc(p.x, p.worldY + 0.06, p.z, yaw + hitIdx * 0.9, stage, rightHaloCol, 0.10, 0.0, haloScale);
-        spawnSlashArc(p.x, p.worldY + 0.14, p.z, yaw + Math.PI + hitIdx * 0.9, stage, PAL_REPULSER, -0.10, 0.0, haloScale * 0.96);
+        if (!hasActiveCrescent) {
+          spawnSlashArc(p.x, p.worldY + 0.06, p.z, yaw + hitIdx * 0.9, stage, rightHaloCol, 0.10, 0.0, haloScale);
+          spawnSlashArc(p.x, p.worldY + 0.14, p.z, yaw + Math.PI + hitIdx * 0.9, stage, PAL_REPULSER, -0.10, 0.0, haloScale * 0.96);
+        }
         if (isFin) {
           spawnGroundShockwaveRing(p.x, p.worldY, p.z, 1.8, 5.4, 0.38, PAL_VIOLET_SOFT);
           spawnGroundShockwaveRing(p.x, p.worldY + 0.03, p.z, 1.1, 4.4, 0.28, PAL_VIOLET_MAIN);
@@ -1669,23 +1687,25 @@
         }
         spawnRadialDust(p.x, p.worldY, p.z, hit.dustCount || 6, 1.35, 2.5, 0.36, 1.05, 0.50, null);
       } else {
-        const arcScale = Math.max(2.35, (hit.range || 3.4) * 0.72);
-        const altSign = (hitIdx % 2 === 0) ? 1.0 : -1.0;
-        if (stage === 1) {
-          spawnSlashArc(p.x, p.worldY + 0.08, p.z, yaw - 0.18, stage, PAL_ELUCIDATOR, 0.44, 0.06, arcScale);
-        } else if (stage === 2) {
-          spawnSlashArc(p.x, p.worldY + 0.06, p.z, yaw + 0.22, stage, PAL_REPULSER, 0.08, -0.04, arcScale);
-        } else if (stage === 11) {
-          spawnSlashArc(p.x + fwdX * 0.25, p.worldY + 0.16, p.z + fwdZ * 0.25, yaw, stage, PAL_ELUCIDATOR, 1.18, -0.22, arcScale * 0.96);
-          spawnSlashArc(p.x + fwdX * 0.25, p.worldY + 0.16, p.z + fwdZ * 0.25, yaw, stage, PAL_REPULSER, -1.18, -0.22, arcScale * 0.96);
-        } else {
-          const rollA = (stage === 4 || stage === 9) ? 0.12 : 0.38 * altSign;
-          const rollB = (stage === 4 || stage === 9) ? -0.14 : -0.36 * altSign;
-          const colA = (hitIdx % 2 === 0) ? PAL_ELUCIDATOR : PAL_REPULSER;
-          const colB = (hitIdx % 2 === 0) ? PAL_REPULSER : PAL_ELUCIDATOR;
-          spawnSlashArc(p.x, p.worldY + 0.08, p.z, yaw - 0.22 * altSign, stage, colA, rollA, 0.04, arcScale);
-          if (hitIdx > 0 || stage === 3 || stage === 6 || stage === 9) {
-            spawnSlashArc(p.x, p.worldY + 0.14, p.z, yaw + 0.24 * altSign, stage, colB, rollB, -0.04, arcScale * 0.96);
+        if (!hasActiveCrescent) {
+          const arcScale = Math.max(2.35, (hit.range || 3.4) * 0.72);
+          const altSign = (hitIdx % 2 === 0) ? 1.0 : -1.0;
+          if (stage === 1) {
+            spawnSlashArc(p.x, p.worldY + 0.08, p.z, yaw - 0.18, stage, PAL_ELUCIDATOR, 0.44, 0.06, arcScale);
+          } else if (stage === 2) {
+            spawnSlashArc(p.x, p.worldY + 0.06, p.z, yaw + 0.22, stage, PAL_REPULSER, 0.08, -0.04, arcScale);
+          } else if (stage === 11) {
+            spawnSlashArc(p.x + fwdX * 0.25, p.worldY + 0.16, p.z + fwdZ * 0.25, yaw, stage, PAL_ELUCIDATOR, 1.18, -0.22, arcScale * 0.96);
+            spawnSlashArc(p.x + fwdX * 0.25, p.worldY + 0.16, p.z + fwdZ * 0.25, yaw, stage, PAL_REPULSER, -1.18, -0.22, arcScale * 0.96);
+          } else {
+            const rollA = (stage === 4 || stage === 9) ? 0.12 : 0.38 * altSign;
+            const rollB = (stage === 4 || stage === 9) ? -0.14 : -0.36 * altSign;
+            const colA = (hitIdx % 2 === 0) ? PAL_ELUCIDATOR : PAL_REPULSER;
+            const colB = (hitIdx % 2 === 0) ? PAL_REPULSER : PAL_ELUCIDATOR;
+            spawnSlashArc(p.x, p.worldY + 0.08, p.z, yaw - 0.22 * altSign, stage, colA, rollA, 0.04, arcScale);
+            if (hitIdx > 0 || stage === 3 || stage === 6 || stage === 9) {
+              spawnSlashArc(p.x, p.worldY + 0.14, p.z, yaw + 0.24 * altSign, stage, colB, rollB, -0.04, arcScale * 0.96);
+            }
           }
         }
         if (hit.dustCount > 0) {
@@ -1703,21 +1723,80 @@
         : null;
       if (!monsters || monsters.length === 0) return;
 
-      const range = hit.range || 2.05;
+      // Drive hit range directly from the active rendered crescent (per hitIdx, falling back to beat 0 for single-sword multi-hit)
+      const curMoveSeq = p.attackMoveSeq || 0;
+      const arcByHit = _liveSlashArcs[hitIdx];
+      const arcBeat0 = _liveSlashArcs[0];
+      const liveArc = (arcByHit && arcByHit.stage === stage && arcByHit.moveSeq === curMoveSeq)
+        ? arcByHit
+        : ((arcBeat0 && arcBeat0.stage === stage && arcBeat0.moveSeq === curMoveSeq) ? arcBeat0 : null);
+      const cxRef = liveArc ? (p.x + liveArc.offX) : p.x;
+      const czRef = liveArc ? (p.z + liveArc.offZ) : p.z;
+      const range = liveArc ? (liveArc.radius * 0.96) : Math.min(hit.range || 1.65, 1.85);
+      // Forward-elongated ellipse hitbox (spins stay 360° circular)
+      const isWideSpin = hit.vfxKind === "spin" || hit.vfxKind === "whirlwind" || hit.vfxKind === "whirlwind_fin";
+      // Narrow forward-pointing ellipse pushed ahead of the hero (back edge near heels, long forward reach)
+      const ellFwdBias = isWideSpin ? 0.0 : 0.92;
+      const ellCX = cxRef + fwdX * ellFwdBias;
+      const ellCZ = czRef + fwdZ * ellFwdBias;
+      const rFwd = isWideSpin ? range : (range * 1.18);
+      const rSide = isWideSpin ? range : (range * 0.78);
       const dmgMin = hit.dmgMin || 26;
       const dmgSpan = hit.dmgSpan || 10;
       const minDot = hit.minDot !== undefined ? hit.minDot : 0.10;
       const knockForce = (hit.knock || 5.0) * (0.92 + 0.16 * tier);
       const isSingleSwordHit = !!(heroSys && heroSys.animState && heroSys.animState.twoHandSingleSword);
       let hitCount = 0;
+      let _hbAnyDummyInLoop = false;
+      let _hbClosestReason = "";
+      let _hbClosestDist = Infinity;
+
+      // Update frozen hit.u crescent & blade snapshots for Hitbox Debug
+      if (liveArc) {
+        _hbLastArc.valid = true;
+        _hbLastArc.cx = ellCX;
+        _hbLastArc.cz = ellCZ;
+        _hbLastArc.y = p.worldY + 0.04;
+        _hbLastArc.rFwd = rFwd;
+        _hbLastArc.rSide = rSide;
+        _hbLastArc.fwdX = fwdX;
+        _hbLastArc.fwdZ = fwdZ;
+        _hbLastArc.age = 0;
+        _hbLastArc.stage = stage;
+      }
+      if (swBaseR && swTipR) {
+        _hbSnapR.valid = true; _hbSnapR.hit = false; _hbSnapR.age = 0;
+        _hbSnapR.b0x = swBaseR[0]; _hbSnapR.b0y = swBaseR[1]; _hbSnapR.b0z = swBaseR[2];
+        _hbSnapR.b1x = swTipR[0];  _hbSnapR.b1y = swTipR[1];  _hbSnapR.b1z = swTipR[2];
+      }
+      if (!isSingleSwordHit && swBaseL && swTipL) {
+        _hbSnapL.valid = true; _hbSnapL.hit = false; _hbSnapL.age = 0;
+        _hbSnapL.b0x = swBaseL[0]; _hbSnapL.b0y = swBaseL[1]; _hbSnapL.b0z = swBaseL[2];
+        _hbSnapL.b1x = swTipL[0];  _hbSnapL.b1y = swTipL[1];  _hbSnapL.b1z = swTipL[2];
+      }
 
       for (let i = 0; i < monsters.length; i++) {
         const m = monsters[i];
         if (m.dead) continue;
+        // Forward-elongated ellipse test in hero-facing frame (matches rendered crescent + lunge reach)
+        const oxEll = m.x - ellCX;
+        const ozEll = m.z - ellCZ;
+        const locFwd = oxEll * fwdX + ozEll * fwdZ;
+        const locSide = oxEll * fwdZ - ozEll * fwdX;
+        const ellNorm = Math.hypot(locSide / (rSide + m.radius), locFwd / (rFwd + m.radius));
+        const distArc = Math.hypot(m.x - cxRef, m.z - czRef);
+        if (ellNorm > 1.0) {
+          if (m.isDummy && distArc < _hbClosestDist) {
+            _hbClosestDist = distArc;
+            _hbClosestReason = "MISS ellipse: e=" + ellNorm.toFixed(2) + ">1 (f=" + locFwd.toFixed(2) + "/" + (rFwd + m.radius).toFixed(2) + " s=" + Math.abs(locSide).toFixed(2) + "/" + (rSide + m.radius).toFixed(2) + ")";
+          }
+          continue;
+        }
+        if (m.isDummy) _hbAnyDummyInLoop = true;
+        // Knockback direction & forward cone remain hero-centric
         const dx = m.x - p.x;
         const dz = m.z - p.z;
         const dist = Math.hypot(dx, dz);
-        if (dist > range + m.radius) continue;
 
         const invD = dist > 0.001 ? 1.0 / dist : 1.0;
         const dirX = dist > 0.001 ? dx * invD : fwdX;
@@ -1750,18 +1829,187 @@
             }
           }
         }
-        if (!bladeHit && dist > 0.25 && minDot > -0.99) {
-          const dot = dirX * fwdX + dirZ * fwdZ;
-          if (dot < minDot) continue;
+        if (!bladeHit) {
+          // Ellipse gate above already enforces exact forward/side reach; keep tight cone check for non-spins
+          if (dist > 0.25 && !isWideSpin) {
+            const effMinDot = Math.max(minDot, 0.48);
+            const dot = dirX * fwdX + dirZ * fwdZ;
+            if (dot < effMinDot) {
+              if (m.isDummy && distArc < _hbClosestDist) {
+                _hbClosestDist = distArc;
+                _hbClosestReason = "MISS cone: dot=" + dot.toFixed(2) + " < " + effMinDot.toFixed(2) + " (S" + stage + ":H" + hitIdx + ")";
+              }
+              continue;
+            }
+          }
         }
 
         hitCount++;
         const comboBonus = 1.0 + Math.min(0.45, comboHits * 0.035);
-        const dmg = Math.round((dmgMin + Math.random() * dmgSpan) * chargeMult * comboBonus);
+        let dmg = Math.round((dmgMin + Math.random() * dmgSpan) * chargeMult * comboBonus);
+        let hitZoneY = m.y + 0.88 + (Math.random() - 0.5) * 0.22;
         const isBoss = m.type === 2;
         const kMult = isBoss ? 1.08 : 1.48;
 
+        // Modern Combat Physics: Multi-Zone Body Hitbox + Hasuji Edge + Cleave Falloff + Sweet-Spot + Momentum + 5-Part Sever!
         if (m.isDummy) {
+          const _zones = [
+            { id: "HEAD",  dx:  0.00, radius: 0.24, yMin: 1.38, yMax: 1.72, mult: 1.50, maxHp: 100, cutDrag: 0.55 },
+            { id: "TORSO", dx:  0.00, radius: 0.30, yMin: 0.71, yMax: 1.33, mult: 1.00, maxHp: 200, cutDrag: 0.70 },
+            { id: "ARM_L", dx:  0.42, radius: 0.14, yMin: 1.12, yMax: 1.38, mult: 0.75, maxHp: 80,  cutDrag: 0.50 },
+            { id: "ARM_R", dx: -0.42, radius: 0.14, yMin: 1.12, yMax: 1.38, mult: 0.75, maxHp: 80,  cutDrag: 0.50 },
+            { id: "LEGS",  dx:  0.00, radius: 0.24, yMin: 0.00, yMax: 0.71, mult: 0.85, maxHp: 120, cutDrag: 0.40 },
+          ];
+          const _falloff = [1.00, 0.55, 0.30];
+          const b0 = (hitByLeftBlade && swBaseL) ? swBaseL : swBaseR;
+          const b1 = (hitByLeftBlade && swTipL)  ? swTipL  : swTipR;
+          const pT = (hitByLeftBlade && _hasPrevBladeL) ? _prevTipL : _prevTipR;
+          const mSw = (heroSys && heroSys.rig) ? (hitByLeftBlade && heroSys.rig.mSwordL ? heroSys.rig.mSwordL : heroSys.rig.mSword) : null;
+
+          // Hasuji sharp-edge (±X) multiplier & initial momentum budget
+          let hasujiMult = 1.0;
+          let momentum = 1.0;
+          let edgeIsSlap = false;
+          if (mSw && b1 && pT) {
+            const vx = b1[0] - pT[0], vy = b1[1] - pT[1], vz = b1[2] - pT[2];
+            const bLen = Math.hypot(mSw[4], mSw[5], mSw[6]) || 1;
+            const bx = mSw[4]/bLen, by = mSw[5]/bLen, bz = mSw[6]/bLen;
+            const eLen = Math.hypot(mSw[0], mSw[1], mSw[2]) || 1;
+            const ex = mSw[0]/eLen, ey = mSw[1]/eLen, ez = mSw[2]/eLen;
+            const vd = vx*bx + vy*by + vz*bz;
+            const px = vx - bx*vd, py = vy - by*vd, pz = vz - bz*vd;
+            const pL = Math.hypot(px, py, pz);
+            if (pL > 0.002) {
+              const cosE = Math.min(1, Math.max(0, Math.abs((px*ex + py*ey + pz*ez) / pL)));
+              const deg = Math.acos(cosE) * 57.2957795;
+              if (deg <= 30) { hasujiMult = 1.25; momentum = 1.15; }
+              else if (deg <= 60) { hasujiMult = 0.90; momentum = 0.85; }
+              else { hasujiMult = 0.45; momentum = 0.50; edgeIsSlap = true; }
+            }
+          }
+
+          // Forgiving gameplay blade thickness/width padding (+0.18m) so swings feel snappy, not razor-strict
+          const BLADE_HIT_PAD = 0.18;
+          // Analytic segment-vs-cylinder hit test across all 5 body zones (current + previous swept frame)
+          const hitList = [];
+          const testZoneSeg = (s0, s1) => {
+            if (!s0 || !s1) return;
+            const dx = s1[0]-s0[0], dy = s1[1]-s0[1], dz = s1[2]-s0[2];
+            const a = dx*dx + dz*dz;
+            for (let zi = 0; zi < _zones.length; zi++) {
+              const z = _zones[zi];
+              if (hitList.some((h) => h.z.id === z.id)) continue;
+              const cx = m.x + z.dx, cz = m.z;
+              const effR = z.radius + BLADE_HIT_PAD;
+              const yLo = m.y + z.yMin - BLADE_HIT_PAD * 0.45, yHi = m.y + z.yMax + BLADE_HIT_PAD * 0.45;
+              let bestT = Infinity;
+              if (a > 1e-8) {
+                const ox = s0[0]-cx, oz = s0[2]-cz;
+                const bb = 2*(ox*dx + oz*dz), cc = ox*ox + oz*oz - effR*effR;
+                const disc = bb*bb - 4*a*cc;
+                if (disc >= 0) {
+                  const sqD = Math.sqrt(disc);
+                  for (const tt of [(-bb-sqD)/(2*a), (-bb+sqD)/(2*a)]) {
+                    if (tt >= 0 && tt <= 1) {
+                      const yy = s0[1] + dy*tt;
+                      if (yy >= yLo && yy <= yHi && tt < bestT) bestT = tt;
+                    }
+                  }
+                }
+              }
+              if (Math.abs(dy) > 1e-6) {
+                for (const capY of [yLo, yHi]) {
+                  const tt = (capY - s0[1]) / dy;
+                  if (tt >= 0 && tt <= 1 && tt < bestT) {
+                    if (Math.hypot(s0[0]+dx*tt-cx, s0[2]+dz*tt-cz) <= effR + 1e-4) bestT = tt;
+                  }
+                }
+              }
+              if (Number.isFinite(bestT)) hitList.push({ z, t: bestT, y: s0[1] + dy * bestT });
+            }
+          };
+          testZoneSeg(b0, b1);
+          if (hitList.length === 0 && !hitByLeftBlade && _hasPrevBladeR) testZoneSeg(_prevBaseR, _prevTipR);
+          if (hitList.length === 0 && hitByLeftBlade && _hasPrevBladeL) testZoneSeg(_prevBaseL, _prevTipL);
+          // Swept-arc recovery: if the single instant hit.u frame missed, test the real swept blade-tip arc
+          // across the active swing window so fast horizontal/diagonal slashes connect on the actual crossed zone.
+          if (hitList.length === 0 && heroSys && typeof heroSys.sampleClipBladeArc === "function") {
+            const uMid = hit.u || 0.35;
+            const uA = clamp(uMid - 0.14, 0.0, 0.90);
+            const uB = clamp(uMid + 0.16, uA + 0.08, 0.98);
+            const nArc = heroSys.sampleClipBladeArc(stage, hitByLeftBlade ? "L" : "R", uA, uB, _b3ArcBuf, 9, _b3Meta);
+            const tmpA = [0, 0, 0], tmpB = [0, 0, 0];
+            // 1) Tip-to-tip swept arc path
+            for (let k = 0; k + 1 < nArc; k++) {
+              tmpA[0] = _b3ArcBuf[k * 3];       tmpA[1] = _b3ArcBuf[k * 3 + 1];       tmpA[2] = _b3ArcBuf[k * 3 + 2];
+              tmpB[0] = _b3ArcBuf[(k + 1) * 3]; tmpB[1] = _b3ArcBuf[(k + 1) * 3 + 1]; tmpB[2] = _b3ArcBuf[(k + 1) * 3 + 2];
+              testZoneSeg(tmpA, tmpB);
+            }
+            // 2) Full-blade radial sweep (shoulder/hilt -> tip along active arc) for close-range hits inside tip radius
+            if (hitList.length === 0) {
+              tmpA[0] = p.x;
+              tmpA[1] = p.worldY + 1.05;
+              tmpA[2] = p.z;
+              for (let k = 0; k < nArc; k++) {
+                tmpB[0] = _b3ArcBuf[k * 3];
+                tmpB[1] = _b3ArcBuf[k * 3 + 1];
+                tmpB[2] = _b3ArcBuf[k * 3 + 2];
+                testZoneSeg(tmpA, tmpB);
+              }
+            }
+          }
+          // TRUE HITBOX: if the blade segment AND swept arc missed all 5 body zones on a dummy, treat as a real MISS (no fake TORSO hit!)
+          if (hitList.length === 0) {
+            hitCount--;
+            if (distArc < _hbClosestDist) {
+              _hbClosestDist = distArc;
+              _hbClosestReason = "MISS 5-zone: blade off body @ hit.u=" + (hit.u || 0).toFixed(2) + " (d=" + distArc.toFixed(2) + "/" + range.toFixed(2) + ")";
+            }
+            continue;
+          }
+          if (hitByLeftBlade) _hbSnapL.hit = true;
+          else _hbSnapR.hit = true;
+          hitList.sort((u, v) => u.t - v.t);
+
+          if (!m.partHp) m.partHp = { HEAD: 100, TORSO: 200, ARM_L: 80, ARM_R: 80, LEGS: 120 };
+          if (!m.brokenParts) m.brokenParts = {};
+
+          let totSwingDmg = 0;
+          hitZoneY = hitList[0].y;
+          for (let hi = 0; hi < hitList.length; hi++) {
+            const zh = hitList[hi];
+            const z = zh.z;
+            if (momentum <= 0) break; // non-blocking STOP CLEAVE: animation flows smoothly!
+            const broken = !!m.brokenParts[z.id];
+            const cleaveMult = _falloff[Math.min(_falloff.length - 1, hi)];
+            const sweetMult = (zh.t >= 0.55 && zh.t <= 0.95) ? 1.00 : (zh.t < 0.25 ? 0.72 : 0.88);
+            const partDmg = Math.max(1, Math.round(dmg * z.mult * hasujiMult * cleaveMult * sweetMult * (broken ? 1.30 : 1.00)));
+            totSwingDmg += partDmg;
+            if (!broken) {
+              momentum = Math.max(0, momentum - z.cutDrag * (edgeIsSlap ? 1.35 : 1.00));
+              m.partHp[z.id] = Math.max(0, (m.partHp[z.id] ?? z.maxHp) - partDmg);
+              if (m.partHp[z.id] === 0 && m.partPhys && m.partPhys[z.id] && m.partPhys[z.id].state === "attached") {
+                m.brokenParts[z.id] = true;
+                const pp = m.partPhys[z.id];
+                pp.state = "flying";
+                pp.timer = 0;
+                const spd = z.id === "HEAD" ? 3.2 : 2.4;
+                pp.px = pp.py = pp.pz = pp.rx = pp.ry = pp.rz = 0;
+                pp.vx = dirX * spd + (Math.random() - 0.5) * 0.8;
+                pp.vy = (z.id === "HEAD" ? 3.6 : (z.id === "LEGS" ? 2.1 : 2.8));
+                pp.vz = dirZ * spd + 0.6;
+                pp.wx = (dirZ >= 0 ? -1 : 1) * (4.5 + Math.random() * 2.5);
+                pp.wy = (Math.random() - 0.5) * 5.0;
+                pp.wz = (dirX >= 0 ? 1 : -1) * (4.2 + Math.random() * 2.5);
+                m.reviveFlash = 0.0;
+              }
+            }
+          }
+          dmg = Math.max(1, totSwingDmg);
+          _setHbMsg(
+            "HIT " + hitList.map((x) => x.z.id).join("+") + " (" + dmg + " dmg) [" + (edgeIsSlap ? "SLAP" : "EDGE") + "] d=" + distArc.toFixed(2) + "/" + range.toFixed(2),
+            "hit"
+          );
           m.hp = m.maxHp;
           m.dummyTotalDmg = (m.dummyTotalDmg || 0) + dmg;
           m.dummyLastDmg = dmg;
@@ -1798,7 +2046,7 @@
         }
 
         const hitX = m.x - dirX * (m.radius * 0.52);
-        const hitY = m.y + 0.88 + (Math.random() - 0.5) * 0.22;
+        const hitY = m.isDummy ? hitZoneY : (m.y + 0.88 + (Math.random() - 0.5) * 0.22);
         const hitZ = m.z - dirZ * (m.radius * 0.52);
         spawnHitSparks(hitX, hitY, hitZ, m.y, isHeavy ? 8 : 5, false, stage);
         spawnHitSliceCuts(hitX, hitY, hitZ, stage, isHeavy, hitIdx);
@@ -1820,6 +2068,11 @@
         }
       }
 
+      if (hitCount === 0 && _hbClosestReason) {
+        _setHbMsg(_hbClosestReason, "miss");
+      } else if (hitCount === 0 && !_hbAnyDummyInLoop) {
+        _setHbMsg("MISS: no target in range " + range.toFixed(2) + "m (S" + stage + ":H" + hitIdx + ")", "miss");
+      }
       if (hitCount > 0) {
         comboHits += hitCount;
         comboHitTimer = 3.2;
@@ -1960,6 +2213,159 @@
     let _lockTmpSX = 0.0;
     let _lockTmpSY = 0.0;
 
+    function drawHitboxDebugOverlay(ctx2d, w, h, playerPos, camState) {
+      const ex = camState.eye[0], ey = camState.eye[1], ez = camState.eye[2];
+      let fx = camState.forward[0], fy = camState.forward[1], fz = camState.forward[2];
+      const fLen = Math.hypot(fx, fy, fz) || 1.0;
+      fx /= fLen; fy /= fLen; fz /= fLen;
+      let rx = -fz, ry = 0.0, rz = fx;
+      const rLen = Math.hypot(rx, ry, rz) || 1.0;
+      rx /= rLen; ry /= rLen; rz /= rLen;
+      const ux = ry * fz - rz * fy;
+      const uy = rz * fx - rx * fz;
+      const uz = rx * fy - ry * fx;
+      const fovRad = ((camState.fov || 52) * Math.PI) / 180.0;
+      const halfH = h * 0.5, halfW = w * 0.5;
+      const focalY = halfH / Math.tan(fovRad * 0.5);
+
+      const proj = (wx, wy, wz) => {
+        const invZ = _projectLockPoint(wx, wy, wz, ex, ey, ez, rx, ry, rz, ux, uy, uz, fx, fy, fz, focalY, halfW, halfH);
+        return invZ ? [_lockTmpSX, _lockTmpSY] : null;
+      };
+      const drawRing = (cx, cy, cz, rad, segs, stroke, lw, dash) => {
+        ctx2d.beginPath();
+        let started = false;
+        for (let s = 0; s <= segs; s++) {
+          const a = (s / segs) * Math.PI * 2;
+          const pt = proj(cx + Math.cos(a) * rad, cy, cz + Math.sin(a) * rad);
+          if (!pt) { started = false; continue; }
+          if (!started) { ctx2d.moveTo(pt[0], pt[1]); started = true; }
+          else ctx2d.lineTo(pt[0], pt[1]);
+        }
+        ctx2d.strokeStyle = stroke;
+        ctx2d.lineWidth = lw;
+        ctx2d.setLineDash(dash || []);
+        ctx2d.stroke();
+        ctx2d.setLineDash([]);
+      };
+      const drawLine3 = (ax, ay, az, bx, by, bz, stroke, lw) => {
+        const p0 = proj(ax, ay, az);
+        const p1 = proj(bx, by, bz);
+        if (!p0 || !p1) return;
+        ctx2d.beginPath();
+        ctx2d.moveTo(p0[0], p0[1]);
+        ctx2d.lineTo(p1[0], p1[1]);
+        ctx2d.strokeStyle = stroke;
+        ctx2d.lineWidth = lw;
+        ctx2d.stroke();
+      };
+
+      ctx2d.save();
+      ctx2d.font = "10px 'IBM Plex Mono', monospace";
+      ctx2d.textAlign = "center";
+
+      // 1) Active / last forward-elongated ellipse hitbox ground ring
+      if (_hbLastArc.valid && _hbLastArc.age < 0.75) {
+        const a = Math.max(0, 1 - _hbLastArc.age / 0.75);
+        const fX = _hbLastArc.fwdX, fZ = _hbLastArc.fwdZ;
+        const sX = fZ, sZ = -fX;
+        ctx2d.beginPath();
+        let started = false;
+        const segs = 36;
+        for (let s = 0; s <= segs; s++) {
+          const ang = (s / segs) * Math.PI * 2;
+          const cf = Math.cos(ang) * _hbLastArc.rFwd;
+          const cs = Math.sin(ang) * _hbLastArc.rSide;
+          const wx = _hbLastArc.cx + fX * cf + sX * cs;
+          const wz = _hbLastArc.cz + fZ * cf + sZ * cs;
+          const pt = proj(wx, _hbLastArc.y, wz);
+          if (!pt) { started = false; continue; }
+          if (!started) { ctx2d.moveTo(pt[0], pt[1]); started = true; }
+          else ctx2d.lineTo(pt[0], pt[1]);
+        }
+        ctx2d.strokeStyle = `rgba(125,211,252,${(a * 0.92).toFixed(2)})`;
+        ctx2d.lineWidth = 1.9;
+        ctx2d.setLineDash([6, 4]);
+        ctx2d.stroke();
+        ctx2d.setLineDash([]);
+      }
+
+      // 2) Live dummy 5-zone hitbox cylinders + center distance label
+      const monsters = monstersSys && typeof monstersSys.getMonsters === "function" ? monstersSys.getMonsters() : null;
+      const _dbgZones = [
+        { id: "H",  dx:  0.00, r: 0.24, y0: 1.38, y1: 1.72, key: "HEAD" },
+        { id: "T",  dx:  0.00, r: 0.30, y0: 0.71, y1: 1.33, key: "TORSO" },
+        { id: "AL", dx:  0.42, r: 0.14, y0: 1.12, y1: 1.38, key: "ARM_L" },
+        { id: "AR", dx: -0.42, r: 0.14, y0: 1.12, y1: 1.38, key: "ARM_R" },
+        { id: "L",  dx:  0.00, r: 0.24, y0: 0.00, y1: 0.71, key: "LEGS" },
+      ];
+      if (monsters) {
+        for (let i = 0; i < monsters.length; i++) {
+          const m = monsters[i];
+          if (m.dead || !m.isDummy) continue;
+          const distHero = Math.hypot(m.x - playerPos.x, m.z - playerPos.z);
+          if (distHero > 12) continue;
+          for (let zi = 0; zi < _dbgZones.length; zi++) {
+            const z = _dbgZones[zi];
+            const broken = !!(m.brokenParts && m.brokenParts[z.key]);
+            const col = broken ? "rgba(248,113,113,0.45)" : "rgba(212,154,106,0.75)";
+            const cx = m.x + z.dx, cz = m.z;
+            drawRing(cx, m.y + z.y0, cz, z.r, 12, col, 1.0);
+            drawRing(cx, m.y + z.y1, cz, z.r, 12, col, 1.0);
+            drawLine3(cx - z.r, m.y + z.y0, cz, cx - z.r, m.y + z.y1, cz, col, 1.0);
+            drawLine3(cx + z.r, m.y + z.y0, cz, cx + z.r, m.y + z.y1, cz, col, 1.0);
+          }
+          const lbl = proj(m.x, m.y + 1.88, m.z);
+          if (lbl) {
+            ctx2d.fillStyle = "rgba(18,18,20,0.75)";
+            ctx2d.fillRect(lbl[0] - 28, lbl[1] - 10, 56, 13);
+            ctx2d.fillStyle = "#e4e4e7";
+            ctx2d.fillText(distHero.toFixed(2) + "m", lbl[0], lbl[1]);
+          }
+        }
+      }
+
+      // 3) Live sword blade segments
+      const swR0 = (heroSys && heroSys.swordBaseWorld) || (heroSys && heroSys.rig && heroSys.rig.swordBaseWorld);
+      const swR1 = (heroSys && heroSys.swordTipWorld)  || (heroSys && heroSys.rig && heroSys.rig.swordTipWorld);
+      const swL0 = (heroSys && heroSys.swordBaseWorldL) || (heroSys && heroSys.rig && heroSys.rig.swordBaseWorldL);
+      const swL1 = (heroSys && heroSys.swordTipWorldL)  || (heroSys && heroSys.rig && heroSys.rig.swordTipWorldL);
+      if (swR0 && swR1) drawLine3(swR0[0], swR0[1], swR0[2], swR1[0], swR1[1], swR1[2], "rgba(245,158,11,0.92)", 2.2);
+      if (swL0 && swL1) drawLine3(swL0[0], swL0[1], swL0[2], swL1[0], swL1[1], swL1[2], "rgba(96,165,250,0.92)", 2.2);
+
+      // 4) Frozen blade segments at exact instant hit.u ran (green=HIT, red=MISS)
+      if (_hbSnapR.valid && _hbSnapR.age < 1.1) {
+        const a = Math.max(0, 1 - _hbSnapR.age / 1.1);
+        const c = _hbSnapR.hit ? `rgba(74,222,128,${a.toFixed(2)})` : `rgba(248,113,113,${a.toFixed(2)})`;
+        drawLine3(_hbSnapR.b0x, _hbSnapR.b0y, _hbSnapR.b0z, _hbSnapR.b1x, _hbSnapR.b1y, _hbSnapR.b1z, c, 3.2);
+      }
+      if (_hbSnapL.valid && _hbSnapL.age < 1.1) {
+        const a = Math.max(0, 1 - _hbSnapL.age / 1.1);
+        const c = _hbSnapL.hit ? `rgba(74,222,128,${a.toFixed(2)})` : `rgba(248,113,113,${a.toFixed(2)})`;
+        drawLine3(_hbSnapL.b0x, _hbSnapL.b0y, _hbSnapL.b0z, _hbSnapL.b1x, _hbSnapL.b1y, _hbSnapL.b1z, c, 3.2);
+      }
+
+      // 5) Compact matte diagnostic badge (top-center, Anti-AI-Slop)
+      const txt = "HITBOX [B]: ON  |  " + _hbLastMsg.text;
+      ctx2d.font = "11px 'IBM Plex Mono', monospace";
+      const tw = ctx2d.measureText(txt).width + 22;
+      const bx = Math.round((w - tw) * 0.5);
+      const by = 52;
+      ctx2d.fillStyle = "rgba(18,18,20,0.84)";
+      ctx2d.strokeStyle = _hbLastMsg.kind === "hit" ? "rgba(74,222,128,0.55)" : (_hbLastMsg.kind === "miss" ? "rgba(248,113,113,0.55)" : "rgba(255,255,255,0.14)");
+      ctx2d.lineWidth = 1;
+      ctx2d.beginPath();
+      if (typeof ctx2d.roundRect === "function") ctx2d.roundRect(bx, by, tw, 24, 6);
+      else ctx2d.rect(bx, by, tw, 24);
+      ctx2d.fill();
+      ctx2d.stroke();
+      ctx2d.fillStyle = _hbLastMsg.kind === "hit" ? "#86efac" : (_hbLastMsg.kind === "miss" ? "#fca5a5" : "#d4d4d8");
+      ctx2d.textAlign = "left";
+      ctx2d.fillText(txt, bx + 11, by + 16);
+
+      ctx2d.restore();
+    }
+
     function drawLockCrystalOverlay(dt, playerPos, camState) {
       if (!_lockOverlayCanvas) {
         _lockOverlayCanvas = document.getElementById("lock-crystal-overlay");
@@ -1995,6 +2401,17 @@
       }
 
       ctx2d.clearRect(0, 0, w, h);
+
+      // ---- HITBOX DEBUG OVERLAY (draws even when unlocked) ----
+      const showHb = (typeof window !== "undefined" && window.__HITBOX_DEBUG__ === true);
+      if (showHb && camState && camState.eye && camState.forward) {
+        _hbLastArc.age += dt;
+        _hbSnapR.age += dt;
+        _hbSnapL.age += dt;
+        _hbLastMsg.age += dt;
+        drawHitboxDebugOverlay(ctx2d, w, h, playerPos, camState);
+      }
+
       if (_lockOverlayAlpha <= 0.01 || !camState || !camState.eye || !camState.forward) return;
 
       _lockOverlayTime += dt;
@@ -2101,6 +2518,7 @@
       if (newAttack || p.attackTimer <= 0 || p.attackStage <= 0) {
         firedHitMask = 0;
         slashFiredMask = 0;
+        _liveSlashArcs.length = 0;
         prevMoveSeq = curMoveSeq;
       }
       const atkU = (p.attackTimer > 0 && p.attackDur > 0) ? (1.0 - p.attackTimer / p.attackDur) : 0.0;
@@ -2212,6 +2630,7 @@
             const sFwdZ = Math.cos(sYaw);
             const heroRootY = (heroSys && heroSys.rig && heroSys.rig.mRoot) ? heroSys.rig.mRoot[13] : p.worldY;
             const singleSwordOneSlash = !!(heroSys && heroSys.animState && heroSys.animState.twoHandSingleSword) && (p.attackStage !== 9 && p.attackStage !== 12);
+            const hasBladeSampler = !!(heroSys && typeof heroSys.sampleClipBladeArc === "function");
             for (let si = 0; si < hits.length && si < specs.length; si++) {
               if (singleSwordOneSlash && si > 0) continue;
               const sBit = 1 << si;
@@ -2223,12 +2642,53 @@
               if ((heavyAnim && atkU >= beatU) || (!heavyAnim && newAttack && si === 0)) {
                 slashFiredMask |= sBit;
                 const baseDur = (moveDef.followEnd - moveDef.windupEnd) * moveDef.dur;
-                const syncedDur = (sp.dur || clamp(baseDur, 0.22, 0.42)) * 0.90;
-                const offX = sFwdX * (sp.fwdOff || 0.18);
-                const offY = sp.yOff || 1.12;
-                const offZ = sFwdZ * (sp.fwdOff || 0.18);
+                // Sync slash crescent lifetime to weighted moveDef.dur so VFX stays aligned through follow-through
+                const syncedDur = clamp(baseDur * 1.12, (sp.dur || 0.24) * 0.90, 0.54);
+                let offX = sFwdX * (sp.fwdOff || 0.18);
+                let offY = sp.yOff || 1.12;
+                let offZ = sFwdZ * (sp.fwdOff || 0.18);
+                let effRadius = sp.radius || 1.48;
+
+                // Blend crescent center & reach onto the ACTUAL sampled blade arc (fixes lateral drift across all 12 moves)
+                if (hasBladeSampler) {
+                  const uStart = clamp(beatU - 0.04, 0.0, 0.92);
+                  const uEnd = clamp(beatU + 0.24, uStart + 0.08, 0.98);
+                  const nPts = heroSys.sampleClipBladeArc(p.attackStage, sp.hand === "L" ? "L" : "R", uStart, uEnd, _b3ArcBuf, 9, _b3Meta);
+                  if (nPts >= 3) {
+                    let sumX = 0, sumY = 0, sumZ = 0;
+                    for (let bi = 0; bi < nPts; bi++) {
+                      sumX += _b3ArcBuf[bi * 3];
+                      sumY += _b3ArcBuf[bi * 3 + 1];
+                      sumZ += _b3ArcBuf[bi * 3 + 2];
+                    }
+                    const cx = sumX / nPts - p.x;
+                    const cy = sumY / nPts - heroRootY;
+                    const cz = sumZ / nPts - p.z;
+                    // Clamp live lateral/forward offset safely so spinning moves stay tightly centered on hero
+                    const cHoriz = Math.hypot(cx, cz);
+                    const cScale = cHoriz > 0.72 ? (0.72 / cHoriz) : 1.0;
+                    const liveOffX = cx * cScale;
+                    const liveOffZ = cz * cScale;
+                    const liveOffY = clamp(cy, 0.35, 1.95);
+                    offX = offX * 0.35 + liveOffX * 0.65;
+                    offZ = offZ * 0.35 + liveOffZ * 0.65;
+                    offY = offY * 0.35 + liveOffY * 0.65;
+                    // Measure mean distance of tip points to hero center to align crescent radius with real reach
+                    let rSum = 0;
+                    for (let bi = 0; bi < nPts; bi++) {
+                      const dx = _b3ArcBuf[bi * 3] - p.x;
+                      const dy = _b3ArcBuf[bi * 3 + 1] - (heroRootY + offY);
+                      const dz = _b3ArcBuf[bi * 3 + 2] - p.z;
+                      rSum += Math.hypot(dx, dy, dz);
+                    }
+                    const liveRad = clamp((rSum / nPts) * 0.96, 1.24, 2.05);
+                    effRadius = effRadius * 0.45 + liveRad * 0.55;
+                  }
+                }
+
                 const mtp = getMonsoonTierProfile(p.attackStage, sp.hand);
                 const effShellTier = (mtp.tier === 3) ? 3 : (sp.shellTier || 2);
+                _liveSlashArcs[si] = { offX, offZ, radius: effRadius, stage: p.attackStage, moveSeq: curMoveSeq };
                 spawnCrescentSlash(
                   p.x + offX,
                   heroRootY + offY,
@@ -2236,7 +2696,7 @@
                   sYaw + (sp.yawOff || 0.0),
                   sp.roll || 0.0,
                   sp.pitch || 0.0,
-                  sp.radius || 1.48,
+                  effRadius,
                   mtp.color,
                   sp.spinDir || 1.0,
                   syncedDur * mtp.durScale,

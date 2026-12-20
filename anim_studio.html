@@ -755,6 +755,8 @@
       recordCutMarkPoint,
       getInitialSwingMomentum,
       consumeCutMomentum,
+      computeForwardEllipseHitbox,
+      isInsideEllipseXZ,
     } from "./src/anim_studio/studio_engine.js";
 
     const STAGE_ORDER = [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 4];
@@ -1327,8 +1329,86 @@
         const activeZoneId = hitRec && hitRec.zone ? hitRec.zone.id : (hitRec && hitRec.zoneId ? hitRec.zoneId : null);
         const eCol = (st) => st === "SLAP" ? "#e06c75" : (st === "ANGLE" ? "#e0af68" : (st === "EDGE" ? "#6cc490" : "#8c909c"));
 
-        // Draw multi-zone wireframe body (HEAD / TORSO / ARM_L / ARM_R / LEGS)
+        // Draw forward-elongated ground hitbox ellipse (synced 1:1 with live game HITBOX [B])
+        const curSpec = getSpec(state.stage, state.beatIdx);
+        const isSpinMove = state.stage === 7 || state.stage === 8;
         const dz = state.dummyZ || 1.55;
+        const ell = computeForwardEllipseHitbox(curSpec, { x: 0, z: 0, yaw: 0 }, isSpinMove);
+        const ellCheck = isInsideEllipseXZ(0, dz, 0.30, ell);
+        const ellPts = [];
+        const ellSegs = 36;
+        for (let i = 0; i <= ellSegs; i++) {
+          const ang = (i / ellSegs) * Math.PI * 2;
+          const cf = Math.cos(ang) * ell.rFwd;
+          const cs = Math.sin(ang) * ell.rSide;
+          ellPts.push([ell.cx + ell.fwdX * cf + ell.fwdZ * cs, 0.03, ell.cz + ell.fwdZ * cf - ell.fwdX * cs]);
+        }
+        ctx.save();
+        ctx.setLineDash([6 * dpr, 4 * dpr]);
+        drawPolyline(ellPts, ellCheck.inside ? "rgba(125,211,252,0.88)" : "rgba(224,108,117,0.78)", 1.7);
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        // Draw dummy vertical centerline spine (x=0, z=dz) + Blade Arc Crossing Check (CL OK / CL WHIFF)
+        let clCross = null;
+        if (state.sampledArc && state.sampledArc.length > 1) {
+          const arcPtsCL = shiftZ(state.sampledArc);
+          for (let i = 0; i + 1 < arcPtsCL.length; i++) {
+            const p0 = arcPtsCL[i];
+            const p1 = arcPtsCL[i + 1];
+            const crosses = (p0[0] <= 0 && p1[0] >= 0) || (p0[0] >= 0 && p1[0] <= 0);
+            if (!crosses) continue;
+            const dxCL = p1[0] - p0[0];
+            const tCL = Math.abs(dxCL) > 1e-6 ? (-p0[0] / dxCL) : 0.5;
+            if (tCL < 0 || tCL > 1) continue;
+            const cy = p0[1] + (p1[1] - p0[1]) * tCL;
+            const cz = p0[2] + (p1[2] - p0[2]) * tCL;
+            if (cz > 0.05) {
+              const inBodyY = cy >= 0.00 && cy <= 1.72;
+              if (!clCross || (inBodyY && !clCross.inBodyY) || (inBodyY === clCross.inBodyY && Math.abs(cz - dz) < Math.abs(clCross.z - dz))) {
+                clCross = { y: cy, z: cz, inBodyY };
+              }
+            }
+          }
+        }
+        const clOk = !!(clCross && clCross.inBodyY);
+        const clColor = clOk ? "rgba(108, 196, 144, 0.85)" : "rgba(224, 108, 117, 0.85)";
+        drawPolyline([[0, 0.00, dz], [0, 1.92, dz]], clColor, 1.5, [4, 3]);
+        drawPolyline([[-0.09, 1.92, dz], [0.09, 1.92, dz]], clColor, 1.4);
+        if (clCross) {
+          // Draw depth indicator tick if arc crosses at different Z than dummy
+          if (Math.abs(clCross.z - dz) > 0.04) {
+            drawPolyline([[0, clCross.y, dz], [0, clCross.y, clCross.z]], clColor, 1.1, [2, 2]);
+          }
+          const pCL = projectPoint(studio.vp, [0, clCross.y, dz], w, h);
+          if (pCL) {
+            ctx.save();
+            ctx.fillStyle = clOk ? "#6cc490" : "#e06c75";
+            ctx.beginPath(); ctx.arc(pCL[0], pCL[1], 4.2 * dpr, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = "#121214";
+            ctx.lineWidth = 1.2 * dpr;
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+        const pCLLbl = projectPoint(studio.vp, [0, 2.02, dz], w, h);
+        if (pCLLbl) {
+          const clTxt = clOk ? `CL OK  y=${clCross.y.toFixed(2)}m` : (clCross ? `CL HIGH/LOW y=${clCross.y.toFixed(2)}m` : "CL WHIFF");
+          ctx.save();
+          ctx.font = `600 ${Math.round(9.5 * dpr)}px ui-monospace, Menlo, monospace`;
+          const tw = ctx.measureText(clTxt).width + 10 * dpr;
+          ctx.fillStyle = "rgba(18, 18, 20, 0.86)";
+          ctx.strokeStyle = clOk ? "rgba(108, 196, 144, 0.65)" : "rgba(224, 108, 117, 0.65)";
+          ctx.lineWidth = 1 * dpr;
+          ctx.fillRect(pCLLbl[0] - tw * 0.5, pCLLbl[1] - 9 * dpr, tw, 13 * dpr);
+          ctx.strokeRect(pCLLbl[0] - tw * 0.5, pCLLbl[1] - 9 * dpr, tw, 13 * dpr);
+          ctx.fillStyle = clOk ? "#86efac" : "#fca5a5";
+          ctx.textAlign = "center";
+          ctx.fillText(clTxt, pCLLbl[0], pCLLbl[1] + 0.5 * dpr);
+          ctx.restore();
+        }
+
+        // Draw multi-zone wireframe body (HEAD / TORSO / ARM_L / ARM_R / LEGS)
         const ringSegs = 18;
         const buildZoneRing = (cx, cz, rad, y) => {
           const pts = [];

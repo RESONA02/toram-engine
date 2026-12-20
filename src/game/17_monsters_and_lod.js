@@ -1091,20 +1091,132 @@
     const octPrevCount = new Int32Array(3);
     let impostorMode = "octahedral";
 
-    // Emit cel-shaded indestructible wooden & straw Training Dummy with spring-wobble tilt
+    // Emit cel-shaded indestructible wooden & straw Training Dummy with spring-wobble tilt & 5-part sever/revive
+    const _dPartMat = new Float32Array(16);
+    const _dTorsoPartMat = new Float32Array(16);
+    const _dTmpMat = new Float32Array(16);
+    const _dOutMat = new Float32Array(16);
+    const _dZones = ["HEAD", "TORSO", "ARM_L", "ARM_R", "LEGS"];
+    const _dFloorOff = { HEAD: -1.30, TORSO: -0.78, ARM_L: -1.04, ARM_R: -1.04, LEGS: -0.10 };
+    const _dMaxHp = { HEAD: 100, TORSO: 200, ARM_L: 80, ARM_R: 80, LEGS: 120 };
+    const C_DUMMY_CAP = hexToRgb3("#eab062");
+
+    function _ensureDummyPartState(m) {
+      if (!m.partHp) m.partHp = { HEAD: 100, TORSO: 200, ARM_L: 80, ARM_R: 80, LEGS: 120 };
+      if (!m.brokenParts) m.brokenParts = {};
+      if (!m.partPhys) {
+        m.partPhys = {};
+        for (let i = 0; i < _dZones.length; i++) {
+          m.partPhys[_dZones[i]] = {
+            state: "attached", px: 0, py: 0, pz: 0, vx: 0, vy: 0, vz: 0,
+            rx: 0, ry: 0, rz: 0, wx: 0, wy: 0, wz: 0, timer: 0,
+            sPx: 0, sPy: 0, sPz: 0, sRx: 0, sRy: 0, sRz: 0,
+          };
+        }
+      }
+    }
+
+    function _dMatMul(out, a, b) {
+      const a00=a[0],a01=a[1],a02=a[2],a03=a[3],a10=a[4],a11=a[5],a12=a[6],a13=a[7],a20=a[8],a21=a[9],a22=a[10],a23=a[11],a30=a[12],a31=a[13],a32=a[14],a33=a[15];
+      for (let c = 0; c < 4; c++) {
+        const k = c * 4, b0=b[k], b1=b[k+1], b2=b[k+2], b3=b[k+3];
+        out[k]   = a00*b0 + a10*b1 + a20*b2 + a30*b3;
+        out[k+1] = a01*b0 + a11*b1 + a21*b2 + a31*b3;
+        out[k+2] = a02*b0 + a12*b1 + a22*b2 + a32*b3;
+        out[k+3] = a03*b0 + a13*b1 + a23*b2 + a33*b3;
+      }
+    }
+
+    function _dMatTRS(out, px, py, pz, rx, ry, rz) {
+      const cx=Math.cos(rx),sx=Math.sin(rx),cy=Math.cos(ry),sy=Math.sin(ry),cz=Math.cos(rz),sz=Math.sin(rz);
+      out[0]=cy*cz; out[1]=sx*sy*cz+cx*sz; out[2]=-cx*sy*cz+sx*sz; out[3]=0;
+      out[4]=-cy*sz; out[5]=-sx*sy*sz+cx*cz; out[6]=cx*sy*sz+sx*cz; out[7]=0;
+      out[8]=sy; out[9]=-sx*cy; out[10]=cx*cy; out[11]=0;
+      out[12]=px; out[13]=py; out[14]=pz; out[15]=1;
+    }
+
+    function _makeDummyPartParent(m, zoneId, anchorY, baseParent, outMat) {
+      const pp = m.partPhys && m.partPhys[zoneId];
+      if (!pp || pp.state === "attached") return baseParent;
+      _dMatTRS(_dTmpMat, pp.px, anchorY + pp.py, pp.pz, pp.rx, pp.ry, pp.rz);
+      _dMatMul(outMat, baseParent, _dTmpMat);
+      _dMatTRS(_dTmpMat, 0, -anchorY, 0, 0, 0, 0);
+      _dMatMul(_dOutMat, outMat, _dTmpMat);
+      outMat.set(_dOutMat);
+      return outMat;
+    }
+
+    function _updateDummyPartPhysics(m, dt) {
+      _ensureDummyPartState(m);
+      if (m.reviveFlash > 0) m.reviveFlash = Math.max(0, m.reviveFlash - dt * 2.8);
+      const safeDt = Math.min(0.05, Math.max(0.001, dt));
+      for (let i = 0; i < _dZones.length; i++) {
+        const id = _dZones[i];
+        const pp = m.partPhys[id];
+        if (!pp || pp.state === "attached") continue;
+        pp.timer += safeDt;
+        if (pp.state === "flying") {
+          pp.vy -= 9.81 * safeDt;
+          pp.px += pp.vx * safeDt;
+          pp.py += pp.vy * safeDt;
+          pp.pz += pp.vz * safeDt;
+          pp.rx += pp.wx * safeDt;
+          pp.ry += pp.wy * safeDt;
+          pp.rz += pp.wz * safeDt;
+          const minY = _dFloorOff[id] ?? -0.8;
+          if (pp.py < minY) {
+            pp.py = minY;
+            pp.vy = Math.abs(pp.vy) > 0.35 ? -pp.vy * 0.35 : 0;
+            pp.vx *= 0.78; pp.vz *= 0.78;
+            pp.wx *= 0.75; pp.wy *= 0.75; pp.wz *= 0.75;
+          }
+          if (pp.timer >= 1.80) {
+            pp.state = "reassembling";
+            pp.timer = 0;
+            pp.sPx = pp.px; pp.sPy = pp.py; pp.sPz = pp.pz;
+            pp.sRx = pp.rx; pp.sRy = pp.ry; pp.sRz = pp.rz;
+          }
+        } else if (pp.state === "reassembling") {
+          const u = Math.min(1.0, pp.timer / 0.75);
+          const ease = 1.0 - Math.pow(1.0 - u, 3.0);
+          const arcLift = Math.sin(u * Math.PI) * 0.32;
+          pp.px = pp.sPx * (1.0 - ease);
+          pp.py = pp.sPy * (1.0 - ease) + arcLift;
+          pp.pz = pp.sPz * (1.0 - ease);
+          pp.rx = pp.sRx * (1.0 - ease);
+          pp.ry = pp.sRy * (1.0 - ease);
+          pp.rz = pp.sRz * (1.0 - ease);
+          if (u >= 1.0) {
+            pp.state = "attached";
+            pp.px = pp.py = pp.pz = pp.rx = pp.ry = pp.rz = 0;
+            pp.vx = pp.vy = pp.vz = pp.wx = pp.wy = pp.wz = 0;
+            m.partHp[id] = _dMaxHp[id] || 100;
+            delete m.brokenParts[id];
+            m.reviveFlash = 0.65;
+          }
+        }
+      }
+    }
+
     function pushTrainingDummy3D(m, lodAlpha) {
+      _ensureDummyPartState(m);
       const sc = m.sc || 1.0;
-      _activeHitFlash = m.hitFlash || 0.0;
+      _activeHitFlash = Math.min(1.0, (m.hitFlash || 0.0) + (m.reviveFlash || 0.0) * 0.5);
       _activeTelegraph = 0.0;
       const sq = m.hitSquash || 0.0;
       const scXZ = 1.0 + sq * 0.16;
       const scY  = 1.0 - sq * 0.18;
       setRootMat(_mRoot, m.x, m.y, m.z, m.yaw, scXZ, scY, scXZ);
 
-      // Fixed crossed oak base flat on terrain
-      pushBoxUnder(_mRoot, 0, 0.055 * sc, 0, 0, 0, 0, 0.88 * sc, 0.11 * sc, 0.18 * sc, C_DUMMY_DARK, lodAlpha, 0.24, 0.0, 0.90, 0.10);
-      pushBoxUnder(_mRoot, 0, 0.055 * sc, 0, 0, 0, 0, 0.18 * sc, 0.11 * sc, 0.88 * sc, C_DUMMY_DARK, lodAlpha, 0.24, 0.0, 0.90, 0.10);
-      pushBoxUnder(_mRoot, 0, 0.13 * sc,  0, 0, 0, 0, 0.30 * sc, 0.08 * sc, 0.30 * sc, C_DUMMY_WOOD, lodAlpha, 0.24, 0.0, 0.92, 0.12);
+      // Fixed crossed oak base (flies with LEGS when severed!)
+      const legsDet = m.partPhys.LEGS.state !== "attached";
+      const mLegsP = _makeDummyPartParent(m, "LEGS", 0.36 * sc, _mRoot, _dPartMat);
+      pushBoxUnder(mLegsP, 0, 0.055 * sc, 0, 0, 0, 0, 0.88 * sc, 0.11 * sc, 0.18 * sc, C_DUMMY_DARK, lodAlpha, 0.24, 0.0, 0.90, 0.10);
+      pushBoxUnder(mLegsP, 0, 0.055 * sc, 0, 0, 0, 0, 0.18 * sc, 0.11 * sc, 0.88 * sc, C_DUMMY_DARK, lodAlpha, 0.24, 0.0, 0.90, 0.10);
+      pushBoxUnder(mLegsP, 0, 0.13 * sc,  0, 0, 0, 0, 0.30 * sc, 0.08 * sc, 0.30 * sc, C_DUMMY_WOOD, lodAlpha, 0.24, 0.0, 0.92, 0.12);
+      if (legsDet) {
+        pushBoxUnder(_mRoot, 0, 0.02 * sc, 0, 0, 0, 0, 0.26 * sc, 0.03 * sc, 0.26 * sc, C_DUMMY_CAP, lodAlpha, 0.32, 0.45, 0.90, 0.10);
+      }
 
       // Spring-tilting central post & torso
       const hr = (m.hitReactTimer > 0 && m.hitReactDur > 0) ? Math.sin((m.hitReactTimer / m.hitReactDur) * Math.PI) : 0.0;
@@ -1113,29 +1225,54 @@
       const tiltZ = stWob * 0.45 + hr * 0.22 * (m.hitReactSide || 1);
       pushJoint(_mTorso, _mRoot, 0, 0.14 * sc, 0, tiltX, 0, tiltZ);
 
-      // Vertical timber post
-      pushBoxUnder(_mTorso, 0, 0.72 * sc, 0, 0, 0, 0, 0.14 * sc, 1.44 * sc, 0.14 * sc, C_DUMMY_WOOD, lodAlpha, 0.24, 0.0, 0.92, 0.12);
+      // Lower post (LEGS)
+      const mPostLow = _makeDummyPartParent(m, "LEGS", 0.36 * sc, _mTorso, _dPartMat);
+      pushBoxUnder(mPostLow, 0, 0.36 * sc, 0, 0, 0, 0, 0.14 * sc, 0.72 * sc, 0.14 * sc, C_DUMMY_WOOD, lodAlpha, 0.24, 0.0, 0.92, 0.12);
+      if (legsDet) {
+        pushBoxUnder(mPostLow, 0, 0.72 * sc, 0, 0, 0, 0, 0.18 * sc, 0.03 * sc, 0.18 * sc, C_DUMMY_CAP, lodAlpha, 0.32, 0.45, 0.90, 0.10);
+      }
 
-      // Straw barrel torso
-      pushBoxUnder(_mTorso, 0, 0.88 * sc, 0, 0, 0, 0, 0.54 * sc, 0.62 * sc, 0.40 * sc, C_DUMMY_STRAW, lodAlpha, 0.22, 0.0, 0.94, 0.12);
-      // Leather straps
-      pushBoxUnder(_mTorso, 0, 0.70 * sc, 0, 0, 0, 0, 0.57 * sc, 0.065 * sc, 0.43 * sc, C_DUMMY_STRAP, lodAlpha, 0.28, 0.0, 0.86, 0.14);
-      pushBoxUnder(_mTorso, 0, 1.05 * sc, 0, 0, 0, 0, 0.57 * sc, 0.065 * sc, 0.43 * sc, C_DUMMY_STRAP, lodAlpha, 0.28, 0.0, 0.86, 0.14);
+      // Upper post + severable TORSO (own scratch matrix so children fly independently!)
+      const torsoDet = m.partPhys.TORSO.state !== "attached";
+      const mTorsoP = _makeDummyPartParent(m, "TORSO", 0.88 * sc, _mTorso, _dTorsoPartMat);
+      if (!torsoDet) {
+        pushBoxUnder(_mTorso, 0, 1.08 * sc, 0, 0, 0, 0, 0.14 * sc, 0.72 * sc, 0.14 * sc, C_DUMMY_WOOD, lodAlpha, 0.24, 0.0, 0.92, 0.12);
+      } else {
+        pushBoxUnder(_mTorso, 0, 0.73 * sc, 0, 0, 0, 0, 0.18 * sc, 0.03 * sc, 0.18 * sc, C_DUMMY_CAP, lodAlpha, 0.32, 0.45, 0.90, 0.10);
+        pushBoxUnder(mTorsoP, 0, 0.56 * sc, 0, 0, 0, 0, 0.48 * sc, 0.03 * sc, 0.36 * sc, C_DUMMY_CAP, lodAlpha, 0.32, 0.35, 0.90, 0.10);
+      }
 
-      // Painted bullseye target plate on front (+Z)
-      pushBoxUnder(_mTorso, 0, 0.88 * sc, 0.215 * sc, 0, 0, 0, 0.34 * sc, 0.34 * sc, 0.03 * sc, C_DUMMY_CREAM, lodAlpha, 0.20, 0.0, 0.98, 0.08);
-      pushBoxUnder(_mTorso, 0, 0.88 * sc, 0.232 * sc, 0, 0, 0, 0.22 * sc, 0.22 * sc, 0.024 * sc, C_DUMMY_RED,   lodAlpha, 0.22, 0.0, 0.98, 0.10);
-      pushBoxUnder(_mTorso, 0, 0.88 * sc, 0.246 * sc, 0, 0, 0, 0.10 * sc, 0.10 * sc, 0.020 * sc, C_DUMMY_CREAM, lodAlpha, 0.20, 0.0, 0.98, 0.08);
+      // Straw barrel torso + straps + bullseye
+      pushBoxUnder(mTorsoP, 0, 0.88 * sc, 0, 0, 0, 0, 0.54 * sc, 0.62 * sc, 0.40 * sc, C_DUMMY_STRAW, lodAlpha, 0.22, 0.0, 0.94, 0.12);
+      pushBoxUnder(mTorsoP, 0, 0.70 * sc, 0, 0, 0, 0, 0.57 * sc, 0.065 * sc, 0.43 * sc, C_DUMMY_STRAP, lodAlpha, 0.28, 0.0, 0.86, 0.14);
+      pushBoxUnder(mTorsoP, 0, 1.05 * sc, 0, 0, 0, 0, 0.57 * sc, 0.065 * sc, 0.43 * sc, C_DUMMY_STRAP, lodAlpha, 0.28, 0.0, 0.86, 0.14);
+      pushBoxUnder(mTorsoP, 0, 0.88 * sc, 0.215 * sc, 0, 0, 0, 0.34 * sc, 0.34 * sc, 0.03 * sc, C_DUMMY_CREAM, lodAlpha, 0.20, 0.0, 0.98, 0.08);
+      pushBoxUnder(mTorsoP, 0, 0.88 * sc, 0.232 * sc, 0, 0, 0, 0.22 * sc, 0.22 * sc, 0.024 * sc, C_DUMMY_RED,   lodAlpha, 0.22, 0.0, 0.98, 0.10);
+      pushBoxUnder(mTorsoP, 0, 0.88 * sc, 0.246 * sc, 0, 0, 0, 0.10 * sc, 0.10 * sc, 0.020 * sc, C_DUMMY_CREAM, lodAlpha, 0.20, 0.0, 0.98, 0.08);
 
-      // Wide crossbar arms for judging horizontal sweep width
-      pushBoxUnder(_mTorso, 0, 1.12 * sc, 0, 0, 0, 0, 1.18 * sc, 0.12 * sc, 0.12 * sc, C_DUMMY_WOOD, lodAlpha, 0.24, 0.0, 0.92, 0.12);
-      pushBoxUnder(_mTorso, -0.56 * sc, 1.12 * sc, 0, 0, 0, 0, 0.10 * sc, 0.16 * sc, 0.16 * sc, C_DUMMY_STRAW, lodAlpha, 0.22, 0.0, 0.94, 0.12);
-      pushBoxUnder(_mTorso,  0.56 * sc, 1.12 * sc, 0, 0, 0, 0, 0.10 * sc, 0.16 * sc, 0.16 * sc, C_DUMMY_STRAW, lodAlpha, 0.22, 0.0, 0.94, 0.12);
+      // Split crossbar arms (center hub + severable ARM_L & ARM_R halves with cut-seam caps!)
+      pushBoxUnder(mTorsoP, 0, 1.12 * sc, 0, 0, 0, 0, 0.30 * sc, 0.12 * sc, 0.12 * sc, C_DUMMY_WOOD, lodAlpha, 0.24, 0.0, 0.92, 0.12);
+      const armLDet = m.partPhys.ARM_L.state !== "attached";
+      const armRDet = m.partPhys.ARM_R.state !== "attached";
+      if (armLDet) pushBoxUnder(mTorsoP, -0.17 * sc, 1.12 * sc, 0, 0, 0, 0, 0.03 * sc, 0.14 * sc, 0.14 * sc, C_DUMMY_CAP, lodAlpha, 0.32, 0.45, 0.90, 0.10);
+      if (armRDet) pushBoxUnder(mTorsoP,  0.17 * sc, 1.12 * sc, 0, 0, 0, 0, 0.03 * sc, 0.14 * sc, 0.14 * sc, C_DUMMY_CAP, lodAlpha, 0.32, 0.45, 0.90, 0.10);
+      const mArmL = _makeDummyPartParent(m, "ARM_L", 1.12 * sc, mTorsoP, _dPartMat);
+      pushBoxUnder(mArmL, -0.37 * sc, 1.12 * sc, 0, 0, 0, 0, 0.44 * sc, 0.12 * sc, 0.12 * sc, C_DUMMY_WOOD, lodAlpha, 0.24, 0.0, 0.92, 0.12);
+      pushBoxUnder(mArmL, -0.56 * sc, 1.12 * sc, 0, 0, 0, 0, 0.10 * sc, 0.16 * sc, 0.16 * sc, C_DUMMY_STRAW, lodAlpha, 0.22, 0.0, 0.94, 0.12);
+      if (armLDet) pushBoxUnder(mArmL, -0.16 * sc, 1.12 * sc, 0, 0, 0, 0, 0.03 * sc, 0.13 * sc, 0.13 * sc, C_DUMMY_CAP, lodAlpha, 0.32, 0.35, 0.90, 0.10);
+      const mArmR = _makeDummyPartParent(m, "ARM_R", 1.12 * sc, mTorsoP, _dPartMat);
+      pushBoxUnder(mArmR,  0.37 * sc, 1.12 * sc, 0, 0, 0, 0, 0.44 * sc, 0.12 * sc, 0.12 * sc, C_DUMMY_WOOD, lodAlpha, 0.24, 0.0, 0.92, 0.12);
+      pushBoxUnder(mArmR,  0.56 * sc, 1.12 * sc, 0, 0, 0, 0, 0.10 * sc, 0.16 * sc, 0.16 * sc, C_DUMMY_STRAW, lodAlpha, 0.22, 0.0, 0.94, 0.12);
+      if (armRDet) pushBoxUnder(mArmR,  0.16 * sc, 1.12 * sc, 0, 0, 0, 0, 0.03 * sc, 0.13 * sc, 0.13 * sc, C_DUMMY_CAP, lodAlpha, 0.32, 0.35, 0.90, 0.10);
 
-      // Burlap sack head + rope collar + straw tuft
-      pushBoxUnder(_mTorso, 0, 1.24 * sc, 0, 0, 0, 0, 0.18 * sc, 0.07 * sc, 0.18 * sc, C_DUMMY_STRAP, lodAlpha, 0.28, 0.0, 0.86, 0.14);
-      pushBoxUnder(_mTorso, 0, 1.44 * sc, 0, 0, 0, 0, 0.34 * sc, 0.34 * sc, 0.34 * sc, C_DUMMY_STRAW, lodAlpha, 0.22, 0.0, 0.95, 0.12);
-      pushBoxUnder(_mTorso, 0, 1.63 * sc, 0, 0, 0, 0, 0.22 * sc, 0.09 * sc, 0.22 * sc, C_DUMMY_WOOD,  lodAlpha, 0.24, 0.0, 0.90, 0.12);
+      // Rope collar + severable burlap sack head + wood cap
+      const headDet = m.partPhys.HEAD.state !== "attached";
+      pushBoxUnder(mTorsoP, 0, 1.24 * sc, 0, 0, 0, 0, 0.18 * sc, 0.07 * sc, 0.18 * sc, C_DUMMY_STRAP, lodAlpha, 0.28, 0.0, 0.86, 0.14);
+      if (headDet) pushBoxUnder(mTorsoP, 0, 1.28 * sc, 0, 0, 0, 0, 0.20 * sc, 0.03 * sc, 0.20 * sc, C_DUMMY_CAP, lodAlpha, 0.32, 0.45, 0.90, 0.10);
+      const mHeadP = _makeDummyPartParent(m, "HEAD", 1.44 * sc, mTorsoP, _dPartMat);
+      pushBoxUnder(mHeadP, 0, 1.44 * sc, 0, 0, 0, 0, 0.34 * sc, 0.34 * sc, 0.34 * sc, C_DUMMY_STRAW, lodAlpha, 0.22, 0.0, 0.95, 0.12);
+      pushBoxUnder(mHeadP, 0, 1.63 * sc, 0, 0, 0, 0, 0.22 * sc, 0.09 * sc, 0.22 * sc, C_DUMMY_WOOD,  lodAlpha, 0.24, 0.0, 0.90, 0.12);
+      if (headDet) pushBoxUnder(mHeadP, 0, 1.26 * sc, 0, 0, 0, 0, 0.24 * sc, 0.03 * sc, 0.24 * sc, C_DUMMY_CAP, lodAlpha, 0.32, 0.35, 0.90, 0.10);
     }
 
     // Emit 1:1 articulated 3D monster and populate _eyeL / _eyeR world positions from _mHead
@@ -1423,6 +1560,7 @@
           m.dead = false;
           m.hp = m.maxHp;
           m.y = getTerrainHeight(m.x, m.z);
+          _updateDummyPartPhysics(m, dt);
           continue;
         }
         if (Math.abs(m.knockVx) > 0.005 || Math.abs(m.knockVz) > 0.005) {

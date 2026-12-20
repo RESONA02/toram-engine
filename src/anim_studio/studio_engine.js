@@ -1088,6 +1088,9 @@ export function getBladeSweetSpotMult(t) {
   return 0.88;
 }
 
+// Forgiving gameplay blade thickness/width padding (+0.18m), synced 1:1 with live game (18_combat_vfx.js)
+export const BLADE_HIT_PAD = 0.18;
+
 export function computeDummyZoneHits(hero, dummyOrigin, hand = "R", edgeMetrics = null) {
   if (!hero || !hero.rig || !dummyOrigin) return [];
   const em = edgeMetrics || computeBladeEdgeMetrics(hero, null, 0, hand);
@@ -1097,7 +1100,13 @@ export function computeDummyZoneHits(hero, dummyOrigin, hand = "R", edgeMetrics 
   const hits = [];
   for (let i = 0; i < DUMMY_BODY_ZONES.length; i++) {
     const z = DUMMY_BODY_ZONES[i];
-    const res = intersectSegmentCylinderXZ(em.baseWorld, em.tipWorld, ox + z.dx, oz + z.dz, z.radius, z.yMin, z.yMax);
+    const res = intersectSegmentCylinderXZ(
+      em.baseWorld, em.tipWorld,
+      ox + z.dx, oz + z.dz,
+      z.radius + BLADE_HIT_PAD,
+      z.yMin - BLADE_HIT_PAD * 0.45,
+      z.yMax + BLADE_HIT_PAD * 0.45
+    );
     if (res.hit) {
       hits.push({
         hit: true,
@@ -1119,6 +1128,80 @@ export function computeDummyZoneHit(hero, dummyOrigin, hand = "R", edgeMetrics =
   if (hits.length > 0) return hits[0];
   const em = edgeMetrics || computeBladeEdgeMetrics(hero, null, 0, hand);
   return { hit: false, zone: null, point: null, hitHeight: 0, t: -1, edgeStatus: em ? em.status : "IDLE", edgeDeg: em ? em.angleDeg : null };
+}
+
+// Forward-elongated ellipse hitbox synced 1:1 with live game (18_combat_vfx.js: dispatchMoveHit)
+export function computeForwardEllipseHitbox(spec, heroOrigin = null, isWideSpin = false) {
+  const range = ((spec && Number.isFinite(spec.radius)) ? spec.radius : 1.48) * 0.96;
+  const fwdOff = (spec && Number.isFinite(spec.fwdOff)) ? spec.fwdOff : 0.18;
+  const yaw = (heroOrigin && Number.isFinite(heroOrigin.yaw)) ? heroOrigin.yaw : 0;
+  const fwdX = Math.sin(yaw);
+  const fwdZ = Math.cos(yaw);
+  // Narrow forward-pointing ellipse pushed ahead of the hero (back edge near heels, long forward reach)
+  const ellFwdBias = isWideSpin ? 0.0 : 0.92;
+  const rFwd = isWideSpin ? range : (range * 1.18);
+  const rSide = isWideSpin ? range : (range * 0.78);
+  const hx = (heroOrigin && Number.isFinite(heroOrigin.x)) ? heroOrigin.x : 0;
+  const hz = (heroOrigin && Number.isFinite(heroOrigin.z)) ? heroOrigin.z : 0;
+  return {
+    cx: hx + fwdX * (fwdOff + ellFwdBias),
+    cz: hz + fwdZ * (fwdOff + ellFwdBias),
+    rFwd,
+    rSide,
+    fwdX,
+    fwdZ,
+    range,
+    isWideSpin: !!isWideSpin,
+  };
+}
+
+export function isInsideEllipseXZ(x, z, radius, ell) {
+  if (!ell) return { inside: false, norm: Infinity, locFwd: 0, locSide: 0 };
+  const ox = x - ell.cx;
+  const oz = z - ell.cz;
+  const locFwd = ox * ell.fwdX + oz * ell.fwdZ;
+  const locSide = ox * ell.fwdZ - oz * ell.fwdX;
+  const norm = Math.hypot(locSide / (ell.rSide + (radius || 0)), locFwd / (ell.rFwd + (radius || 0)));
+  return { inside: norm <= 1.0, norm, locFwd, locSide };
+}
+
+// Close-range full-blade radial sweep fallback (shoulder -> tip arc points), synced 1:1 with 18_combat_vfx.js
+export function computeDummyRadialSweepHits(heroOrigin, arcPts, dummyOrigin, hand = "R") {
+  if (!heroOrigin || !arcPts || arcPts.length < 3 || !dummyOrigin) return [];
+  const sx = heroOrigin.x || 0, sy = (heroOrigin.y || 0) + 1.05, sz = heroOrigin.z || 0;
+  const ox = dummyOrigin.x || 0, oz = dummyOrigin.z || 0;
+  const sPt = [sx, sy, sz];
+  const hits = [];
+  const n = Math.floor(arcPts.length / 3);
+  for (let zi = 0; zi < DUMMY_BODY_ZONES.length; zi++) {
+    const z = DUMMY_BODY_ZONES[zi];
+    let best = null;
+    for (let k = 0; k < n; k++) {
+      const tPt = [arcPts[k * 3], arcPts[k * 3 + 1], arcPts[k * 3 + 2]];
+      const res = intersectSegmentCylinderXZ(
+        sPt, tPt,
+        ox + z.dx, oz + z.dz,
+        z.radius + BLADE_HIT_PAD,
+        z.yMin - BLADE_HIT_PAD * 0.45,
+        z.yMax + BLADE_HIT_PAD * 0.45
+      );
+      if (res.hit && (!best || res.t < best.t)) best = res;
+    }
+    if (best) {
+      hits.push({
+        hit: true,
+        zone: z,
+        point: best.point,
+        hitHeight: best.point[1],
+        t: best.t,
+        edgeStatus: "EDGE",
+        edgeDeg: null,
+        viaRadialSweep: true,
+      });
+    }
+  }
+  hits.sort((a, b) => a.t - b.t);
+  return hits;
 }
 
 const EDGE_SEVERITY = { IDLE: 0, EDGE: 1, ANGLE: 2, SLAP: 3 };

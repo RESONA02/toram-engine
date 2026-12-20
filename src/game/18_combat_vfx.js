@@ -475,14 +475,14 @@
     // Active-swing follow uses live heroRootY (mRoot[13] = p.worldY + cp.leapY), so Stage 10 yOff = 0.71 excludes leapY.
     const SLASH_PLANE_SPECS = Object.freeze({
       1: Object.freeze([
-        Object.freeze({ hand: "R", yawOff:  2.269, roll:  0.009, pitch:  0.425, spinDir: -1, radius: 1.86, yOff: 1.12, fwdOff: 0.18, shellTier: 2, dur: 0.24, widthMul: 1.04, intensity: 1.22 }),
+        Object.freeze({ hand: "R", yawOff:  2.269, roll:  0.009, pitch:  0.425, spinDir: -1, radius: 1.72, yOff: 1.12, fwdOff: 0.18, shellTier: 2, dur: 0.28, widthMul: 1.04, intensity: 1.22 }),
       ]),
       2: Object.freeze([
-        Object.freeze({ hand: "R", yawOff: -2.234, roll:  0.029, pitch: -0.088, spinDir:  1, radius: 1.94, yOff: 1.18, fwdOff: 0.18, shellTier: 2, dur: 0.24, widthMul: 1.06, intensity: 1.22 }),
+        Object.freeze({ hand: "R", yawOff: -2.234, roll:  0.029, pitch: -0.088, spinDir:  1, radius: 1.80, yOff: 1.18, fwdOff: 0.18, shellTier: 2, dur: 0.31, widthMul: 1.06, intensity: 1.22, beatU: 0.30 }),
       ]),
       3: Object.freeze([
-        Object.freeze({ hand: "R", yawOff:  2.234, roll: -0.029, pitch:  0.234, spinDir: -1, radius: 2.00, yOff: 1.26, fwdOff: 0.20, shellTier: 2, dur: 0.24, widthMul: 1.06, intensity: 1.22 }),
-        Object.freeze({ hand: "R", yawOff:  2.339, roll: -0.330, pitch:  0.441, spinDir: -1, radius: 2.06, yOff: 1.06, fwdOff: 0.16, shellTier: 2, dur: 0.28, widthMul: 1.08, intensity: 1.25 }),
+        Object.freeze({ hand: "R", yawOff:  2.234, roll: -0.029, pitch:  0.234, spinDir: -1, radius: 1.88, yOff: 1.26, fwdOff: 0.20, shellTier: 2, dur: 0.24, widthMul: 1.06, intensity: 1.22 }),
+        Object.freeze({ hand: "R", yawOff:  2.339, roll: -0.330, pitch:  0.441, spinDir: -1, radius: 1.94, yOff: 1.06, fwdOff: 0.16, shellTier: 2, dur: 0.28, widthMul: 1.08, intensity: 1.25 }),
       ]),
       4: Object.freeze([
         Object.freeze({ hand: "R", yawOff: -1.606, roll: -0.642, pitch:  1.405, spinDir:  1, radius: 2.12, yOff: 1.24, fwdOff: 0.28, shellTier: 2, dur: 0.25, widthMul: 1.08, intensity: 1.25 }),
@@ -510,7 +510,7 @@
         Object.freeze({ hand: "R", yawOff: -2.164, roll: -0.427, pitch:  0.030, spinDir:  1, radius: 2.49, yOff: 0.98, fwdOff: 0.20, shellTier: 3, dur: 0.42, widthMul: 1.16, intensity: 1.34 }),
       ]),
       10: Object.freeze([
-        Object.freeze({ hand: "R", yawOff: -1.326, roll: -0.524, pitch:  1.518, spinDir:  1, radius: 2.43, yOff: 0.71, fwdOff: 0.34, shellTier: 3, dur: 0.42, widthMul: 1.16, intensity: 1.34 }),
+        Object.freeze({ hand: "R", yawOff: -1.326, roll: -0.524, pitch:  1.518, spinDir:  1, radius: 2.43, yOff: 0.71, fwdOff: 0.26, shellTier: 3, dur: 0.42, widthMul: 1.16, intensity: 1.34 }),
       ]),
       11: Object.freeze([
         Object.freeze({ hand: "L", yawOff:  2.164, roll: -0.401, pitch: -0.961, spinDir: -1, radius: 2.04, yOff: 1.12, fwdOff: 0.24, shellTier: 2, dur: 0.26, widthMul: 1.06, intensity: 1.24 }),

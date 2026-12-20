@@ -646,7 +646,7 @@
       shadowData.set(shadowLightVP1, 16);
       shadowData[32] = 1.0 / gpu.dirShadowSize;        // invMapSize
       shadowData[33] = 0.00045;                        // depthBias
-      shadowData[34] = 0.20;                           // shadowStrength (faint diffuse overcast monsoon)
+      shadowData[34] = 0.56;                           // shadowStrength (crisp rich shadows for hero & dummies)
       shadowData[35] = csmEnabled ? 1.0 : 0.0;         // csmEnabled
       const c0BoundR = halfExtent0 * 1.42 + 0.5;
       const c1BoundR = halfExtent1 * 1.42 + 1.2;

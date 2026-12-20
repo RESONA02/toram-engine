@@ -2268,9 +2268,10 @@
       // Right hand: Elucidator (matte obsidian knight sword)
       charMatChild(mSword, handMat, 0.014, -0.048, 0.030, pitch, edgeYaw, 0, 1, 1, 1);
       if (obsSwordParts && obsSwordParts.length > 0 && pushPartCustomMesh) {
+        const yShift = !handMatL ? -0.048 : 0.0; // snug right hand under crossguard for 2H grip room
         for (let i = 0; i < obsSwordParts.length; i++) {
           const pt = obsSwordParts[i];
-          pushPartCustomMesh(pt.mId, mSword, 0, 0, 0, 0, 0, 0, 1, 1, 1, pt.color, pt.rim, pt.emissive, pt.inkScale, pt.matMode);
+          pushPartCustomMesh(pt.mId, mSword, 0, yShift, 0, 0, 0, 0, 1, 1, 1, pt.color, pt.rim, pt.emissive, pt.inkScale, pt.matMode);
         }
       }
       // Left hand: Dark Repulser (translucent cyan/aqua crystal sword)
@@ -2580,7 +2581,8 @@
         const swordPitch = state && Number.isFinite(state.swordPitch) ? state.swordPitch : Math.PI * 0.46;
         const swordPitchL = state && Number.isFinite(state.swordPitchL) ? state.swordPitchL : (swordPitch * 0.96);
         const swordRollL = state && Number.isFinite(state.swordRollL) ? state.swordRollL : -(state.swordRoll || 0.0);
-        renderFlaredGreatsword(rig.mHandR, swordPitch, state.swordRoll || 0.0, rig.mHandL, swordPitchL, swordRollL);
+        const leftHandForSword = (state && state.twoHandSingleSword) ? null : rig.mHandL;
+        renderFlaredGreatsword(rig.mHandR, swordPitch, state.swordRoll || 0.0, leftHandForSword, swordPitchL, swordRollL);
       }
     }
 

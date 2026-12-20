@@ -740,8 +740,8 @@
         let bt = in.color;
         let c0 = bt * vec3<f32>(0.045, 0.040, 0.062);
         let c1 = bt * vec3<f32>(0.28,  0.20,  0.40);
-        let c2 = bt * vec3<f32>(1.18,  0.76,  1.72);
-        let c3 = vec3<f32>(2.35, 2.12, 3.25);
+        let c2 = bt * vec3<f32>(1.18,  1.22,  1.30);
+        let c3 = vec3<f32>(2.35, 2.40, 2.52);
 
         if (isUnderWash) {
           let washA = clamp(masterAlpha * (0.34 + 0.54 * (1.0 - v * 0.25)), 0.0, 0.86);

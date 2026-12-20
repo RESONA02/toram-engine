@@ -144,8 +144,8 @@
     let trailCountL = 0;
     let trailFadeL = 0.0;
     let trailVertCount = 0;
-    const PAL_ELUCIDATOR = Object.freeze([0.76, 0.78, 0.94]); // harmonized steel-mist silver-indigo
-    const PAL_REPULSER   = Object.freeze([0.42, 0.72, 0.88]); // muted glacial slate-indigo
+    const PAL_ELUCIDATOR = Object.freeze([0.88, 0.91, 0.96]); // crisp silver-white
+    const PAL_REPULSER   = Object.freeze([0.78, 0.88, 0.96]); // cool pearl-white
     let trailStageColor = PAL_ELUCIDATOR;
     let trailPrevMoveSeq = -1;
     let trailLastTipX = 0, trailLastTipY = 0, trailLastTipZ = 0, trailHasLast = false;
@@ -816,17 +816,17 @@
     const PAL_VIOLET_CORE = [0.92, 0.84, 1.00];
     const PAL_DARK_VIOLET = PAL_VIOLET_MAIN;
 
-    const PAL_MONSOON_T1_R = Object.freeze([0.54, 0.58, 0.80]); // Steel-Mist Indigo (Elucidator normal)
-    const PAL_MONSOON_T1_L = Object.freeze([0.38, 0.68, 0.82]); // Muted Glacial Slate-Indigo (Dark Repulser normal)
-    const PAL_MONSOON_T2   = Object.freeze([0.47, 0.16, 0.88]); // Obsidian Royal Violet (Combo Crest / Horizon)
-    const PAL_MONSOON_T3   = Object.freeze([0.50, 0.12, 0.92]); // Deep Eclipse Violet (Starburst / Eclipse Dive)
+    const PAL_MONSOON_T1_R = Object.freeze([0.82, 0.85, 0.90]); // Mist Silver-White (Elucidator normal)
+    const PAL_MONSOON_T1_L = Object.freeze([0.78, 0.86, 0.92]); // Cool Pearl-White (Dark Repulser normal)
+    const PAL_MONSOON_T2   = Object.freeze([0.92, 0.94, 0.98]); // Luminous Pure-White (Combo Crest / Horizon)
+    const PAL_MONSOON_T3   = Object.freeze([0.98, 0.99, 1.00]); // Blazing Snow-White (Starburst / Eclipse Dive)
     const PAL_SPARK_MONSOON_STEEL   = Object.freeze([0.84, 0.86, 0.96]);
     const PAL_SPARK_MONSOON_CRIMSON = Object.freeze([0.92, 0.22, 0.28]);
     const PAL_SPARK_MONSOON_AMBER   = Object.freeze([0.98, 0.68, 0.16]);
-    const PAL_TRAIL_T2_R = Object.freeze([0.58, 0.34, 0.90]);
-    const PAL_TRAIL_T2_L = Object.freeze([0.46, 0.56, 0.88]);
-    const PAL_TRAIL_T3_R = Object.freeze([0.66, 0.24, 0.94]);
-    const PAL_TRAIL_T3_L = Object.freeze([0.54, 0.32, 0.92]);
+    const PAL_TRAIL_T2_R = Object.freeze([0.92, 0.94, 0.98]);
+    const PAL_TRAIL_T2_L = Object.freeze([0.86, 0.92, 0.98]);
+    const PAL_TRAIL_T3_R = Object.freeze([0.98, 0.99, 1.00]);
+    const PAL_TRAIL_T3_L = Object.freeze([0.94, 0.96, 1.00]);
 
     function getMonsoonTierProfile(stage, hand) {
       if (stage === 9 || stage === 10 || stage === 12) {
@@ -836,6 +836,7 @@
           color: PAL_MONSOON_T3,
           widthMulScale: 1.0,
           intensityScale: 1.04,
+          durScale: 1.25,
           wakeMul: 0.48,
           trailR: PAL_TRAIL_T3_R,
           trailL: PAL_TRAIL_T3_L,
@@ -848,6 +849,7 @@
           color: PAL_MONSOON_T2,
           widthMulScale: 0.96,
           intensityScale: 0.96,
+          durScale: 1.10,
           wakeMul: 0.42,
           trailR: PAL_TRAIL_T2_R,
           trailL: PAL_TRAIL_T2_L,
@@ -859,6 +861,7 @@
         color: (hand === "L") ? PAL_MONSOON_T1_L : PAL_MONSOON_T1_R,
         widthMulScale: 0.86,
         intensityScale: 0.84,
+        durScale: 1.00,
         wakeMul: 0.32,
         trailR: PAL_ELUCIDATOR,
         trailL: PAL_REPULSER,
@@ -870,51 +873,51 @@
     // Active-swing follow uses live heroRootY (mRoot[13] = p.worldY + cp.leapY), so Stage 10 yOff = 0.71 excludes leapY.
     const SLASH_PLANE_SPECS = Object.freeze({
       1: Object.freeze([
-        Object.freeze({ hand: "R", yawOff:  2.269, roll:  0.009, pitch:  0.425, spinDir: -1, radius: 1.32, yOff: 1.12, fwdOff: 0.18, shellTier: 2, dur: 0.28, widthMul: 0.78, intensity: 1.22 }),
+        Object.freeze({ hand: "R", yawOff:  2.129, roll:  0.415, pitch:  0.961, spinDir: -1, radius: 1.42, yOff: 0.96, fwdOff: 0.28, shellTier: 2, dur: 0.28, widthMul: 0.78, intensity: 1.22, beatU: 0.25 }),
       ]),
       2: Object.freeze([
-        Object.freeze({ hand: "R", yawOff: -2.234, roll:  0.029, pitch: -0.088, spinDir:  1, radius: 1.38, yOff: 1.18, fwdOff: 0.18, shellTier: 2, dur: 0.31, widthMul: 0.80, intensity: 1.22, beatU: 0.30 }),
+        Object.freeze({ hand: "R", yawOff: -2.234, roll: -0.465, pitch: -0.215, spinDir:  1, radius: 1.38, yOff: 1.08, fwdOff: 0.22, shellTier: 2, dur: 0.31, widthMul: 0.80, intensity: 1.22, beatU: 0.30 }),
       ]),
       3: Object.freeze([
-        Object.freeze({ hand: "R", yawOff:  2.234, roll: -0.029, pitch:  0.234, spinDir: -1, radius: 1.42, yOff: 1.26, fwdOff: 0.20, shellTier: 2, dur: 0.24, widthMul: 0.80, intensity: 1.22 }),
-        Object.freeze({ hand: "R", yawOff:  2.339, roll: -0.330, pitch:  0.441, spinDir: -1, radius: 1.48, yOff: 1.06, fwdOff: 0.16, shellTier: 2, dur: 0.28, widthMul: 0.82, intensity: 1.25 }),
+        Object.freeze({ hand: "R", yawOff:  2.094, roll:  0.415, pitch:  0.571, spinDir: -1, radius: 1.42, yOff: 1.09, fwdOff: 0.24, shellTier: 2, dur: 0.24, widthMul: 0.80, intensity: 1.22, beatU: 0.27 }),
+        Object.freeze({ hand: "R", yawOff: -1.047, roll:  2.397, pitch: -1.405, spinDir: -1, radius: 1.48, yOff: 0.90, fwdOff: 0.20, shellTier: 2, dur: 0.28, widthMul: 0.82, intensity: 1.25 }),
       ]),
       4: Object.freeze([
-        Object.freeze({ hand: "R", yawOff: -1.606, roll: -0.642, pitch:  1.405, spinDir:  1, radius: 1.50, yOff: 1.24, fwdOff: 0.28, shellTier: 2, dur: 0.25, widthMul: 0.82, intensity: 1.25 }),
-        Object.freeze({ hand: "R", yawOff: -2.199, roll:  0.229, pitch: -0.382, spinDir:  1, radius: 1.54, yOff: 1.10, fwdOff: 0.22, shellTier: 2, dur: 0.30, widthMul: 0.82, intensity: 1.26 }),
+        Object.freeze({ hand: "R", yawOff:  1.745, roll: -2.572, pitch: -1.491, spinDir:  1, radius: 1.50, yOff: 0.99, fwdOff: 0.28, shellTier: 2, dur: 0.25, widthMul: 0.82, intensity: 1.25, beatU: 0.34 }),
+        Object.freeze({ hand: "R", yawOff: -2.478, roll: -0.473, pitch: -0.677, spinDir:  1, radius: 1.54, yOff: 0.92, fwdOff: 0.24, shellTier: 2, dur: 0.30, widthMul: 0.82, intensity: 1.26, beatU: 0.45 }),
       ]),
       5: Object.freeze([
-        Object.freeze({ hand: "L", yawOff: -2.234, roll:  0.115, pitch: -0.267, spinDir:  1, radius: 1.54, yOff: 1.32, fwdOff: 0.08, shellTier: 2, dur: 0.28, widthMul: 0.82, intensity: 1.25 }),
-        Object.freeze({ hand: "R", yawOff: -2.234, roll: -0.015, pitch:  0.086, spinDir:  1, radius: 1.58, yOff: 0.98, fwdOff: 0.08, shellTier: 2, dur: 0.32, widthMul: 0.84, intensity: 1.28 }),
+        Object.freeze({ hand: "L", yawOff: -2.234, roll:  0.111, pitch: -0.433, spinDir:  1, radius: 1.54, yOff: 1.32, fwdOff: 0.12, shellTier: 2, dur: 0.28, widthMul: 0.82, intensity: 1.25, beatU: 0.27 }),
+        Object.freeze({ hand: "R", yawOff: -2.234, roll:  0.064, pitch: -0.062, spinDir:  1, radius: 1.58, yOff: 0.91, fwdOff: 0.12, shellTier: 2, dur: 0.32, widthMul: 0.84, intensity: 1.28 }),
       ]),
       6: Object.freeze([
-        Object.freeze({ hand: "R", yawOff:  2.164, roll: -0.431, pitch: -0.063, spinDir: -1, radius: 1.46, yOff: 1.16, fwdOff: 0.18, shellTier: 2, dur: 0.24, widthMul: 0.80, intensity: 1.24 }),
-        Object.freeze({ hand: "R", yawOff: -2.234, roll: -0.037, pitch: -0.006, spinDir:  1, radius: 1.50, yOff: 1.22, fwdOff: 0.18, shellTier: 2, dur: 0.28, widthMul: 0.82, intensity: 1.25 }),
+        Object.freeze({ hand: "R", yawOff:  0.908, roll: -0.924, pitch: -1.201, spinDir: -1, radius: 1.46, yOff: 0.94, fwdOff: 0.22, shellTier: 2, dur: 0.24, widthMul: 0.80, intensity: 1.24, beatU: 0.27 }),
+        Object.freeze({ hand: "R", yawOff: -2.269, roll: -0.381, pitch: -0.265, spinDir:  1, radius: 1.50, yOff: 0.94, fwdOff: 0.22, shellTier: 2, dur: 0.28, widthMul: 0.82, intensity: 1.25 }),
       ]),
       7: Object.freeze([
-        Object.freeze({ hand: "L", yawOff:  2.269, roll: -0.291, pitch: -0.988, spinDir: -1, radius: 1.28, yOff: 0.98, fwdOff: 0.42, shellTier: 2, dur: 0.28, widthMul: 0.76, intensity: 1.26 }),
+        Object.freeze({ hand: "R", yawOff:  2.129, roll:  0.445, pitch:  0.178, spinDir: -1, radius: 1.32, yOff: 1.15, fwdOff: 0.42, shellTier: 2, dur: 0.28, widthMul: 0.76, intensity: 1.26, beatU: 0.30 }),
       ]),
       8: Object.freeze([
-        Object.freeze({ hand: "L", yawOff: -2.234, roll: -0.171, pitch: -0.078, spinDir:  1, radius: 1.68, yOff: 1.14, fwdOff: 0.14, shellTier: 3, dur: 0.30, widthMul: 0.88, intensity: 1.26 }),
-        Object.freeze({ hand: "L", yawOff: -2.234, roll: -0.036, pitch:  0.330, spinDir:  1, radius: 1.82, yOff: 1.04, fwdOff: 0.22, shellTier: 3, dur: 0.42, widthMul: 0.92, intensity: 1.32 }),
+        Object.freeze({ hand: "L", yawOff: -2.234, roll: -0.130, pitch: -0.056, spinDir:  1, radius: 1.68, yOff: 1.01, fwdOff: 0.18, shellTier: 3, dur: 0.30, widthMul: 0.88, intensity: 1.26, beatU: 0.29 }),
+        Object.freeze({ hand: "L", yawOff: -2.059, roll: -0.649, pitch:  0.118, spinDir:  1, radius: 1.82, yOff: 0.94, fwdOff: 0.24, shellTier: 3, dur: 0.42, widthMul: 0.92, intensity: 1.32 }),
       ]),
       9: Object.freeze([
-        Object.freeze({ hand: "R", yawOff:  2.234, roll:  0.106, pitch:  0.104, spinDir: -1, radius: 1.52, yOff: 1.18, fwdOff: 0.18, shellTier: 2, dur: 0.24, widthMul: 0.82, intensity: 1.22 }),
-        Object.freeze({ hand: "R", yawOff: -2.234, roll:  0.005, pitch:  0.137, spinDir:  1, radius: 1.58, yOff: 1.28, fwdOff: 0.16, shellTier: 2, dur: 0.25, widthMul: 0.84, intensity: 1.24 }),
-        Object.freeze({ hand: "R", yawOff: -2.443, roll:  0.611, pitch:  0.625, spinDir:  1, radius: 1.65, yOff: 1.16, fwdOff: 0.16, shellTier: 2, dur: 0.26, widthMul: 0.86, intensity: 1.26 }),
-        Object.freeze({ hand: "R", yawOff: -2.164, roll: -0.427, pitch:  0.030, spinDir:  1, radius: 1.80, yOff: 0.98, fwdOff: 0.20, shellTier: 3, dur: 0.42, widthMul: 0.90, intensity: 1.34 }),
+        Object.freeze({ hand: "R", yawOff:  2.304, roll:  0.284, pitch: -0.396, spinDir: -1, radius: 1.52, yOff: 0.94, fwdOff: 0.20, shellTier: 2, dur: 0.24, widthMul: 0.82, intensity: 1.22 }),
+        Object.freeze({ hand: "R", yawOff: -2.199, roll: -0.136, pitch:  0.121, spinDir:  1, radius: 1.58, yOff: 0.96, fwdOff: 0.20, shellTier: 2, dur: 0.25, widthMul: 0.84, intensity: 1.24 }),
+        Object.freeze({ hand: "R", yawOff:  2.374, roll:  0.815, pitch: -0.535, spinDir: -1, radius: 1.65, yOff: 0.94, fwdOff: 0.20, shellTier: 2, dur: 0.26, widthMul: 0.86, intensity: 1.26 }),
+        Object.freeze({ hand: "R", yawOff:  2.059, roll: -0.469, pitch: -0.532, spinDir: -1, radius: 1.80, yOff: 0.94, fwdOff: 0.22, shellTier: 3, dur: 0.42, widthMul: 0.90, intensity: 1.34 }),
       ]),
       10: Object.freeze([
-        Object.freeze({ hand: "R", yawOff: -1.326, roll: -0.524, pitch:  1.518, spinDir:  1, radius: 1.76, yOff: 0.71, fwdOff: 0.26, shellTier: 3, dur: 0.42, widthMul: 0.90, intensity: 1.34 }),
+        Object.freeze({ hand: "R", yawOff: -1.152, roll: -1.506, pitch:  1.526, spinDir:  1, radius: 1.76, yOff: 0.71, fwdOff: 0.28, shellTier: 3, dur: 0.42, widthMul: 0.90, intensity: 1.34, beatU: 0.44 }),
       ]),
       11: Object.freeze([
-        Object.freeze({ hand: "L", yawOff:  2.164, roll: -0.401, pitch: -0.961, spinDir: -1, radius: 1.44, yOff: 1.12, fwdOff: 0.24, shellTier: 2, dur: 0.26, widthMul: 0.80, intensity: 1.24 }),
-        Object.freeze({ hand: "L", yawOff:  2.339, roll: -0.315, pitch: -1.022, spinDir: -1, radius: 1.52, yOff: 1.28, fwdOff: 0.26, shellTier: 2, dur: 0.30, widthMul: 0.82, intensity: 1.28 }),
+        Object.freeze({ hand: "R", yawOff: -2.304, roll: -0.079, pitch: -0.482, spinDir:  1, radius: 1.44, yOff: 1.24, fwdOff: 0.24, shellTier: 2, dur: 0.26, widthMul: 0.80, intensity: 1.24, beatU: 0.26 }),
+        Object.freeze({ hand: "R", yawOff:  1.466, roll: -0.895, pitch: -1.520, spinDir: -1, radius: 1.52, yOff: 1.28, fwdOff: 0.26, shellTier: 2, dur: 0.30, widthMul: 0.82, intensity: 1.28 }),
       ]),
       12: Object.freeze([
-        Object.freeze({ hand: "R", yawOff:  2.129, roll: -0.510, pitch: -0.065, spinDir: -1, radius: 1.46, yOff: 1.18, fwdOff: 0.18, shellTier: 2, dur: 0.24, widthMul: 0.80, intensity: 1.22 }),
-        Object.freeze({ hand: "R", yawOff: -2.234, roll:  0.022, pitch: -0.020, spinDir:  1, radius: 1.52, yOff: 1.26, fwdOff: 0.18, shellTier: 2, dur: 0.26, widthMul: 0.82, intensity: 1.24 }),
-        Object.freeze({ hand: "R", yawOff:  2.304, roll:  0.054, pitch:  0.612, spinDir: -1, radius: 1.76, yOff: 1.08, fwdOff: 0.36, shellTier: 3, dur: 0.40, widthMul: 0.90, intensity: 1.32 }),
+        Object.freeze({ hand: "R", yawOff: -2.548, roll:  0.113, pitch: -1.089, spinDir:  1, radius: 1.46, yOff: 0.94, fwdOff: 0.20, shellTier: 2, dur: 0.24, widthMul: 0.80, intensity: 1.22 }),
+        Object.freeze({ hand: "R", yawOff: -2.269, roll: -0.132, pitch: -0.320, spinDir:  1, radius: 1.52, yOff: 0.92, fwdOff: 0.22, shellTier: 2, dur: 0.26, widthMul: 0.82, intensity: 1.24 }),
+        Object.freeze({ hand: "L", yawOff: -2.618, roll: -0.458, pitch:  1.470, spinDir:  1, radius: 1.76, yOff: 0.96, fwdOff: 0.36, shellTier: 3, dur: 0.40, widthMul: 0.90, intensity: 1.32 }),
       ]),
     });
 
@@ -1049,31 +1052,34 @@
       const vfxTierNum = (followMeta && Number.isFinite(followMeta.tier)) ? followMeta.tier : (tier === 3 ? 3 : 2);
       const vfxTierFrac = (followMeta && Number.isFinite(followMeta.tierFrac)) ? followMeta.tierFrac : (tier === 3 ? 0.8 : 0.4);
       const wakeMul = (followMeta && Number.isFinite(followMeta.wakeMul)) ? followMeta.wakeMul : 0.44;
+      const isSingleSword = !!(heroSys && heroSys.animState && heroSys.animState.twoHandSingleSword);
       const violetCol = color || PAL_DARK_VIOLET;
       // Primary shell (carries pinpoint rim embers & outer dark needles)
-      const slot = pushCrescentShell(x, y, z, yaw, roll, pitch, baseRad, violetCol, spinDir, baseDur, baseWidth, baseInt, baseSeed, tier, vfxTierFrac);
+      const slot = pushCrescentShell(x, y, z, yaw, roll, pitch, baseRad, violetCol, spinDir, baseDur, baseWidth, isSingleSword ? baseInt * 1.12 : baseInt, baseSeed, tier, vfxTierFrac);
       if (followMeta && followMeta.stage > 0) {
         slot.followStage = followMeta.stage;
         slot.offX = followMeta.offX;
         slot.offY = followMeta.offY;
         slot.offZ = followMeta.offZ;
       }
-      // 2-shell baseline: tilted inner wake (seed + 103.1 suppresses duplicate embers/needles)
-      const slot2 = pushCrescentShell(x, y + 0.04, z, yaw + 0.14 * slot.spinDir, (roll || 0) + 0.18, (pitch || 0) + 0.12, baseRad * 0.84, violetCol, spinDir, baseDur * 0.92, baseWidth * 0.96, baseInt * wakeMul, baseSeed + 103.1, 2, vfxTierFrac);
-      if (followMeta && followMeta.stage > 0) {
-        slot2.followStage = followMeta.stage;
-        slot2.offX = followMeta.offX;
-        slot2.offY = followMeta.offY + 0.04;
-        slot2.offZ = followMeta.offZ;
-      }
-      // 3-shell heavy/art/finisher tier: wide outer whip
-      if (tier === 3) {
-        const slot3 = pushCrescentShell(x, y - 0.03, z, yaw - 0.10 * slot.spinDir, (roll || 0) - 0.14, (pitch || 0) - 0.09, baseRad * 1.05, violetCol, spinDir, baseDur * 0.86, baseWidth * 1.05, baseInt * 0.28, baseSeed + 107.4, 2, vfxTierFrac);
+      if (!isSingleSword) {
+        // 2-shell echo lag: trails slightly behind the primary unspool like a spring echo
+        const slot2 = pushCrescentShell(x, y + 0.04, z, yaw - 0.10 * slot.spinDir, (roll || 0) + 0.18, (pitch || 0) + 0.12, baseRad * 0.90, violetCol, spinDir, baseDur * 1.10, baseWidth * 0.96, baseInt * wakeMul, baseSeed + 103.1, 2, vfxTierFrac);
         if (followMeta && followMeta.stage > 0) {
-          slot3.followStage = followMeta.stage;
-          slot3.offX = followMeta.offX;
-          slot3.offY = followMeta.offY - 0.03;
-          slot3.offZ = followMeta.offZ;
+          slot2.followStage = followMeta.stage;
+          slot2.offX = followMeta.offX;
+          slot2.offY = followMeta.offY + 0.04;
+          slot2.offZ = followMeta.offZ;
+        }
+        // 3-shell heavy/art/finisher tier: wide outer whip
+        if (tier === 3) {
+          const slot3 = pushCrescentShell(x, y - 0.03, z, yaw - 0.10 * slot.spinDir, (roll || 0) - 0.14, (pitch || 0) - 0.09, baseRad * 1.05, violetCol, spinDir, baseDur * 0.85, baseWidth * 1.05, baseInt * 0.28, baseSeed + 107.4, 2, vfxTierFrac);
+          if (followMeta && followMeta.stage > 0) {
+            slot3.followStage = followMeta.stage;
+            slot3.offX = followMeta.offX;
+            slot3.offY = followMeta.offY - 0.03;
+            slot3.offZ = followMeta.offZ;
+          }
         }
       }
 
@@ -1101,9 +1107,9 @@
         pt.floorY = y - 0.85;
         pt.scale0 = (vfxTierNum === 1 ? 0.068 : 0.085) + Math.random() * 0.04;
         pt.scale1 = 0.015;
-        const spCol = (vfxTierNum === 1)
-          ? PAL_SPARK_MONSOON_STEEL
-          : (vfxTierNum === 3 ? ((i % 2 === 0) ? PAL_SPARK_MONSOON_AMBER : PAL_VIOLET_SOFT) : PAL_VIOLET_SOFT);
+        const spCol = (vfxTierNum === 3)
+          ? ((i % 2 === 0) ? PAL_STEEL_WHITE : PAL_SPARK_MONSOON_STEEL)
+          : PAL_SPARK_MONSOON_STEEL;
         pt.r = spCol[0]; pt.g = spCol[1]; pt.b = spCol[2];
         pt.alpha = vfxTierNum === 1 ? 0.82 : 0.95;
       }
@@ -1244,12 +1250,12 @@
     }
 
     function spawnMonsoonEclipseGroundShockwave(x, y, z, outerScale, innerScale, dustCount) {
-      // Outer deep obsidian-violet crack ring + eclipse violet secondary rim
-      spawnGroundShockwaveRing(x, y, z, 1.5, outerScale, 0.50, PAL_VIOLET_DEEP);
-      spawnGroundShockwaveRing(x, y + 0.02, z, 1.2, outerScale * 0.90, 0.42, PAL_MONSOON_T3);
-      // Inner crimson-amber ember rings
-      spawnGroundShockwaveRing(x, y + 0.04, z, 0.85, innerScale, 0.34, PAL_SPARK_MONSOON_CRIMSON);
-      spawnGroundShockwaveRing(x, y + 0.06, z, 0.55, innerScale * 0.72, 0.26, PAL_SPARK_MONSOON_AMBER);
+      // Outer crisp silver-white shockwave rings
+      spawnGroundShockwaveRing(x, y, z, 1.5, outerScale, 0.50, PAL_STEEL_SILVER);
+      spawnGroundShockwaveRing(x, y + 0.02, z, 1.2, outerScale * 0.90, 0.42, PAL_STEEL_WHITE);
+      // Inner luminous white-silver rings
+      spawnGroundShockwaveRing(x, y + 0.04, z, 0.85, innerScale, 0.34, PAL_STEEL_SILVER);
+      spawnGroundShockwaveRing(x, y + 0.06, z, 0.55, innerScale * 0.72, 0.26, PAL_STEEL_WHITE);
       // Soft monsoon dust puff ring
       spawnRadialDust(x, y, z, dustCount || 12, 0.32, 3.0, 0.44, 1.32, 0.58, PAL_DUST_MAIN);
     }
@@ -1304,6 +1310,55 @@
         pt.spinYaw = 0.0;
         pt.r = c[0]; pt.g = c[1]; pt.b = c[2];
         pt.alpha = q === 0 ? 0.92 : 0.72;
+      }
+    }
+
+    let _sliceSeq = 0;
+    function spawnHitSliceCuts(x, y, z, stage, isHeavy, hitIdx) {
+      const mtp = getMonsoonTierProfile(stage);
+      const deg = Math.PI / 180.0;
+      const randDiagAng = (signHint) => {
+        const sgn = signHint ? (signHint >= 0 ? 1.0 : -1.0) : (Math.random() < 0.5 ? 1.0 : -1.0);
+        return sgn * (24.0 + Math.random() * 42.0) * deg; // strictly diagonal 24°..66°
+      };
+      const emitCut = (cx, cy, cz, ang, scale, stretch, dur) => {
+        const dx = Math.cos(ang);
+        const dy = Math.sin(ang);
+        // Anime Lineart + ink scratches + cel shadow fill (alpha-blended kind = 9.0)
+        const sc = allocParticle();
+        sc.active = true; sc.kind = 9.0; sc.age = 0; sc.maxLife = dur * 1.12;
+        sc.x = cx; sc.y = cy; sc.z = cz;
+        sc.vx = 0; sc.vy = 0; sc.vz = 0; sc.drag = 0; sc.gravity = 0; sc.floorY = -10;
+        sc.scale0 = scale * 0.84; sc.scale1 = scale * 1.04;
+        sc.dx = dx; sc.dy = dy; sc.dz = stretch; sc.spinYaw = 0;
+        sc.r = 0.025; sc.g = 0.028; sc.b = 0.038; sc.alpha = 0.96;
+        // Luminous core + silk streaks + 4-point center star + micro-glints (kind = 8.0)
+        const fl = allocParticle();
+        fl.active = true; fl.kind = 8.0; fl.age = 0; fl.maxLife = dur;
+        fl.x = cx; fl.y = cy; fl.z = cz;
+        fl.vx = 0; fl.vy = 0; fl.vz = 0; fl.drag = 0; fl.gravity = 0; fl.floorY = -10;
+        fl.scale0 = scale * 0.80; fl.scale1 = scale * 1.00;
+        fl.dx = dx; fl.dy = dy; fl.dz = stretch; fl.spinYaw = 0;
+        fl.r = PAL_STEEL_WHITE[0]; fl.g = PAL_STEEL_WHITE[1]; fl.b = PAL_STEEL_WHITE[2]; fl.alpha = 0.96;
+      };
+      const baseSign = ((_sliceSeq++) % 2 === 0) ? 1.0 : -1.0;
+      const jX = (Math.random() - 0.5) * 0.16;
+      const jY = (Math.random() - 0.5) * 0.18;
+      if (mtp.tier === 3 || isHeavy) {
+        // 3 dramatic random diagonal slices (hero + opposing + steep accent)
+        emitCut(x + jX,       y + jY,       z, randDiagAng(baseSign),  0.76, 3.8, 0.30);
+        emitCut(x - jX * 0.8, y + jY * 0.5, z, randDiagAng(-baseSign), 0.68, 3.5, 0.32);
+        emitCut(x + jX * 0.3, y - jY * 0.7, z, baseSign * (54.0 + Math.random() * 12.0) * deg, 0.60, 4.0, 0.26);
+      } else if (mtp.tier === 2 || stage === 3) {
+        // 2 intersecting random opposing diagonal slices
+        emitCut(x + jX * 0.6, y + jY * 0.5, z, randDiagAng(baseSign),  0.66, 3.6, 0.26);
+        emitCut(x - jX * 0.6, y - jY * 0.5, z, randDiagAng(-baseSign), 0.60, 3.4, 0.28);
+      } else {
+        // 1 crisp random diagonal slice + 1 slim echo sliver
+        const ang = randDiagAng(0);
+        const echoOff = (Math.random() < 0.5 ? 1.0 : -1.0) * 8.0 * deg;
+        emitCut(x + jX,        y + jY,        z, ang,           0.60, 3.5, 0.24);
+        emitCut(x + jX + 0.09, y + jY - 0.08, z, ang + echoOff, 0.38, 3.2, 0.27);
       }
     }
 
@@ -1648,11 +1703,12 @@
         : null;
       if (!monsters || monsters.length === 0) return;
 
-      const range = hit.range || 3.2;
+      const range = hit.range || 2.05;
       const dmgMin = hit.dmgMin || 26;
       const dmgSpan = hit.dmgSpan || 10;
-      const minDot = hit.minDot !== undefined ? hit.minDot : -0.35;
+      const minDot = hit.minDot !== undefined ? hit.minDot : 0.10;
       const knockForce = (hit.knock || 5.0) * (0.92 + 0.16 * tier);
+      const isSingleSwordHit = !!(heroSys && heroSys.animState && heroSys.animState.twoHandSingleSword);
       let hitCount = 0;
 
       for (let i = 0; i < monsters.length; i++) {
@@ -1669,7 +1725,7 @@
         let bladeHit = false;
         let hitByLeftBlade = false;
         const capY = m.y + 0.90 * (m.sc || 1.0);
-        const capR2 = (m.radius + 0.62) * (m.radius + 0.62);
+        const capR2 = (m.radius + 0.22) * (m.radius + 0.22);
         if (swBaseR && swTipR) {
           if (closestDistSqSegPoint(m.x, capY, m.z, swBaseR[0], swBaseR[1], swBaseR[2], swTipR[0], swTipR[1], swTipR[2]) <= capR2) {
             bladeHit = true;
@@ -1682,7 +1738,7 @@
             }
           }
         }
-        if (!bladeHit && swBaseL && swTipL) {
+        if (!bladeHit && !isSingleSwordHit && swBaseL && swTipL) {
           if (closestDistSqSegPoint(m.x, capY, m.z, swBaseL[0], swBaseL[1], swBaseL[2], swTipL[0], swTipL[1], swTipL[2]) <= capR2) {
             bladeHit = true; hitByLeftBlade = true;
           } else if (_hasPrevBladeL) {
@@ -1745,6 +1801,7 @@
         const hitY = m.y + 0.88 + (Math.random() - 0.5) * 0.22;
         const hitZ = m.z - dirZ * (m.radius * 0.52);
         spawnHitSparks(hitX, hitY, hitZ, m.y, isHeavy ? 8 : 5, false, stage);
+        spawnHitSliceCuts(hitX, hitY, hitZ, stage, isHeavy, hitIdx);
         if (isHeavy) {
           spawnDustPuff(m.x, m.y + 0.08, m.z, 0, 0.65, 0, 0.42, 1.15, 0.36, 0.38, PAL_DUST_MAIN);
         }
@@ -2154,7 +2211,9 @@
             const sFwdX = Math.sin(sYaw);
             const sFwdZ = Math.cos(sYaw);
             const heroRootY = (heroSys && heroSys.rig && heroSys.rig.mRoot) ? heroSys.rig.mRoot[13] : p.worldY;
+            const singleSwordOneSlash = !!(heroSys && heroSys.animState && heroSys.animState.twoHandSingleSword) && (p.attackStage !== 9 && p.attackStage !== 12);
             for (let si = 0; si < hits.length && si < specs.length; si++) {
+              if (singleSwordOneSlash && si > 0) continue;
               const sBit = 1 << si;
               if ((slashFiredMask & sBit) !== 0) continue;
               const sp = specs[si];
@@ -2164,7 +2223,7 @@
               if ((heavyAnim && atkU >= beatU) || (!heavyAnim && newAttack && si === 0)) {
                 slashFiredMask |= sBit;
                 const baseDur = (moveDef.followEnd - moveDef.windupEnd) * moveDef.dur;
-                const syncedDur = sp.dur || clamp(baseDur, 0.22, 0.46);
+                const syncedDur = (sp.dur || clamp(baseDur, 0.22, 0.42)) * 0.90;
                 const offX = sFwdX * (sp.fwdOff || 0.18);
                 const offY = sp.yOff || 1.12;
                 const offZ = sFwdZ * (sp.fwdOff || 0.18);
@@ -2180,7 +2239,7 @@
                   sp.radius || 1.48,
                   mtp.color,
                   sp.spinDir || 1.0,
-                  syncedDur,
+                  syncedDur * mtp.durScale,
                   (sp.widthMul || 0.82) * mtp.widthMulScale,
                   (sp.intensity || 1.25) * mtp.intensityScale,
                   effShellTier,
@@ -2324,13 +2383,17 @@
         } else if (pt.kind === 1) {
           scale = pt.scale0 + (pt.scale1 - pt.scale0) * u;
           alphaOrProg = pt.alpha * Math.max(0.0, 1.0 - u * u);
+        } else if (pt.kind === 8.0 || pt.kind === 9.0) {
+          scale = pt.scale0 + (pt.scale1 - pt.scale0) * easeOutExpo(u);
+          const ft = Math.max(0.0, Math.min(1.0, (u - 0.25) / 0.75));
+          alphaOrProg = pt.alpha * (1.0 - ft * ft * (3.0 - 2.0 * ft));
         } else {
           const e = easeOutCubic(u);
           scale = pt.scale0 + (pt.scale1 - pt.scale0) * e;
           alphaOrProg = pt.alpha * (1.0 - e);
         }
 
-        if (pt.kind < 2 || pt.kind > 2.5) {
+        if (pt.kind < 2 || (pt.kind > 2.5 && pt.kind < 8.5)) {
           if (addCount < MAX_ADDITIVE) {
             const o = addCount * FLOATS_PER_INST;
             addInstData[o]      = pt.x;
@@ -2357,7 +2420,7 @@
             alphaInstData[o + 4]  = pt.dx;
             alphaInstData[o + 5]  = pt.dy;
             alphaInstData[o + 6]  = pt.dz;
-            alphaInstData[o + 7]  = 2.0;
+            alphaInstData[o + 7]  = pt.kind;
             alphaInstData[o + 8]  = pt.r;
             alphaInstData[o + 9]  = pt.g;
             alphaInstData[o + 10] = pt.b;
@@ -2410,6 +2473,7 @@
               comboHits++;
               comboHitTimer = 3.2;
               spawnHitSparks(m.x, w.y, m.z, m.y || 0, 12, false, 4);
+              spawnHitSliceCuts(m.x, w.y, m.z, 4, true, 0);
               if (!m.isDummy && m.hp <= 0) {
                 m.hp = 0; m.dead = true; m.respawnTimer = 6.0; killCount++;
                 spawnHitSparks(m.x, (m.y || 0) + 0.9 * (m.sc || 1.0), m.z, m.y || 0, 14, true, 4);
@@ -2470,7 +2534,8 @@
           continue;
         }
         if (c.followStage > 0) {
-          if (curMoveForFollow && p.attackStage === c.followStage && atkU <= curMoveForFollow.followEnd) {
+          const followLimitU = curMoveForFollow ? (curMoveForFollow.activeEnd || curMoveForFollow.followEnd) : 0.0;
+          if (curMoveForFollow && p.attackStage === c.followStage && atkU <= followLimitU && (c.age / c.maxLife) <= 0.22) {
             c.x = p.x + c.offX;
             c.y = heroRootYNow + c.offY;
             c.z = p.z + c.offZ;
@@ -2790,7 +2855,9 @@
         const leftColor  = trailMtp ? trailMtp.trailL : PAL_REPULSER;
         let ptr = 0;
         ptr = emitCatmullRomRibbon(trailBaseRing,  trailTipRing,  trailTimeRing,  trailHead,  trailCount,  trailFade,  rightColor, ptr);
-        ptr = emitCatmullRomRibbon(trailBaseRingL, trailTipRingL, trailTimeRingL, trailHeadL, trailCountL, trailFadeL, leftColor,  ptr);
+        if (!(heroSys && heroSys.animState && heroSys.animState.twoHandSingleSword)) {
+          ptr = emitCatmullRomRibbon(trailBaseRingL, trailTipRingL, trailTimeRingL, trailHeadL, trailCountL, trailFadeL, leftColor,  ptr);
+        }
         if (trailVertCount > 0) {
           device.queue.writeBuffer(trailVBO, 0, trailVertData, 0, trailVertCount * TRAIL_FLOATS_PER_VERT);
         }

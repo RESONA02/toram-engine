@@ -70,11 +70,11 @@ fn fsMain(in : ShadowVertOut) -> @location(0) vec4<f32> {
   let r = length((in.uv - vec2<f32>(0.5, 0.5)) * 2.0);
   if (r > 1.0) { discard; }
 
-  // 1:1 Reference _msGrad radial stops: 0.48 at center -> 0.22 at r=0.55 -> 0.0 at r=1.0
-  let innerAlpha = mix(0.48, 0.22, smoothstep(0.06, 0.55, r));
-  let outerAlpha = mix(0.22, 0.0, smoothstep(0.55, 1.0, r));
+  // Rich contact shadow directly under hero feet & dummy bases
+  let innerAlpha = mix(0.76, 0.38, smoothstep(0.06, 0.55, r));
+  let outerAlpha = mix(0.38, 0.0, smoothstep(0.55, 1.0, r));
   let gradAlpha = select(outerAlpha, innerAlpha, r < 0.55);
 
-  let col = vec3<f32>(18.0 / 255.0, 28.0 / 255.0, 14.0 / 255.0);
-  return vec4<f32>(col, clamp(gradAlpha * 0.95 * in.alphaMul, 0.0, 0.78));
+  let col = vec3<f32>(12.0 / 255.0, 16.0 / 255.0, 14.0 / 255.0);
+  return vec4<f32>(col, clamp(gradAlpha * 1.0 * in.alphaMul, 0.0, 0.90));
 }

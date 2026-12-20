@@ -124,7 +124,7 @@ fn vsMain(in : CrescentVertIn) -> CrescentVertOut {
   let expand = 1.0 + 0.12 * (1.0 - pow(max(1e-5, 1.0 - life), 3.0));
   let radScale = in.posScale.w * expand;
   let whipEase = 1.0 - pow(max(1e-5, 1.0 - life), 3.2);
-  let planeTwist = spinDir * (-0.36 + whipEase * 0.62);
+  let planeTwist = spinDir * (-0.28 + whipEase * 0.44);
 
   var p = in.localPos;
   p = rotY(p, planeTwist) * radScale;
@@ -161,6 +161,7 @@ fn fsMain(in : CrescentVertOut) -> @location(0) vec4<f32> {
   let splitGate = select(smoothstep(0.20, 0.95, tierFrac), 1.0, studioOverride);
   let tierHdr      = select(mix(0.76, 1.20, tierFrac), 1.0, studioOverride);
   let tierCoreGain = select(mix(0.66, 1.04, tierFrac), 1.0, studioOverride);
+  let tierOpacity  = select(mix(0.60, 0.80, tierFrac), 0.78, studioOverride);
   let isUnderWash = (layerId > 1.5 && layerId < 2.5);
   let isTopInk    = (layerId > 2.5);
 
@@ -187,31 +188,32 @@ fn fsMain(in : CrescentVertOut) -> @location(0) vec4<f32> {
   let v = clamp(vRaw, 0.0, 1.0);
   let inBand = smoothstep(-0.03, 0.03, vRaw) * (1.0 - smoothstep(0.96, 1.01, vRaw));
 
-  let wipeHead = smoothstep(0.0, 0.18, life);
-  let wipeTail = smoothstep(0.22, 0.98, life);
-  let lifeFade = (1.0 - smoothstep(0.70, 1.0, life)) * smoothstep(0.0, 0.04, life);
+  // Tail-to-head spring/echo unspool: head draws WITH the sword tip, then tail sweeps past it
+  let tailStart = mix(0.18, 0.24, tierFrac);
+  let tailT = clamp((life - tailStart) / max(1.0 - tailStart, 0.1), 0.0, 1.0);
+  let wipeHead = smoothstep(0.0, 0.22, life);
+  let wipeTail = 1.0 - pow(max(1e-5, 1.0 - tailT), 1.95);
+  let lifeFade = (1.0 - smoothstep(0.72, 0.96, life)) * smoothstep(0.0, 0.02, life);
 
   // Hand-painted Sumi-e brush samples (v4 texture)
-  let scrollU = u * 0.90 - life * 0.30 + seed * 0.17;
+  let scrollU = u * 0.90 - pow(max(1e-5, life), 0.72) * 0.22 + seed * 0.17;
   let bMain = textureSampleLevel(brushTex, brushSamp, vec2<f32>(scrollU, 1.0 - v), 0.0).r;
   let bWake = textureSampleLevel(brushTex, brushSamp, vec2<f32>(scrollU * 1.28 + 0.37, 1.0 - clamp(v * 1.06 - 0.03, 0.0, 1.0)), 0.0).r;
   let bInk  = textureSampleLevel(brushTex, brushSamp, vec2<f32>(scrollU * 1.08 + 0.61, 1.0 - clamp(v * 1.12 + 0.02, 0.0, 1.0)), 0.0).r;
 
   let jag = (bWake - 0.5) * 0.16;
-  let hwBase = 0.42 + 0.64 * wipeHead;
+  let hwBase = 0.06 + 1.02 * wipeHead;
   let headWin = 1.0 - smoothstep(hwBase - 0.07 + jag, hwBase + 0.05 + jag, u);
-  let tailWin = smoothstep(wipeTail * 0.90 - 0.20 + jag, wipeTail * 0.90 + 0.08 + jag, u);
+  let tailPos = -0.14 + wipeTail * 1.28;
+  let tailWin = smoothstep(tailPos - 0.16 + jag, tailPos + 0.06 + jag, u);
   let tipNeedle = smoothstep(0.0, 0.08, u) * (1.0 - smoothstep(0.88, 1.0, u));
 
-  // Silky liquid warp for Alpha-Lock ribbons (v5 style)
-  let wFlow = (fbm2(vec2<f32>(u * 2.6 + seed - life * 1.1, v * 2.8 + seed * 0.7)) - 0.5) * 0.064;
-  let rOuterMain = silkyRibbon(u, v + wFlow * 0.35, 0.83 + 0.03 * sin(u * 3.1), 0.140, 0.06, 0.96, 0.24);
-  let rMidFold   = silkyRibbon(u, v + wFlow * 0.65, 0.59 - 0.05 * cos(u * 3.6 + 0.4), 0.105, 0.02, 0.86, 0.32);
-  let rInnerCurl = silkyRibbon(u, v + wFlow * 0.90, 0.34 + 0.06 * sin(u * 4.2 + seed), 0.080, 0.08, 0.72, 0.38);
-  let rFinLip    = silkyRibbon(u, v + wFlow * 0.25, 0.875, 0.020, 0.22, 0.82, 0.22) * rOuterMain;
-  let fg1 = (v + wFlow * 0.5 - 0.71) / 0.038;
-  let fg2 = (v + wFlow * 0.7 - 0.46) / 0.032;
-  let foldGap = (1.0 - 0.80 * exp(-fg1 * fg1)) * (1.0 - 0.62 * exp(-fg2 * fg2));
+  // Silky liquid warp for single unified anime blade crescent (zero double-rail seam)
+  let wFlow = (fbm2(vec2<f32>(u * 2.6 + seed - life * 1.1, v * 2.8 + seed * 0.7)) - 0.5) * 0.048;
+  let rOuterMain = silkyRibbon(u, v + wFlow * 0.28, 0.84 + 0.02 * sin(u * 3.14159), 0.165, 0.04, 0.98, 0.22);
+  let rInnerWash = silkyRibbon(u, v + wFlow * 0.45, 0.58 + 0.03 * sin(u * 3.14159 + seed), 0.260, 0.08, 0.88, 0.44);
+  let rFinLip    = silkyRibbon(u, v + wFlow * 0.20, 0.880, 0.022, 0.18, 0.84, 0.20) * rOuterMain;
+  let foldGap    = 1.0;
 
   // Fusion Master Alpha-Lock Silhouette (rFinLip stays 100% locked inside rOuterMain!)
   let lowSide = u < peakU;
@@ -220,10 +222,10 @@ fn fsMain(in : CrescentVertOut) -> @location(0) vec4<f32> {
   let innerCut = clamp(0.94 - 0.90 * belly, 0.0, 0.94);
   let v4Env = smoothstep(innerCut - 0.05, innerCut + 0.14, v) * (1.0 - smoothstep(0.94, 0.99, vRaw)) * tipNeedle;
   let erodeSignal = bMain * 0.74 + bWake * 0.34 + v * 0.40;
-  let erodeThresh = clamp(0.16 + life * 0.52 + uSlash.fxParams.z * 0.45, 0.02, 0.96);
+  let erodeThresh = clamp(0.14 + wipeTail * 0.28 + uSlash.fxParams.z * 0.45, 0.02, 0.96);
   let v4Erode = smoothstep(erodeThresh - 0.10, erodeThresh + 0.10, erodeSignal);
 
-  let silkRaw = clamp(rOuterMain + rMidFold * 0.82 + rInnerCurl * 0.64, 0.0, 1.0);
+  let silkRaw = clamp(rOuterMain * 1.05 + rInnerWash * 0.38, 0.0, 1.0);
   let brushWash = v4Env * (bMain * 0.78 + bWake * 0.32) * v4Erode;
   // Soft ground intersection fade: smooth world-height ramp + local vertical guard prevents flat depth cuts (e.g. Eclipse Dive)
   let localGroundFade = smoothstep(-1.12, -0.58, in.localWorldY);
@@ -251,7 +253,7 @@ fn fsMain(in : CrescentVertOut) -> @location(0) vec4<f32> {
       1.0
     );
     let bSilRim = smoothstep(0.05, 0.28, masterAlpha) * (1.0 - smoothstep(0.50, 0.90, masterAlpha));
-    let bLifeGate = smoothstep(0.03, 0.22, life) * (1.0 - smoothstep(0.84, 1.0, life));
+    let bLifeGate = smoothstep(0.04, 0.20, life) * (1.0 - smoothstep(0.90, 1.0, life));
     burnLine = clamp((bEdgeErode * 0.72 + bEdgeTail * 0.42 + bSilRim * 0.38) * v4Env * inArc * inBand * headWin * groundFade * bLifeGate * burnStr, 0.0, 1.0);
   }
 
@@ -262,20 +264,20 @@ fn fsMain(in : CrescentVertOut) -> @location(0) vec4<f32> {
   let dWv = (v + wFlow * 0.25 - 0.82) / 0.048;
   let whiteCenter = exp(-(dWu * dWu + dWv * dWv));
 
-  // Deep royal dark-indigo purple ramp (reduced magenta drift under additive 2-3 shell stacking)
+  // Crisp Silver-White / Sumi-e Ink ramp (clean pearl-white body + neutral charcoal-slate depth)
   let bt = mix(in.color, uSlash.colorTint.rgb, clamp(uSlash.colorTint.a, 0.0, 1.0));
   let hdrMul = clamp(uSlash.groundParams.w, 0.2, 4.0);
-  let c0 = bt * vec3<f32>(0.045, 0.040, 0.062); // deep obsidian indigo
-  let c1 = bt * vec3<f32>(0.28,  0.20,  0.40);  // dark royal indigo-violet
-  let c2 = bt * vec3<f32>(1.18,  0.76,  1.72);  // rich deep violet-indigo HDR (luma ~0.30, crisp on daylight)
-  let c3 = vec3<f32>(2.35, 2.12, 3.25);         // slim, cool pearl-lavender sheen (drives localized bloom)
-  let monsoonBurnTint = mix(vec3<f32>(0.92, 0.62, 1.15), vec3<f32>(1.42, 0.44, 0.24), smoothstep(0.45, 0.95, tierFrac));
+  let c0 = bt * vec3<f32>(0.075, 0.080, 0.095); // cool charcoal-slate under-shadow
+  let c1 = bt * vec3<f32>(0.42,  0.45,  0.52);  // misty silver-grey
+  let c2 = bt * vec3<f32>(1.18,  1.22,  1.30);  // clean luminous pearl-white
+  let c3 = vec3<f32>(2.35, 2.40, 2.52);         // crisp pure-white Alpha-Lock core
+  let monsoonBurnTint = mix(vec3<f32>(1.08, 1.12, 1.18), vec3<f32>(1.28, 1.32, 1.40), smoothstep(0.45, 0.95, tierFrac));
   let effBurnTint = select(monsoonBurnTint, uSlash.burnColor.rgb, studioOverride);
   let burnCol = mix(c2, c3, 0.62) * effBurnTint;
 
   // Layer A (mode 2.0): Smoky indigo-plum under-wash
   if (isUnderWash) {
-    let washA = clamp(masterAlpha * (0.34 + 0.54 * (1.0 - v * 0.25)) * distFade, 0.0, 0.86);
+    let washA = clamp(masterAlpha * (0.34 + 0.54 * (1.0 - v * 0.25)) * distFade * 0.62 * tierOpacity, 0.0, 0.52);
     if (washA < 0.015) { discard; }
     return vec4<f32>(c0, washA);
   }
@@ -298,13 +300,18 @@ fn fsMain(in : CrescentVertOut) -> @location(0) vec4<f32> {
       inkTopA = max(inkTopA, (1.0 - smoothstep(0.05, 0.22, nStretch)) * nGate * groundFade * 0.84);
     }
 
-    inkTopA *= distFade;
+    // Razor-thin anime perimeter lineart and hairline outer cutting edge
+    let rimLineart = smoothstep(0.05, 0.13, masterAlpha) * (1.0 - smoothstep(0.16, 0.26, masterAlpha));
+    let outerBladeEdge = smoothstep(0.915, 0.945, v) * (1.0 - smoothstep(0.965, 0.992, vRaw)) * smoothstep(0.08, 0.24, masterAlpha) * inArc;
+    let lineartA = clamp((rimLineart * 0.78 + outerBladeEdge * 0.74) * distFade, 0.0, 0.78);
+
+    inkTopA = max(clamp(inkTopA * distFade * 0.72 * tierOpacity, 0.0, 0.64), lineartA);
     if (inkTopA < 0.02) { discard; }
-    return vec4<f32>(vec3<f32>(0.020, 0.007, 0.034), inkTopA);
+    return vec4<f32>(vec3<f32>(0.022, 0.024, 0.030), inkTopA);
   }
 
   // Layer B (mode 0.0): Fused Sumi-e + Silky Alpha-Lock dark purple energy + centered white core
-  let valMix = clamp(silkRaw * 0.62 + brushWash * 0.48 + v * 0.26, 0.0, 1.0);
+  let valMix = clamp(silkRaw * 0.68 + brushWash * 0.44 + v * 0.24, 0.0, 1.0);
   let tDeep  = smoothstep(0.08, 0.45, valMix);
   let tVivid = smoothstep(0.38, 0.80, valMix + apexU * 0.18);
   var grad = mix(c0, c1, tDeep);
@@ -313,7 +320,7 @@ fn fsMain(in : CrescentVertOut) -> @location(0) vec4<f32> {
   let dWs = (u - peakU) / 0.16;
   let whiteSheen = exp(-dWs * dWs) * rFinLip * 0.28;
   let tWhite = clamp((whiteCenter * 0.96 + whiteSheen) * lockCore, 0.0, 1.0);
-  let fusedBody = clamp((silkRaw * 0.78 + brushWash * 0.62) * (0.42 + 0.58 * foldGap), 0.0, 1.0) * masterAlpha;
+  let fusedBody = clamp(silkRaw * 0.82 + brushWash * 0.58, 0.0, 1.0) * masterAlpha;
 
   // Subtle per-slash RGB chromatic split along the leading blade arc for anime impact punch
   let rgbSplit = clamp(uSlash.fxParams.y * splitGate, 0.0, 0.06);
@@ -329,8 +336,10 @@ fn fsMain(in : CrescentVertOut) -> @location(0) vec4<f32> {
     splitFringe = vec3<f32>(rEdge * 1.15, gEdge * 0.55, bEdge * 1.35) * leadMask * masterAlpha * (1.0 - life * 0.45);
   }
 
-  var finalCol = ((grad * fusedBody * 1.02 + c3 * tWhite * 1.02 * tierCoreGain + c2 * (rFinLip * lockCore * apexU * 0.24) + burnCol * burnLine * 0.90) * hdrMul * tierHdr + splitFringe * 0.48) * in.intensity * distFade;
-  var finalAlpha = clamp((fusedBody + tWhite + burnLine * 0.32) * distFade, 0.0, 1.0);
+  let bodyCol = (grad * fusedBody * 1.02 + c2 * (rFinLip * lockCore * apexU * 0.24) + burnCol * burnLine * 0.90) * hdrMul * tierHdr * tierOpacity;
+  let hiCol = c3 * tWhite * 1.10 * hdrMul;
+  var finalCol = (bodyCol + hiCol + splitFringe * 0.48 * tierOpacity) * in.intensity * distFade;
+  var finalAlpha = clamp((fusedBody * tierOpacity + tWhite + burnLine * 0.32 * tierOpacity) * distFade, 0.0, 1.0);
 
   // Fine lavender/white rim slivers (primary shell only)
   if (isPrimary) {

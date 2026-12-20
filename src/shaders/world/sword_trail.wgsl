@@ -81,7 +81,7 @@ fn fsMain(in : SwordTrailVertOut) -> @location(0) vec4<f32> {
   let slitC = 1.0 - smoothstep(0.010, 0.024, abs(streakPosC - 0.72)) * (1.0 - smoothstep(0.20, 0.56, uT)) * 0.14;
   let bodyShape = innerEdge * outerEdge * ageMask * slitA * slitB * slitC;
 
-  let alpha = clamp(smoothstep(0.28, 0.36, bodyShape) * in.colorAlpha.a * distFade, 0.0, 0.96);
+  let alpha = clamp(smoothstep(0.28, 0.36, bodyShape) * in.colorAlpha.a * distFade * 0.72, 0.0, 0.74);
   if (alpha < 0.04) { discard; }
 
   // Color-driven HDR Anime Banding (preserves weapon & tier hue with Sumi-e ink rim)

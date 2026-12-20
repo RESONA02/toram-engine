@@ -211,10 +211,10 @@ try {
     !sSlash.includes("isFracture") &&
     !sSlash.includes("lineDistT"));
   check("v6 slash_crescent.wgsl HDR c2/c3 synced with slash_preview.html",
-    sSlash.includes("vec3<f32>(1.18,  0.76,  1.72)") &&
-    sPreview.includes("vec3<f32>(1.18,  0.76,  1.72)") &&
-    sSlash.includes("vec3<f32>(2.35, 2.12, 3.25)") &&
-    sPreview.includes("vec3<f32>(2.35, 2.12, 3.25)") &&
+    sSlash.includes("vec3<f32>(1.18,  1.22,  1.30)") &&
+    sPreview.includes("vec3<f32>(1.18,  1.22,  1.30)") &&
+    sSlash.includes("vec3<f32>(2.35, 2.40, 2.52)") &&
+    sPreview.includes("vec3<f32>(2.35, 2.40, 2.52)") &&
     sSlash.includes("let groundFade ="));
   check("v6 combat_vfx.wgsl kind 6 shockwave removes warm cream hardcode",
     !sCombat.includes("vec3<f32>(1.0, 0.93, 0.80)") &&

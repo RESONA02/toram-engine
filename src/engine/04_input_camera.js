@@ -56,9 +56,9 @@
     function getAtkDur(stage) {
       const mv = getMoveDef(stage);
       const base = useHeavySolver() ? (mv ? mv.dur : (HEAVY_ATK_DUR[stage] || 1.0)) : (ATK_DUR[stage] || 0.55);
-      if (!useHeavySolver()) return base;
+      if (!useHeavySolver()) return base * 1.30;
       const t = window.__HEAVY_TUNING__;
-      const sc = (t && Number.isFinite(t.durScale)) ? t.durScale : 1.0;
+      const sc = (t && Number.isFinite(t.durScale)) ? t.durScale : 1.30;
       return Math.max(0.25, base * sc);
     }
     function stepBellProgress(u) { return u - Math.sin(2.0 * Math.PI * u) / (2.0 * Math.PI); }

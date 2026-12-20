@@ -1295,6 +1295,7 @@
       attackPhase: strikePhase,
       attackTwoHandLocked: false,
       twoHandLocked: false,
+      twoHandSingleSword: true,
       resolvedLeftHandPose: null,
       chainPhase: null,
       isHurt: false,
@@ -1369,22 +1370,17 @@
       squashState.prevDashTimer = p.dashTimer;
       squashState.prevAttackTimer = p.attackTimer;
 
+      // Solid grounded proportions (no cartoony squash & stretch bounce while walking/running/fighting)
       let targetSquashY = 1.0;
-      if (!airborne && !attacking && !dashing) {
-        if (smoothSpd > 0.03) {
-          targetSquashY = 1.0 + (bounce - 0.48) * (0.035 + 0.025 * smoothRun) * smoothSpd;
-        } else {
-          targetSquashY = 1.0 + Math.sin(time * 2.2) * 0.006;
-        }
+      if (!airborne && !attacking && !dashing && smoothSpd <= 0.03) {
+        targetSquashY = 1.0 + Math.sin(time * 2.2) * 0.004;
       }
-      // Critically damped settle directly to 1.0 during combat/jump/dash
-      if (airborne || attacking || dashing) {
+      if (airborne || attacking || dashing || smoothSpd > 0.03) {
         squashState.y = dampVal(squashState.y, 1.0, dt, 24.0);
         squashState.vel = 0.0;
       } else {
-        const accY = (targetSquashY - squashState.y) * 135.0 - squashState.vel * 22.0;
-        squashState.vel += accY * dt;
-        squashState.y = clamp(squashState.y + squashState.vel * dt, 0.96, 1.04);
+        squashState.y = dampVal(squashState.y, targetSquashY, dt, 10.0);
+        squashState.vel = 0.0;
       }
 
       // 3) Expression & Exact 3-Phase Asymmetric Blink Curve (lines 17842-17897)
@@ -1708,6 +1704,9 @@
           const _kfClip = window.__KEYFRAME_CLIPS__[stage];
           if (_kfClip) {
             if (!window._kfPoseBuf) window._kfPoseBuf = {};
+            if (!window.__LAST_ATTACK_FRAME__) window.__LAST_ATTACK_FRAME__ = { stage: 1, u: 0 };
+            window.__LAST_ATTACK_FRAME__.stage = stage;
+            window.__LAST_ATTACK_FRAME__.u = t;
             const _kp = window.evalKeyframeClip(_kfClip, t, window._kfPoseBuf);
             const _mlS = (stage === 4 && window.__MOONLIGHT_SIDE__ === -1) ? -1.0 : 1.0;
             tp.hipX = Number.isFinite(_kp.hipX) ? (_kp.hipX * _mlS) : 0.0;
@@ -1772,8 +1771,8 @@
           }
         }
 
-        // Two-hand left arm coupling during sword combo (only when clip does not supply explicit left-arm channels)
-        if (!_kfHasLeftArm) {
+        // Two-hand left arm coupling during sword combo (always active in single-sword two-handed mode)
+        if (!_kfHasLeftArm || animState.twoHandSingleSword) {
           solveTwoHandLeftArm(tp.aRRx, tp.aRRy, tp.aRRz, tp.eRRx, tp.hRRx, atkTwoHandFactor, leftArmCoupled);
           tp.aLRx = leftArmCoupled.armX;
           tp.aLRy = leftArmCoupled.armY;
@@ -1820,55 +1819,71 @@
         tp.chRz  = -bank * 0.70;
         tp.hdRx  = -0.36;
         tp.hdRy  = bank * 0.40;
-        tp.aLRx  = 0.92;
-        tp.aRRx  = 0.92;
-        tp.aLRz  = 0.42;
-        tp.aRRz  = -0.42;
-        tp.eLRx  = -0.22;
-        tp.eRRx  = -0.22;
+        tp.aRRx  = 0.42;
+        tp.aRRy  = -0.28;
+        tp.aRRz  = -0.22;
+        tp.eRRx  = -0.44;
         tp.lLRx  = -0.58;
         tp.lRRx  = 0.66;
         tp.kLRx  = 0.72;
         tp.kRRx  = 0.85;
-        tp.swordPitch = Math.PI * 0.96;
+        tp.swordPitch = 1.72;
+        solveTwoHandLeftArm(tp.aRRx, tp.aRRy, tp.aRRz, tp.eRRx, tp.hRRx, 1.0, leftArmCoupled);
+        tp.aLRx = leftArmCoupled.armX;
+        tp.aLRy = leftArmCoupled.armY;
+        tp.aLRz = leftArmCoupled.armZ;
+        tp.eLRx = leftArmCoupled.elbowX;
+        tp.hLRx = leftArmCoupled.wristX;
+        tp.hLRz = leftArmCoupled.wristZ;
+        resolvedLeftHandPose = "Grip";
       } else {
-        // ---- EXACT 1:1 GROUND LOCOMOTION + IDLE + LANDING + CARRY POSE (lines 18470-18647) ----
+        // ---- 3D BIOMECHANICAL GROUND LOCOMOTION + IDLE + LANDING + CARRY POSE ----
         strikePhase.windup = 0; strikePhase.strike = 0; strikePhase.arcPeak = 0; strikePhase.follow = 0; strikePhase.recover = 0;
 
-        // Base gait legs + armed locomotion baseline (lines 18471-18514)
-        const hopHeight = (0.046 + 0.036 * smoothRun) * smoothSpd;
-        tp.hipY += bounce * hopHeight - 0.018 * smoothSpd + breath * 0.009 * idleMix - landDip * 0.06;
-        tp.hipX  = sinW * (0.006 + 0.003 * smoothRun) * smoothSpd + idleSway * 0.006 * idleMix;
-        tp.hipRx = (0.05 + 0.09 * smoothRun) * smoothSpd + landDip * 0.11;
-        tp.hipRy = sinW * (0.045 + 0.025 * smoothRun) * smoothSpd + idleSway * 0.02 * idleMix;
-        tp.hipRz = -sinW * (0.016 + 0.008 * smoothRun) * smoothSpd + idleSway * 0.012 * idleMix - bank * 0.28;
-        tp.chRx  = (0.08 + 0.15 * smoothRun) * smoothSpd + breathLag * 0.03 * idleMix + landDip * 0.14;
-        tp.chRy  = -sinW * (0.055 + 0.03 * smoothRun) * smoothSpd + Math.sin(time * 0.65) * 0.025 * idleMix;
-        tp.chRz  = sinW * 0.012 * smoothSpd - idleSway * 0.016 * idleMix - bank * 0.24;
+        const sinChest = Math.sin(wc - 0.18); // thorax lags pelvis for organic 3D spine S-curve
+        const sinArm   = Math.sin(wc - 0.24); // arms lag thorax slightly
+        const sinWrist = Math.sin(wc - 0.78); // wrist/blade follow-through lag
+        const strideLift = Math.pow(clamp(bounce, 0.0, 1.0), 1.35);
+        const strikeDip  = Math.pow(clamp(1.0 - bounce, 0.0, 1.0), 2.2) * (0.004 + 0.006 * smoothRun) * smoothSpd;
 
-        const headBobNod = (bounceLag - 0.5) * 0.10 * smoothSpd;
+        // Grounded 3D Pelvis & Spine (minimal bounce, zero waddle, smooth counter-rotation)
+        tp.hipY += strideLift * (0.014 + 0.016 * smoothRun) * smoothSpd - strikeDip - 0.012 * smoothSpd + breath * 0.006 * idleMix - landDip * 0.05;
+        tp.hipX  = sinW * (0.011 - 0.003 * smoothRun) * smoothSpd + idleSway * 0.006 * idleMix - bank * 0.020;
+        tp.hipRx = (0.05 + 0.09 * smoothRun) * smoothSpd + landDip * 0.11;
+        tp.hipRy = sinW * (0.085 + 0.055 * smoothRun) * smoothSpd + idleSway * 0.025 * idleMix;
+        tp.hipRz = -sinW * (0.022 + 0.010 * smoothRun) * smoothSpd + idleSway * 0.010 * idleMix - bank * 0.30;
+        tp.chRx  = (0.07 + 0.13 * smoothRun) * smoothSpd + breathLag * 0.025 * idleMix + landDip * 0.14;
+        tp.chRy  = -sinChest * (0.105 + 0.065 * smoothRun) * smoothSpd + Math.sin(time * 0.65) * 0.025 * idleMix;
+        tp.chRz  = sinChest * (0.016 + 0.008 * smoothRun) * smoothSpd - idleSway * 0.012 * idleMix - bank * 0.26;
+
+        const headBobNod = (bounceLag - 0.5) * 0.025 * smoothSpd;
         tp.nkRx  = (-0.04 - 0.06 * smoothRun) * smoothSpd + headBobNod * 0.35;
         tp.nkRy  = bank * 0.22;
         tp.hdRx  = (-0.04 - 0.05 * smoothRun) * smoothSpd + headBobNod * 0.65 + (0.015 + Math.sin(time * 2.1 - 0.8) * 0.022) * idleMix;
         tp.hdRy  = bank * 0.48 + Math.sin(time * 0.60) * 0.08 * idleMix;
         tp.hdRz  = sinW * 0.016 * smoothSpd + Math.sin(time * 0.80) * 0.024 * idleMix + bank * 0.14;
 
-        const strideAmp = (0.56 + 0.32 * smoothRun) * smoothSpd;
+        // Athletic asymmetric leg stride (2nd harmonic drive) + stance-knee cushion
+        const strideAmp = (0.58 + 0.36 * smoothRun) * smoothSpd;
         const kFlexIdle = (0.022 + (0.5 - 0.5 * breath) * 0.022) * idleMix + landDip * 0.42;
-        tp.lLRx  = sinW * strideAmp - kFlexIdle * 0.48;
-        tp.lRRx  = -sinW * strideAmp - kFlexIdle * 0.48;
+        const legWaveL = Math.sin(wc) + 0.09 * Math.sin(2.0 * wc - 0.35) * smoothRun;
+        const legWaveR = -Math.sin(wc) + 0.09 * Math.sin(2.0 * wc - 0.35 + Math.PI) * smoothRun;
+        tp.lLRx  = legWaveL * strideAmp - kFlexIdle * 0.48;
+        tp.lRRx  = legWaveR * strideAmp - kFlexIdle * 0.48;
         tp.lLRz  = 0.016 + 0.028 * smoothSpd + landDip * 0.055;
         tp.lRRz  = -0.016 - 0.028 * smoothSpd - landDip * 0.055;
 
         const kneeWaveL = Math.pow(0.5 + 0.5 * Math.sin(wc - 0.72), 2.2) * (0.76 + 0.50 * smoothRun) * smoothSpd;
         const kneeWaveR = Math.pow(0.5 - 0.5 * Math.sin(wc - 0.72), 2.2) * (0.76 + 0.50 * smoothRun) * smoothSpd;
-        tp.kLRx  = kFlexIdle + kneeWaveL;
-        tp.kRRx  = kFlexIdle + kneeWaveR;
+        const cushionL = Math.pow(0.5 + 0.5 * Math.sin(wc + 0.65), 3.2) * (0.10 + 0.08 * smoothRun) * smoothSpd;
+        const cushionR = Math.pow(0.5 - 0.5 * Math.sin(wc + 0.65), 3.2) * (0.10 + 0.08 * smoothRun) * smoothSpd;
+        tp.kLRx  = kFlexIdle + kneeWaveL + cushionL;
+        tp.kRRx  = kFlexIdle + kneeWaveR + cushionR;
 
         const toeOffL = Math.pow(0.5 - 0.5 * sinW, 1.8);
         const toeOffR = Math.pow(0.5 + 0.5 * sinW, 1.8);
-        tp.fLRx  = (-cosW * 0.24 + toeOffL * 0.22) * smoothSpd - kFlexIdle * 0.45;
-        tp.fRRx  = (cosW * 0.24 + toeOffR * 0.22) * smoothSpd - kFlexIdle * 0.45;
+        tp.fLRx  = (-cosW * 0.26 + toeOffL * 0.26) * smoothSpd - kFlexIdle * 0.45;
+        tp.fRRx  = (cosW * 0.26 + toeOffR * 0.26) * smoothSpd - kFlexIdle * 0.45;
 
         const armSwingAmp = (0.60 + 0.34 * smoothRun) * smoothSpd;
         const armOut = 0.16 + 0.055 * smoothSpd + Math.sin(time * 2.1 - 0.35) * 0.026 * idleMix + landDip * 0.26;
@@ -1888,8 +1903,6 @@
         if (unarmedMode) {
           // Exact 1:1 Unarmed Idle / Walk / Run overlay (lines 18516-18557)
           const sinHip = sinW;
-          const sinChest = Math.sin(wc - 0.14);
-          const sinArm = Math.sin(wc - 0.18);
           const strideDouble = bounce;
           const uBreath = Math.sin(time * 2.15);
           const uShift = Math.sin(time * 0.72);
@@ -1904,7 +1917,7 @@
           const uElbowR = -(0.24 + uFwdR * 0.34) * (1.0 - smoothRun) - (0.86 + uFwdR * 1.08) * smoothRun;
 
           tp.hipX  = sinHip * (0.010 + 0.006 * smoothRun) * smoothSpd + uShift * 0.016 * idleMix;
-          tp.hipY  = restHipY + (strideDouble * (0.032 + 0.056 * smoothRun) * smoothSpd - (0.014 + 0.026 * smoothRun) * smoothSpd) + uBreath * 0.010 * idleMix - landDip * 0.095;
+          tp.hipY  = restHipY + (strideDouble * (0.014 + 0.018 * smoothRun) * smoothSpd - (0.008 + 0.012 * smoothRun) * smoothSpd) + uBreath * 0.006 * idleMix - landDip * 0.075;
           tp.hipRx = (0.04 + 0.16 * smoothRun) * smoothSpd + landDip * 0.11;
           tp.hipRy = sinHip * (0.10 + 0.08 * smoothRun) * smoothSpd + uShift * 0.035 * idleMix;
           tp.hipRz = -sinHip * (0.018 + 0.012 * smoothRun) * smoothSpd + uShift * 0.018 * idleMix - bank * 0.16;
@@ -1933,49 +1946,78 @@
           tp.hRRz  = -0.05 * idleMix - Math.cos(wc - 0.85) * 0.06 * smoothSpd;
           resolvedLeftHandPose = smoothRun > 0.35 ? "Fist" : "Relaxed";
         } else if (inCarryPose) {
-          // Dual-Sword Heroic Carry (upright chest, horizon-locked gaze)
+          // Dynamic Heroic Dual-Sword Carry (3D spine flow, alive arm pump, horizon-locked gaze)
           const dragBlend = Math.min(1.0, smoothSpd / 0.28);
           const sway = Math.sin(time * 2.2) * (0.018 + 0.025 * smoothSpd);
           const idleStanceMix = 1.0 - Math.min(1.0, smoothSpd / 0.20);
+          const carrySwing = (0.15 + 0.16 * smoothRun) * smoothSpd;
+          const carryBounce = (strideLift - 0.45) * (0.06 + 0.07 * smoothRun) * smoothSpd;
 
-          tp.hipY -= 0.015 + (0.018 + 0.010 * smoothSpd) * dragBlend;
-          tp.hipRx += 0.01 + (0.02 + 0.02 * smoothSpd) * dragBlend;
-          tp.hipRy = tp.hipRy * (1.0 - 0.55 * dragBlend) - 0.04 * idleStanceMix;
-          tp.chRx += -0.02 - (0.03 + 0.02 * smoothSpd) * dragBlend;
-          tp.chRy  = tp.chRy * (1.0 - 0.35 * dragBlend) - 0.10 - (0.08 + 0.05 * smoothSpd) * dragBlend;
+          // Grounded wide staggered 3/4 swordsman footing — slight +yaw brings left shoulder forward so BOTH hands reach hilt comfortably
+          tp.hipY -= 0.036 * idleStanceMix + 0.014 + (0.014 + 0.008 * smoothSpd) * dragBlend;
+          tp.hipRx += 0.05 * idleStanceMix + (0.02 + 0.02 * smoothSpd) * dragBlend;
+          tp.hipRy = tp.hipRy * (1.0 - 0.18 * dragBlend) + 0.16 * idleStanceMix;
+          tp.chRx += 0.03 * idleStanceMix - (0.03 + 0.02 * smoothSpd) * dragBlend;
+          tp.chRy  = tp.chRy * (1.0 - 0.15 * dragBlend) + 0.10 * idleStanceMix - 0.04 * dragBlend - 0.03 * smoothRun * dragBlend;
 
           const carryTorsoYaw = tp.hipRy + tp.chRy;
           // Horizon gaze lock: neck+head cancel spine pitch so eyes stay ~3deg below horizon
           const carrySpinePitch = tp.hipRx + tp.chRx;
           const gazeNeed = 0.05 - carrySpinePitch;
-          const gazeBob = (bounceLag - 0.5) * 0.03 * smoothSpd;
+          const gazeBob = (bounceLag - 0.5) * 0.012 * smoothSpd;
           tp.nkRx = clamp(gazeNeed * 0.40, -0.40, 0.15) + gazeBob * 0.35;
           tp.nkRy  = bank * 0.22 - carryTorsoYaw * 0.35;
           tp.hdRx = clamp(gazeNeed * 0.60, -0.50, 0.15) + gazeBob * 0.65 + (0.010 + Math.sin(time * 2.1 - 0.8) * 0.015) * idleMix;
           tp.hdRy  = bank * 0.48 - carryTorsoYaw * 0.65;
+          tp.hdRz  = -(tp.hipRz + tp.chRz) * 0.42 + bank * 0.10;
 
-          tp.lLRx -= (0.010 + 0.006 * smoothSpd) * dragBlend;
-          tp.lRRx -= (0.010 + 0.006 * smoothSpd) * dragBlend;
+          tp.lLRx += -0.22 * idleStanceMix - (0.010 + 0.006 * smoothSpd) * dragBlend;
+          tp.lRRx +=  0.20 * idleStanceMix - (0.010 + 0.006 * smoothSpd) * dragBlend;
+          tp.lLRz +=  0.13 * idleStanceMix;
+          tp.lRRz -=  0.13 * idleStanceMix;
+          tp.kLRx +=  0.24 * idleStanceMix;
+          tp.kRRx +=  0.20 * idleStanceMix;
+          tp.fLRx -=  0.04 * idleStanceMix;
+          tp.fRRx -=  0.22 * idleStanceMix;
 
-          // Balanced Dual Swords carry (keeps both blades angled forward-out, zero ground clipping or jitter)
-          const carryTorsoLean = tp.hipRx + tp.chRx;
-          tp.aLRx  = tp.aLRx * (1.0 - 0.65 * dragBlend) + (-carryTorsoLean * 0.72 + 0.18) * dragBlend;
-          tp.aLRy  = tp.aLRy * (1.0 - 0.70 * dragBlend) + 0.12;
-          tp.aLRz  = Math.max(tp.aLRz, 0.24 + 0.05 * smoothSpd);
-          tp.eLRx  = tp.eLRx * (1.0 - dragBlend) + (-0.36 - 0.08 * dragBlend) * dragBlend - 0.30 * idleStanceMix;
-          tp.hLRx  = tp.hLRx * (1.0 - dragBlend) + (0.06 + 0.04 * dragBlend) * dragBlend;
-          tp.hLRz  = 0.06;
+          // Two-Handed Single Sword (Elucidator): raised closer to chest so left hand reaches lower hilt naturally
+          const walkArrX = -0.52 + 0.10 * smoothRun + sinArm * carrySwing * 0.48 + sway * 0.5;
+          const walkArrY =  0.28 - 0.04 * smoothRun;
+          const walkArrZ = -0.10 - 0.03 * smoothRun + Math.min(0.0, bank) * 0.10;
+          const walkErrX = -1.02 - 0.08 * smoothRun + Math.max(0.0, sinArm) * 0.05 * smoothSpd;
+          const walkHrrX =  0.10 - sinWrist * (0.04 + 0.03 * smoothRun) * smoothSpd;
+          const walkHrrZ = -0.26 + bank * 0.10;
+          const walkSwordPitch = 1.66 - 0.05 * smoothRun - sinWrist * (0.04 + 0.03 * smoothRun) * smoothSpd;
 
-          tp.aRRx  = 0.18 + (0.14 + 0.08 * smoothSpd) * dragBlend + sway;
-          tp.aRRy  = -0.14 - 0.06 * dragBlend;
-          tp.aRRz  = -0.24 - 0.05 * smoothSpd;
-          tp.eRRx  = -0.34 - 0.08 * dragBlend;
-          tp.hRRx  = 0.10 + 0.06 * dragBlend;
-          tp.hRRz  = -0.06;
-          tp.swordPitch = 1.62 + 0.12 * dragBlend + Math.sin(time * 2.2) * 0.02;
-          tp.swordRoll = 0.0;
-          tp.swordPitchL = 1.72 + 0.12 * dragBlend + Math.sin(time * 2.2 + 0.6) * 0.02;
-          tp.swordRollL = 0.0;
+          const idleArrX = -0.50;
+          const idleArrY =  0.36;
+          const idleArrZ = -0.04;
+          const idleErrX = -1.18;
+          const idleHrrX =  0.10;
+          const idleHrrZ = -0.26;
+          const idleSwordPitch = 1.72;
+
+          const mvMix = dragBlend;
+          tp.aRRx  = idleArrX * (1.0 - mvMix) + walkArrX * mvMix;
+          tp.aRRy  = idleArrY * (1.0 - mvMix) + walkArrY * mvMix;
+          tp.aRRz  = idleArrZ * (1.0 - mvMix) + walkArrZ * mvMix;
+          tp.eRRx  = idleErrX * (1.0 - mvMix) + walkErrX * mvMix;
+          tp.hRRx  = idleHrrX * (1.0 - mvMix) + walkHrrX * mvMix;
+          tp.hRRz  = idleHrrZ * (1.0 - mvMix) + walkHrrZ * mvMix;
+
+          tp.swordPitch  = (idleSwordPitch * (1.0 - mvMix)) + (walkSwordPitch * mvMix) + Math.sin(time * 2.2) * 0.015 * idleMix;
+          tp.swordRoll   = -1.60 * (1.0 - mvMix) + (-1.52 - bank * 0.14 + sinArm * (0.025 + 0.025 * smoothRun) * smoothSpd) * mvMix;
+          tp.swordPitchL = tp.swordPitch;
+          tp.swordRollL  = -tp.swordRoll;
+
+          // Couple left hand onto Elucidator's lower hilt
+          solveTwoHandLeftArm(tp.aRRx, tp.aRRy, tp.aRRz, tp.eRRx, tp.hRRx, 1.0, leftArmCoupled);
+          tp.aLRx = leftArmCoupled.armX;
+          tp.aLRy = leftArmCoupled.armY;
+          tp.aLRz = leftArmCoupled.armZ;
+          tp.eLRx = leftArmCoupled.elbowX;
+          tp.hLRx = leftArmCoupled.wristX;
+          tp.hLRz = -0.18;
           resolvedLeftHandPose = "Grip";
         }
       }
@@ -2024,7 +2066,7 @@
       }
 
       clampHumanoidPose(tp);
-      if (!attacking && !_peActive) {
+      if (!attacking && !_peActive && !animState.twoHandSingleSword) {
         tp.swordRoll = 0.0;
         tp.swordRollL = 0.0;
       }
@@ -2264,7 +2306,7 @@
       animState.chainPhase = p.chainPhase || null;
       animState.isHurt = !!(p.hurtTimer > 0);
       animState.isClashPush = !!p.isClashPush;
-      animState.twoHandLocked = !!(animState.swordVisible && !animState.chainPhase && ((attacking && attackTwoHandLocked) || (p.castTimer > 0) || !!p.twoHandLocked));
+      animState.twoHandLocked = !!(animState.swordVisible && !animState.chainPhase && ((attacking && attackTwoHandLocked) || inCarryPose || dashing || (p.castTimer > 0) || !!p.twoHandLocked));
       animState.swordPitch = cp.swordPitch;
       animState.swordPitchL = Number.isFinite(cp.swordPitchL) ? cp.swordPitchL : ((Number.isFinite(cp.swordPitch) ? cp.swordPitch : Math.PI * 0.46) * 0.96);
       animState.swordRoll = cp.swordRoll || 0.0;
@@ -2285,6 +2327,95 @@
       animState.browFurrowY = faceState.browFurrowY;
       animState.browTilt = faceState.browTilt;
       animState.expressionKey = faceState.expressionKey;
+    }
+
+    // Exact 3D 2-Bone Left-Arm Hilt IK: locks left hand physically onto Elucidator's lower handle
+    function solveTwoHandHiltIK() {
+      const shRelY    = (sk.shoulderY - sk.waistY) - sk.armW * 0.48;
+      const elbowRelY = -sk.upperArmLen + sk.armW * 0.22;
+      const setBone = (m, ox, oy, oz, dx, dy, dz, rx, ry, rz) => {
+        // Arm meshes extend along local -Y, so local +Y = -dir
+        const yx = -dx, yy = -dy, yz = -dz;
+        let xx = yy * rz - yz * ry;
+        let xy = yz * rx - yx * rz;
+        let xz = yx * ry - yy * rx;
+        let xLen = Math.hypot(xx, xy, xz);
+        if (xLen < 1e-5) {
+          // Fallback reference axis if nearly parallel
+          xx = yy * 0.0 - yz * 1.0;
+          xy = yz * 0.0 - yx * 0.0;
+          xz = yx * 1.0 - yy * 0.0;
+          xLen = Math.max(1e-5, Math.hypot(xx, xy, xz));
+        }
+        xx /= xLen; xy /= xLen; xz /= xLen;
+        const zx = xy * yz - xz * yy;
+        const zy = xz * yx - xx * yz;
+        const zz = xx * yy - xy * yx;
+        m[0] = xx; m[1] = xy; m[2] = xz; m[3] = 0;
+        m[4] = yx; m[5] = yy; m[6] = yz; m[7] = 0;
+        m[8] = zx; m[9] = zy; m[10] = zz; m[11] = 0;
+        m[12] = ox; m[13] = oy; m[14] = oz; m[15] = 1;
+      };
+      const sx = mChest[12] + mChest[0] * sk.shoulderX + mChest[4] * shRelY;
+      const sy = mChest[13] + mChest[1] * sk.shoulderX + mChest[5] * shRelY;
+      const sz = mChest[14] + mChest[2] * sk.shoulderX + mChest[6] * shRelY;
+      // Exact handle centerline target: 15.5 cm below right hand center, nudged forward along +mChest.Z so fist wraps directly around shaft
+      const tx = mSword[12] - mSword[4] * 0.155 + mChest[8]  * 0.038;
+      const ty = mSword[13] - mSword[5] * 0.155 + mChest[9]  * 0.038;
+      const tz = mSword[14] - mSword[6] * 0.155 + mChest[10] * 0.038;
+      // First build desired left-fist orthonormal axes aligned with right fist so fingers curl around the shaft
+      const rRx = mHandR[8], rRy = mHandR[9], rRz = mHandR[10];
+      let hx0 = -mHandR[4];
+      let hy0 = -mHandR[5];
+      let hz0 = -mHandR[6];
+      const h0Len = Math.max(1e-5, Math.hypot(hx0, hy0, hz0));
+      hx0 /= h0Len; hy0 /= h0Len; hz0 /= h0Len;
+      // Compute local->world hand axes matching setBone() convention (local +Y = -h)
+      const tmpH = _charTmpMat;
+      setBone(tmpH, 0, 0, 0, hx0, hy0, hz0, rRx, rRy, rRz);
+      // Exact fist grip pocket in mHandL local space (mirror of mHandR sword mount: -0.014, -0.048, +0.030)
+      const gx = -0.014, gy = -0.048, gz = 0.030;
+      const offX = tmpH[0] * gx + tmpH[4] * gy + tmpH[8]  * gz;
+      const offY = tmpH[1] * gx + tmpH[5] * gy + tmpH[9]  * gz;
+      const offZ = tmpH[2] * gx + tmpH[6] * gy + tmpH[10] * gz;
+      // Solve 2-bone IK directly to the EXACT WRIST position W_target = T - R_handL * gripPocket
+      const wtx = tx - offX;
+      const wty = ty - offY;
+      const wtz = tz - offZ;
+      const L1 = Math.max(0.05, -elbowRelY);
+      const L2 = Math.max(0.05, sk.lowerArmLen);
+      const vx = wtx - sx, vy = wty - sy, vz = wtz - sz;
+      const rawDist = Math.hypot(vx, vy, vz);
+      const invR = 1.0 / Math.max(rawDist, 1e-5);
+      const dirX = vx * invR, dirY = vy * invR, dirZ = vz * invR;
+      const minD = Math.abs(L1 - L2) + 0.015;
+      const maxD = L1 + L2 - 0.008;
+      const dist = clamp(rawDist, minD, maxD);
+      const cosA = clamp((L1 * L1 + dist * dist - L2 * L2) / (2.0 * L1 * dist), -1.0, 1.0);
+      const sinA = Math.sqrt(Math.max(0.0, 1.0 - cosA * cosA));
+      // Pole vector: outward-left (+X), down (-Y), slightly forward (+Z) so left forearm never clips right forearm
+      let px = mChest[0] * 0.78 - mChest[4] * 0.45 + mChest[8] * 0.18;
+      let py = mChest[1] * 0.78 - mChest[5] * 0.45 + mChest[9] * 0.18;
+      let pz = mChest[2] * 0.78 - mChest[6] * 0.45 + mChest[10] * 0.18;
+      const pDot = px * dirX + py * dirY + pz * dirZ;
+      px -= dirX * pDot; py -= dirY * pDot; pz -= dirZ * pDot;
+      const pLen = Math.max(1e-5, Math.hypot(px, py, pz));
+      px /= pLen; py /= pLen; pz /= pLen;
+      const ex = sx + dirX * (L1 * cosA) + px * (L1 * sinA);
+      const ey = sy + dirY * (L1 * cosA) + py * (L1 * sinA);
+      const ez = sz + dirZ * (L1 * cosA) + pz * (L1 * sinA);
+      const wx = sx + dirX * dist;
+      const wy = sy + dirY * dist;
+      const wz = sz + dirZ * dist;
+      const uLen = Math.max(1e-5, Math.hypot(ex - sx, ey - sy, ez - sz));
+      const fLen = Math.max(1e-5, Math.hypot(wx - ex, wy - ey, wz - ez));
+      const fx = (wx - ex) / fLen, fy = (wy - ey) / fLen, fz = (wz - ez) / fLen;
+      const rx = mChest[8], ry = mChest[9], rz = mChest[10];
+      setBone(mShoulderL, sx, sy, sz, (ex - sx) / uLen, (ey - sy) / uLen, (ez - sz) / uLen, rx, ry, rz);
+      setBone(mElbowL,    ex, ey, ez, fx, fy, fz, rx, ry, rz);
+      // Place left wrist at (wx, wy, wz) with exact hand orientation -> grip pocket locks onto handle with 0.000m gap
+      setBone(mHandL, wx, wy, wz, hx0, hy0, hz0, rRx, rRy, rRz);
+      handLWorld[0] = wx + offX; handLWorld[1] = wy + offY; handLWorld[2] = wz + offZ;
     }
 
     // ---- COMPUTE EXACT R16 HIERARCHICAL BONE MATRICES (1:1 buildR16BlockyCharacter) ----
@@ -2334,7 +2465,11 @@
       // Sword mount matrix & world endpoints matching 16c_hero_body_outfit.js renderFlaredGreatsword 1:1
       // Obsidian Cleaver local axes: +Y = blade length (0.14 root -> 1.56 crown apex), ±X = sharp edges, ±Z = flat face
       charMatChild(mSword, mHandR, 0.014, -0.048, 0.030, cp.swordPitch, cp.swordRoll || 0.0, 0.0, 1, 1, 1);
-      handLWorld[0] = mHandL[12]; handLWorld[1] = mHandL[13]; handLWorld[2] = mHandL[14];
+      if (animState.twoHandSingleSword && animState.twoHandLocked && !animState.unarmedMode) {
+        solveTwoHandHiltIK();
+      } else {
+        handLWorld[0] = mHandL[12]; handLWorld[1] = mHandL[13]; handLWorld[2] = mHandL[14];
+      }
       handRWorld[0] = mHandR[12]; handRWorld[1] = mHandR[13]; handRWorld[2] = mHandR[14];
       swordBaseWorld[0] = mSword[12] + mSword[4] * 0.14;
       swordBaseWorld[1] = mSword[13] + mSword[5] * 0.14;
@@ -2930,6 +3065,9 @@
           swordTipWorld[2]  = mSword[14] + mSword[6] * 1.08;
           curPose.swordPitch = liftedPitch;
           swordClamped = true;
+          if (animState.twoHandSingleSword && animState.twoHandLocked && !animState.unarmedMode) {
+            solveTwoHandHiltIK();
+          }
         }
       }
       let swordClampedL = false;

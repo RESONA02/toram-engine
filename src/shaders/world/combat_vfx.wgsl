@@ -78,7 +78,7 @@ fn vsMain(in : CombatVfxVertIn) -> CombatVfxVertOut {
   var wp : vec3<f32>;
   var seedOut = 0.0;
 
-  if (kind < 0.5 || kind > 4.5) {
+  if (kind < 0.5 || (kind > 4.5 && kind < 7.5)) {
     // 1:1 Stylized Anime Crescent Slash Arc oriented in world space by (yaw, roll, pitch)
     let yaw = in.dirAndType.x;
     let roll = in.dirAndType.y;
@@ -118,7 +118,7 @@ fn vsMain(in : CombatVfxVertIn) -> CombatVfxVertOut {
     let d2 = in.dirAndType.xy;
     let dLen = length(d2);
     let dir2 = select(vec2<f32>(1.0, 0.0), d2 / dLen, dLen > 0.0001);
-    let stretch = select(1.0, max(1.0, in.dirAndType.z), kind < 1.5);
+    let stretch = select(1.0, max(1.0, in.dirAndType.z), kind < 1.5 || kind > 7.5);
 
     let lx = in.localPos.x * scale * stretch;
     let ly = in.localPos.y * scale;
@@ -363,33 +363,81 @@ fn fsMain(in : CombatVfxVertOut) -> @location(0) vec4<f32> {
     return vec4<f32>(col, alpha);
   }
 
-  // 7: Monsoon Eclipse World-Space Forward Piercing Thrust Cone (cel-banded wind rings + Sumi-e ink edge taper)
-  let prog7 = 1.0 - life;
-  let fwdMask = smoothstep(-0.92, -0.28, p.y) * (1.0 - smoothstep(0.64, 1.0, p.y));
-  let coneW = max(0.055, (0.98 - p.y) * 0.36);
-  let coneNoise = vfxVnoise(vec2<f32>(p.y * 9.5 - prog7 * 6.0, sign(p.x) * 3.1 + in.slashSeed));
-  let lanceRatio = max(1e-5, abs(p.x) / coneW);
-  let lance = exp(-pow(lanceRatio, 1.75) * 3.8) * fwdMask;
+  if (in.vfxKind < 7.5) {
+    // 7: Monsoon Eclipse World-Space Forward Piercing Thrust Cone (cel-banded wind rings + Sumi-e ink edge taper)
+    let prog7 = 1.0 - life;
+    let fwdMask = smoothstep(-0.92, -0.28, p.y) * (1.0 - smoothstep(0.64, 1.0, p.y));
+    let coneW = max(0.055, (0.98 - p.y) * 0.36);
+    let coneNoise = vfxVnoise(vec2<f32>(p.y * 9.5 - prog7 * 6.0, sign(p.x) * 3.1 + in.slashSeed));
+    let lanceRatio = max(1e-5, abs(p.x) / coneW);
+    let lance = exp(-pow(lanceRatio, 1.75) * 3.8) * fwdMask;
 
-  // Sumi-e ink edge taper along the outer cone border
-  let edgeDist = abs(lanceRatio - 0.88 + (coneNoise - 0.5) * 0.14);
-  let inkEdge = (1.0 - smoothstep(0.04, 0.22, edgeDist)) * fwdMask * smoothstep(-0.85, -0.10, p.y);
+    // Sumi-e ink edge taper along the outer cone border
+    let edgeDist = abs(lanceRatio - 0.88 + (coneNoise - 0.5) * 0.14);
+    let inkEdge = (1.0 - smoothstep(0.04, 0.22, edgeDist)) * fwdMask * smoothstep(-0.85, -0.10, p.y);
 
-  // Crisp cel-banded pressure wind rings sweeping forward
-  let needle = exp(-abs(p.x) * 20.0) * smoothstep(-0.85, 0.15, p.y) * (1.0 - smoothstep(0.76, 1.0, p.y));
-  let shockD = p.y - (-0.36 + prog7 * 1.06);
-  let ringS = (1.0 - smoothstep(0.045, 0.095, abs(shockD))) * exp(-abs(p.x) * 3.1) * smoothstep(1.0, 0.18, abs(p.x));
-  let shockD2 = p.y - (-0.62 + prog7 * 0.88);
-  let ringS2 = (1.0 - smoothstep(0.032, 0.072, abs(shockD2))) * exp(-abs(p.x) * 4.0) * smoothstep(0.95, 0.20, abs(p.x)) * 0.72;
+    // Crisp cel-banded pressure wind rings sweeping forward
+    let needle = exp(-abs(p.x) * 20.0) * smoothstep(-0.85, 0.15, p.y) * (1.0 - smoothstep(0.76, 1.0, p.y));
+    let shockD = p.y - (-0.36 + prog7 * 1.06);
+    let ringS = (1.0 - smoothstep(0.045, 0.095, abs(shockD))) * exp(-abs(p.x) * 3.1) * smoothstep(1.0, 0.18, abs(p.x));
+    let shockD2 = p.y - (-0.62 + prog7 * 0.88);
+    let ringS2 = (1.0 - smoothstep(0.032, 0.072, abs(shockD2))) * exp(-abs(p.x) * 4.0) * smoothstep(0.95, 0.20, abs(p.x)) * 0.72;
 
-  let energy7 = clamp(lance * 0.92 + needle * 1.20 + ringS * 0.96 + ringS2 * 0.80, 0.0, 1.0);
-  let shape7 = clamp(max(energy7, inkEdge * 0.82), 0.0, 1.0);
-  let alpha7 = clamp(shape7 * pow(max(1e-5, life), 0.76) * distFade, 0.0, 0.94);
-  if (alpha7 < 0.015) { discard; }
+    let energy7 = clamp(lance * 0.92 + needle * 1.20 + ringS * 0.96 + ringS2 * 0.80, 0.0, 1.0);
+    let shape7 = clamp(max(energy7, inkEdge * 0.82), 0.0, 1.0);
+    let alpha7 = clamp(shape7 * pow(max(1e-5, life), 0.76) * distFade, 0.0, 0.94);
+    if (alpha7 < 0.015) { discard; }
 
-  let ink7 = vec3<f32>(0.071, 0.047, 0.110); // #120c1c cel-ink
-  let windBand = mix(in.colorLife.rgb, vec3<f32>(0.961, 0.620, 0.043), clamp(ringS * 0.42 + ringS2 * 0.28, 0.0, 1.0));
-  let core7 = mix(windBand, vec3<f32>(1.0, 0.99, 0.96), clamp(needle * 0.88 + ringS * 0.36, 0.0, 1.0));
-  let col7 = mix(ink7, core7, smoothstep(0.14, 0.46, energy7)) * mix(1.0, 1.70, clamp(energy7, 0.0, 1.0));
-  return vec4<f32>(col7, alpha7);
+    let ink7 = vec3<f32>(0.071, 0.047, 0.110); // #120c1c cel-ink
+    let windBand = mix(in.colorLife.rgb, vec3<f32>(0.961, 0.620, 0.043), clamp(ringS * 0.42 + ringS2 * 0.28, 0.0, 1.0));
+    let core7 = mix(windBand, vec3<f32>(1.0, 0.99, 0.96), clamp(needle * 0.88 + ringS * 0.36, 0.0, 1.0));
+    let col7 = mix(ink7, core7, smoothstep(0.14, 0.46, energy7)) * mix(1.0, 1.70, clamp(energy7, 0.0, 1.0));
+    return vec4<f32>(col7, alpha7);
+  }
+
+  if (in.vfxKind < 8.5) {
+    // 8: Additive Curved-Taper Anime Hit-Cut Core + Silk Speed-Streaks + 4-Point Center Star + Micro-Glints
+    let life8 = clamp(in.colorLife.a, 0.0, 1.0);
+    let py8 = p.y - 0.045 * sin(p.x * 3.14159265);
+    let taper8 = pow(max(1e-5, 1.0 - abs(p.x)), 0.78);
+    let bladeH8 = (0.045 + 0.145 * pow(max(1e-5, life8), 0.65)) * taper8;
+    let innerMask = 1.0 - smoothstep(bladeH8 * 0.55, bladeH8 * 1.05, abs(py8));
+    let spine = (1.0 - smoothstep(bladeH8 * 0.12, bladeH8 * 0.42, abs(py8))) * taper8;
+    let speedGrain = 0.72 + 0.38 * vfxVnoise(vec2<f32>(p.x * 18.0 - life8 * 5.0, py8 * 32.0));
+    let starH = exp(-abs(py8) * 28.0) * exp(-abs(p.x) * 3.2);
+    let starV = exp(-abs(p.x) * 24.0) * exp(-abs(py8) * 4.5);
+    let starCenter = (starH * 0.95 + starV * 0.78 + exp(-dot(vec2<f32>(p.x, py8), vec2<f32>(p.x, py8)) * 34.0)) * life8;
+    let glintN = smoothstep(0.76, 0.94, vfxVnoise(vec2<f32>(p.x * 26.0 + in.slashSeed, py8 * 16.0)))
+               * (1.0 - smoothstep(bladeH8 * 0.8, bladeH8 * 2.2, abs(py8))) * taper8 * life8;
+    let shape8 = clamp(innerMask * speedGrain * 0.88 + spine * 0.92 + starCenter * 0.85 + glintN * 0.75, 0.0, 1.0);
+    let alpha8 = clamp(shape8 * life8 * distFade, 0.0, 1.0);
+    if (alpha8 < 0.01) { discard; }
+    let pearl8 = mix(in.colorLife.rgb, vec3<f32>(0.90, 0.93, 1.0), 0.55);
+    let col8 = mix(pearl8, vec3<f32>(1.0, 1.0, 1.0), clamp(spine * 0.85 + starCenter * 0.7 + glintN * 0.6, 0.0, 1.0)) * 1.95;
+    return vec4<f32>(min(col8, vec3<f32>(5.2)), alpha8);
+  }
+
+  // 9: Alpha-Blended Crisp Anime Lineart + Ink Speed-Scratches + Subtle Cel Inner Shadow
+  let life9 = clamp(in.colorLife.a, 0.0, 1.0);
+  let py9 = p.y - 0.045 * sin(p.x * 3.14159265);
+  let taper9 = pow(max(1e-5, 1.0 - abs(p.x)), 0.75);
+  let bladeH9 = (0.055 + 0.165 * pow(max(1e-5, life9), 0.62)) * taper9;
+  let endFade9 = smoothstep(1.0, 0.04, abs(p.x));
+  let outerEnv = 1.0 - smoothstep(bladeH9 + 0.005, bladeH9 + 0.022, abs(py9));
+  let innerCut = 1.0 - smoothstep(max(0.003, bladeH9 - 0.016), max(0.007, bladeH9 - 0.003), abs(py9));
+  let lineart = clamp(outerEnv - innerCut * 0.86, 0.0, 1.0) * endFade9;
+
+  // Flanking dry-brush ink speed-scratches & dark flecks
+  let flankDist = abs(abs(py9) - bladeH9 * 1.65);
+  let scratchNoise = vfxVnoise(vec2<f32>(p.x * 16.0 + in.slashSeed * 2.1, py9 * 22.0));
+  let scratches = (1.0 - smoothstep(0.004, 0.018, flankDist)) * smoothstep(0.50, 0.80, scratchNoise) * endFade9 * 0.55;
+  let inkFlecks = smoothstep(0.78, 0.92, vfxVnoise(vec2<f32>(p.x * 24.0 - in.slashSeed, py9 * 18.0)))
+                * (1.0 - smoothstep(bladeH9 * 1.1, bladeH9 * 2.6, abs(py9))) * endFade9 * 0.62;
+
+  let innerShadow = innerCut * endFade9 * 0.22;
+  let inkAmt = clamp(lineart * 0.96 + scratches + inkFlecks, 0.0, 0.96);
+  let alpha9 = clamp(max(inkAmt, innerShadow) * life9 * distFade, 0.0, 0.96);
+  if (alpha9 < 0.015) { discard; }
+  let col9 = mix(vec3<f32>(0.10, 0.12, 0.18), vec3<f32>(0.025, 0.028, 0.038), smoothstep(0.10, 0.45, inkAmt));
+  return vec4<f32>(col9, alpha9);
 }

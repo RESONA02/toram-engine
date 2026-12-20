@@ -4,7 +4,7 @@
     if (typeof document === "undefined" || !document.body) return null;
 
     if (!window.__HEAVY_TUNING__) {
-      window.__HEAVY_TUNING__ = { durScale: 1.00, stepScale: 1.00, hitstopScale: 1.40, coilScale: 1.50, trailEnabled: true };
+      window.__HEAVY_TUNING__ = { durScale: 1.30, stepScale: 1.00, hitstopScale: 1.40, coilScale: 1.50, trailEnabled: true };
     }
     const tuning = window.__HEAVY_TUNING__;
 
@@ -45,8 +45,8 @@
       '<button id="al-moonlight" type="button" style="' + btnMoonSt + '">Moon (K)</button>',
       '</div>',
       '<div style="margin-bottom:6px;">',
-      '<div style="display:flex;justify-content:space-between;color:#a1a1aa;"><span>Duration</span><span id="al-dur-v" style="font-family:ui-monospace,monospace;color:#e4e4e7;">1.00x</span></div>',
-      '<input id="al-dur" type="range" min="0.6" max="1.6" step="0.05" value="1.00" style="width:100%;accent-color:#b8733a;" />',
+      '<div style="display:flex;justify-content:space-between;color:#a1a1aa;"><span>Duration</span><span id="al-dur-v" style="font-family:ui-monospace,monospace;color:#e4e4e7;">1.30x</span></div>',
+      '<input id="al-dur" type="range" min="0.6" max="2.0" step="0.05" value="1.30" style="width:100%;accent-color:#b8733a;" />',
       '</div>',
       '<div style="margin-bottom:6px;">',
       '<div style="display:flex;justify-content:space-between;color:#a1a1aa;"><span>Step Lunge</span><span id="al-step-v" style="font-family:ui-monospace,monospace;color:#e4e4e7;">1.00x</span></div>',
@@ -158,12 +158,12 @@
     slCoil.addEventListener("input", () => { tuning.coilScale = parseFloat(slCoil.value) || 1.0; syncLabels(); });
     chkTrail.addEventListener("change", () => { tuning.trailEnabled = !!chkTrail.checked; });
     btnReset.addEventListener("click", () => {
-      tuning.durScale = 1.00;
+      tuning.durScale = 1.30;
       tuning.stepScale = 1.00;
       tuning.hitstopScale = 1.40;
       tuning.coilScale = 1.50;
       tuning.trailEnabled = true;
-      slDur.value = "1.00";
+      slDur.value = "1.30";
       slStep.value = "1.00";
       slHit.value = "1.40";
       slCoil.value = "1.50";

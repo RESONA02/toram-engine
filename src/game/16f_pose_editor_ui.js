@@ -668,6 +668,32 @@
       }
     });
 
+    window.__POSE_EDITOR_OPEN_FRAME__ = function (stage, u) {
+      if (window.__KEYFRAME_CLIPS__ && window.__KEYFRAME_CLIPS__[stage]) {
+        curStage = stage;
+      }
+      const frames = window.__KEYFRAME_CLIPS__[curStage];
+      if (frames && frames.length > 0 && Number.isFinite(u)) {
+        let bestIdx = 0;
+        let bestDist = Infinity;
+        for (let i = 0; i < frames.length; i++) {
+          const d = Math.abs(frames[i].t - u);
+          if (d < bestDist) { bestDist = d; bestIdx = i; }
+        }
+        curKf = bestIdx;
+        curTime = Math.max(0, Math.min(1, u));
+      } else if (frames && frames.length > 0) {
+        curKf = Math.min(curKf, frames.length - 1);
+        curTime = frames[curKf].t;
+      }
+      frozen = true;
+      open = true;
+      panel.style.display = "block";
+      ov.active = true;
+      syncUI();
+      setStatus("Grabbed S" + curStage + " F" + (curKf + 1) + " @ " + curTime.toFixed(2));
+    };
+
     return { root, panel, toggleBtn, isOpen: () => open };
   }
 

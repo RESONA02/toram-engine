@@ -222,13 +222,52 @@
     <button type="button" data-ts="0.1" class="sm-btn" style="padding:2px 6px;border-radius:4px;border:1px solid rgba(255,255,255,0.14);background:transparent;color:#c2c9d4;cursor:pointer;font:inherit;">0.1x</button>
     <span style="width:1px;height:14px;background:rgba(255,255,255,0.14);margin:0 2px;"></span>
     <button type="button" id="phys-toggle-btn" style="padding:2px 6px;border-radius:4px;border:1px solid #26B8B2;background:rgba(38,184,178,0.22);color:#e6f9f8;cursor:pointer;font:inherit;">PHYS: ON [P]</button>
+    <span style="width:1px;height:14px;background:rgba(255,255,255,0.14);margin:0 2px;"></span>
+    <button type="button" id="pause-frame-btn" style="padding:2px 6px;border-radius:4px;border:1px solid rgba(255,255,255,0.14);background:transparent;color:#c2c9d4;cursor:pointer;font:inherit;">Pause</button>
+    <button type="button" id="edit-pose-btn" style="padding:2px 6px;border-radius:4px;border:1px solid rgba(255,255,255,0.14);background:transparent;color:#c2c9d4;cursor:pointer;font:inherit;">Edit Pose [K]</button>
+    <span style="width:1px;height:14px;background:rgba(255,255,255,0.14);margin:0 2px;"></span>
+    <button type="button" id="hide-ui-btn" style="padding:2px 6px;border-radius:4px;border:1px solid rgba(255,255,255,0.14);background:transparent;color:#c2c9d4;cursor:pointer;font:inherit;">Hide UI [H]</button>
   </div>
+  <style>
+    body.hud-hidden > :not(#gpu-canvas):not(#show-ui-btn):not(script):not(style) {
+      display: none !important;
+    }
+    #show-ui-btn {
+      display: none;
+      position: fixed;
+      top: 12px;
+      right: 14px;
+      z-index: 10000;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(18,18,20,0.62);
+      color: rgba(226,232,240,0.85);
+      font-family: ui-monospace,SFMono-Regular,Menlo,monospace;
+      font-size: 11px;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      transition: all 0.15s ease;
+    }
+    #show-ui-btn:hover {
+      background: rgba(18,18,20,0.88);
+      color: #ffffff;
+    }
+    body.hud-hidden #show-ui-btn {
+      display: block;
+    }
+  </style>
+  <button type="button" id="show-ui-btn">Show UI [H]</button>
   <script>
     (function () {
       var scales = [1, 0.5, 0.25, 0.1];
       var idx = 0;
       var btns = document.querySelectorAll("#slowmo-bar .sm-btn");
       function applyScale(val) {
+        if (val > 0) {
+          paused = false;
+          if (typeof updatePauseUI === "function") updatePauseUI();
+        }
         if (window.setTimeScale) window.setTimeScale(val);
         for (var i = 0; i < btns.length; i++) {
           var active = Math.abs(parseFloat(btns[i].getAttribute("data-ts")) - val) < 0.001;
@@ -246,6 +285,52 @@
       }
       var physOn = true;
       var physBtn = document.getElementById("phys-toggle-btn");
+      var paused = false;
+      var lastNonZeroScale = 1;
+      var pauseBtn = document.getElementById("pause-frame-btn");
+      var editPoseBtn = document.getElementById("edit-pose-btn");
+      function updatePauseUI() {
+        if (!pauseBtn) return;
+        pauseBtn.textContent = paused ? "Resume" : "Pause";
+        pauseBtn.style.borderColor = paused ? "#26B8B2" : "rgba(255,255,255,0.14)";
+        pauseBtn.style.background = paused ? "rgba(38,184,178,0.22)" : "transparent";
+        pauseBtn.style.color = paused ? "#e6f9f8" : "#c2c9d4";
+      }
+      function togglePause() {
+        paused = !paused;
+        if (paused) {
+          lastNonZeroScale = scales[idx] || 1;
+          if (window.setTimeScale) window.setTimeScale(0);
+        } else {
+          applyScale(lastNonZeroScale);
+        }
+        updatePauseUI();
+      }
+      if (pauseBtn) {
+        pauseBtn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          togglePause();
+        });
+      }
+      if (editPoseBtn) {
+        editPoseBtn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          if (!paused) togglePause();
+          var lf = window.__LAST_ATTACK_FRAME__;
+          if (window.__POSE_EDITOR_OPEN_FRAME__) {
+            window.__POSE_EDITOR_OPEN_FRAME__(lf ? lf.stage : 1, lf ? lf.u : 0.35);
+          } else {
+            var peToggle = document.getElementById("pose-editor-toggle");
+            if (peToggle) peToggle.click();
+          }
+        });
+      }
+      window.addEventListener("keydown", function (e) {
+        if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+        if (e.key && e.key.toLowerCase() === "k") {
+          if (editPoseBtn) editPoseBtn.click();
+        }
+      });
       function applyPhys(v) {
         physOn = !!v;
         if (window.setCombatPhysics) window.setCombatPhysics(physOn);
@@ -257,8 +342,29 @@
         }
       }
       if (physBtn) physBtn.addEventListener("click", function (e) { e.stopPropagation(); applyPhys(!physOn); });
+      var hideUiBtn = document.getElementById("hide-ui-btn");
+      var showUiBtn = document.getElementById("show-ui-btn");
+      function setHudHidden(hidden) {
+        document.body.classList.toggle("hud-hidden", !!hidden);
+      }
+      if (hideUiBtn) {
+        hideUiBtn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          setHudHidden(true);
+        });
+      }
+      if (showUiBtn) {
+        showUiBtn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          setHudHidden(false);
+        });
+      }
       window.addEventListener("keydown", function (e) {
         if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+        if (e.code === "KeyH" && !e.repeat) {
+          setHudHidden(!document.body.classList.contains("hud-hidden"));
+          return;
+        }
         if (e.code === "KeyP" && !e.repeat) {
           applyPhys(!physOn);
           return;

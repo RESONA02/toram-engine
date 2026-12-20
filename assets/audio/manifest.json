@@ -1,0 +1,50 @@
+[
+  {
+    "constName": "EMBEDDED_GRASS_AUDIO_B64",
+    "path": "assets/audio/grass_ambience.mp3",
+    "bytes": 353219,
+    "sha256": "23b2562b374daf4a9224d79161cde2ea7c5c2f08944f8cb47fea6a0f3cb3dcf2"
+  },
+  {
+    "constName": "EMBEDDED_SLASH_1_B64",
+    "path": "assets/audio/slash_1.mp3",
+    "bytes": 13869,
+    "sha256": "59c295afa9ff9683747713a41c1d131984733947aeda9aea647cd01ce6609c41"
+  },
+  {
+    "constName": "EMBEDDED_SLASH_2_B64",
+    "path": "assets/audio/slash_2.mp3",
+    "bytes": 22701,
+    "sha256": "fb132d0b5cad9a0cb72bf3f90a8840dbd55f1535ae52b2a393b01f023af6dc8e"
+  },
+  {
+    "constName": "EMBEDDED_SLASH_3_B64",
+    "path": "assets/audio/slash_3.mp3",
+    "bytes": 33837,
+    "sha256": "739c859b7ab979d74232bb279cb0015254aed4109033a62cb4660c9037af6eb3"
+  },
+  {
+    "constName": "EMBEDDED_SLASH_SUB_B64",
+    "path": "assets/audio/slash_sub.mp3",
+    "bytes": 29613,
+    "sha256": "82f295072b7af0712765cf14292955b45ddb6a0b8043b9a31d7d98a32585a827"
+  },
+  {
+    "constName": "EMBEDDED_HIT_BLUNT_B64",
+    "path": "assets/audio/hit_blunt.mp3",
+    "bytes": 14637,
+    "sha256": "743c48a459dcd836970ddd742ed20e214adc6805f3617fa4d8165051b72ea5ab"
+  },
+  {
+    "constName": "EMBEDDED_HIT_SUB_B64",
+    "path": "assets/audio/hit_sub.mp3",
+    "bytes": 25773,
+    "sha256": "beabac39fb07dc34d440d627b2c0357954b8691c14b51a0cf2940cfc6b38a476"
+  },
+  {
+    "constName": "EMBEDDED_HIT_FLESH_B64",
+    "path": "assets/audio/hit_flesh.mp3",
+    "bytes": 9261,
+    "sha256": "905781b611ba82eafd876e211d350d2852855d6dce02fb815afe4477feade262"
+  }
+]

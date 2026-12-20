@@ -1,6 +1,0 @@
-{
-  "name": "Toram 3D Game",
-  "description": "Toram 3D Game — Mobile 3rd-Person Runtime",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

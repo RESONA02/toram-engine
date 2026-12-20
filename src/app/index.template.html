@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Toram Monsoon v2 — WebGPU Dev</title>
+  <style>
+@@INLINE_STYLE@@
+  </style>
+</head>
+<body>
+  <div id="hud-right-stack">
+    <div id="profiler-hud" style="display:none;">
+      <div class="pf-title">
+        <span>Profiler</span>
+        <span id="pf-bound-badge" class="pf-badge">Balanced</span>
+      </div>
+      <div class="pf-row"><span class="pf-lbl">CPU Total</span><span id="pf-cpu-total" class="pf-val">-- ms</span></div>
+      <div class="pf-row"><span class="pf-lbl">Fixed / Upd</span><span id="pf-cpu-sim" class="pf-val">-- / -- ms</span></div>
+      <div class="pf-row"><span class="pf-lbl">Unif / Enc</span><span id="pf-cpu-enc" class="pf-val">-- / -- ms</span></div>
+      <div class="pf-sep"></div>
+      <div class="pf-row"><span class="pf-lbl">GPU Total</span><span id="pf-gpu-total" class="pf-val">N/A</span></div>
+      <div class="pf-row"><span class="pf-lbl">Cull / Shad</span><span id="pf-gpu-cs" class="pf-val">N/A</span></div>
+      <div class="pf-row"><span class="pf-lbl">ZPre / Main / HiZ / HDR</span><span id="pf-gpu-mhh" class="pf-val">N/A</span></div>
+      <div class="pf-sep"></div>
+      <div class="pf-row"><span class="pf-lbl">VRAM (Buf/Tex)</span><span id="pf-vram-val" class="pf-val">-- / -- MB</span></div>
+      <div class="pf-row"><span class="pf-lbl">AA / Res / Samples</span><span id="pf-aa-meta" class="pf-val">--</span></div>
+      <div class="pf-sep"></div>
+      <div class="pf-sub-hdr"><span id="pf-detail-title">Passes (GPU / CPU ms)</span><span id="pf-pass-count">0</span></div>
+      <div id="pf-passes" class="pf-passes"></div>
+    </div>
+
+    <div id="godcam-stats" style="display:none;">
+      <div class="gc-title"><span id="gc-mode-badge">GodCam: FOLLOW</span><span id="gc-margin-badge">Margin 1.2m</span></div>
+      <div class="gc-row"><span class="gc-lbl">Terrain Chunks</span><span id="gc-terrain-val" class="gc-val">--</span></div>
+      <div class="gc-row"><span class="gc-lbl">Grass (GPU)</span><span id="gc-grass-val" class="gc-val">--</span></div>
+      <div class="gc-row"><span class="gc-lbl">Horde</span><span id="gc-horde-val" class="gc-val">--</span></div>
+      <div class="gc-row"><span class="gc-lbl">VFX / Foliage</span><span id="gc-vfx-val" class="gc-val">Frustum Culled</span></div>
+      <div class="gc-legend">
+        <span><i style="background:#38ff73"></i>Footprint</span>
+        <span><i style="background:#ff47eb"></i>Tether</span>
+        <span><i style="background:#ffc726"></i>Frustum</span>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="gpu-canvas"></canvas>
+
+  <div id="hud" class="collapsed">
+    <div id="hud-bar">
+      <span id="fps-mini">-- FPS</span>
+      <button id="btn-hud-toggle" type="button" aria-expanded="false">DEV +</button>
+      <button id="btn-godcam-toggle" class="hud-pill-btn" type="button" title="Toggle God-View Frustum Camera (G)">GodCam: OFF</button>
+      <button id="btn-profiler-toggle" class="hud-pill-btn" type="button" title="Toggle CPU/GPU/VRAM Profiler (P)">Prof: OFF</button>
+      <button id="btn-horde-count" class="hud-pill-btn" type="button">Horde: 0</button>
+    </div>
+
+    <div id="hud-body">
+      <h1>Toram v2 · WebGPU <span class="badge">DEV</span></h1>
+      <div class="row"><span class="label">FPS</span><span id="fps-val" class="val">--</span></div>
+      <div class="row"><span class="label">Opt / DPR</span><span id="drs-val" class="val">PC · --</span></div>
+      <div class="row"><span class="label">Grass Vis</span><span id="vis-val" class="val">--</span></div>
+      <div class="row"><span class="label">Horde LOD</span><span id="horde-val" class="val">0 + 0 Slimes</span></div>
+      <div class="row"><span class="label">GPU</span><span id="gpu-val" class="val">Init...</span></div>
+
+      <div class="slider-row">
+        <div class="row"><span class="label">Grass Density</span><span id="dens-label" class="val">24,000</span></div>
+        <input type="range" id="density-slider" min="6000" max="32768" step="1500" value="24000" />
+      </div>
+      <div class="slider-row">
+        <div class="row"><span class="label">2D Grass Dist</span><span id="grass-dist-label" class="val">520 m</span></div>
+        <input type="range" id="grass-dist-slider" min="60" max="560" step="10" value="520" />
+      </div>
+      <div class="slider-row">
+        <div class="row"><span class="label">Impostor Dist</span><span id="impostor-dist-label" class="val">50 m</span></div>
+        <input type="range" id="impostor-dist-slider" min="15" max="160" step="5" value="50" />
+      </div>
+
+      <div class="dev-sec">
+        <div class="dev-sec-lbl">Render</div>
+        <div class="btns">
+          <button id="btn-hiz-toggle" class="active" type="button" title="GPU Hi-Z Occlusion Culling">Hi-Z: ON</button>
+          <button id="btn-postfx-toggle" class="active" type="button" title="HDR Bloom & Tone Mapping">HDR: ON</button>
+          <button id="btn-aa-mode" class="active" type="button" title="Anti-Aliasing Mode (4× MSAA / SMAA+RCAS / Off) — reloads to switch 1×/4× GPU buffers">AA: SMAA+RCAS</button>
+          <button id="btn-csm-toggle" class="active" type="button" title="Cascade Shadow Map">CSM: 2×</button>
+          <button id="btn-hfog-toggle" type="button" title="Height Fog">HFog: OFF</button>
+          <button id="btn-charsh-toggle" type="button" title="Character Shadow Receiving">CharSh: OFF</button>
+          <button id="btn-impostor-mode" class="active" type="button">LOD: Oct3D</button>
+          <button id="btn-fps-cap" class="active" type="button" title="Frame Rate Cap (VSync / 60 / 90 / 120)">FPS: 120</button>
+        </div>
+      </div>
+
+      <div class="dev-sec">
+        <div class="dev-sec-lbl">Terrain &amp; Bake (Max→Min)</div>
+        <div class="btns">
+          <button id="btn-mega-bake" type="button" title="Cycle 4K Mega Bake down to 12x12 (reloads)">Mega: 4096</button>
+          <button id="btn-splat-res" type="button" title="Cycle Splat Map down to 12x12 (reloads)">Splat: 4096</button>
+          <button id="btn-detail-res" type="button" title="Cycle Detail Tile down to 12x12 (reloads)">Detail: 1024</button>
+          <button id="btn-dirt-res" type="button" title="Cycle Dirt Texture down to 12x12 (reloads)">Dirt: 512</button>
+          <button id="btn-grass-res" type="button" title="Cycle Grass Texture down to 12x12 (reloads)">Grass: 1024</button>
+          <button id="btn-shadow-res" type="button" title="Cycle Static Scene Shadow down to 12x12 (reloads)">Shad: 1024</button>
+          <button id="btn-terrain-grid" type="button" title="Cycle Terrain Mesh Grid down to 16x16 (reloads)">Grid: 224</button>
+        </div>
+      </div>
+
+      <div class="dev-sec">
+        <div class="dev-sec-lbl">Scene &amp; Horde</div>
+        <div class="btns">
+          <button id="preset-monsoon" class="active" type="button">Monsoon</button>
+          <button id="preset-morning" type="button">Morning</button>
+          <button id="preset-storm" type="button">Storm</button>
+          <button id="btn-horde-ai" type="button">Horde: Hold</button>
+          <button id="btn-sword" type="button">Sword: Off</button>
+        </div>
+      </div>
+
+      <div class="dev-sec">
+        <div class="dev-sec-lbl">System</div>
+        <div class="btns">
+          <button id="btn-pc-mode" class="active" type="button">Mode: PC</button>
+          <button id="btn-opt-preset" type="button">Opt: PC</button>
+          <button id="btn-audio" class="active" type="button">Sound: On</button>
+          <button id="btn-fullscreen" type="button">Full (F)</button>
+          <button id="btn-rec" type="button">REC 60fps</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="player-hp-hud" aria-label="Player Health">
+    <div id="player-hp-row">
+      <span id="player-hp-lbl">HP</span>
+      <div id="player-hp-track"><div id="player-hp-fill"></div></div>
+      <span id="player-hp-val">100</span>
+      <span id="player-dodge-tag">DODGE</span>
+    </div>
+  </div>
+
+  <div id="touch-controls" aria-label="Touch Controls">
+    <div id="joystick-zone">
+      <div id="joy-nub"></div>
+    </div>
+    <div id="action-pad">
+      <button id="btn-art-moon" class="act-btn" type="button">MOON</button>
+      <button id="btn-art-sky" class="act-btn" type="button">SKY</button>
+      <button id="btn-art-spin" class="act-btn" type="button">SPIN</button>
+      <button id="btn-art-claw" class="act-btn" type="button">CLAW</button>
+      <button id="btn-jump" class="act-btn" type="button">JMP</button>
+      <button id="btn-dash" class="act-btn" type="button">
+        <span>DASH</span>
+        <span id="cd-dash" class="cd-overlay"></span>
+      </button>
+      <button id="btn-attack" class="act-btn" type="button">ATK</button>
+    </div>
+  </div>
+
+  <div id="combat-skill-hud" aria-label="Weapon Arts">
+    <div id="combat-status-row">
+      <div id="combat-move-pill">
+        <span id="combat-move-name">Diagonal Cleave</span>
+        <span id="combat-move-stage">1/4</span>
+      </div>
+      <div id="combat-charge-wrap" aria-hidden="true">
+        <div id="combat-charge-fill"></div>
+        <span class="chg-tick" style="left:33.3%"></span>
+        <span class="chg-tick" style="left:70.4%"></span>
+      </div>
+    </div>
+    <div id="combat-skill-bar" role="group" aria-label="Dual Swords Combat Skills">
+      <button id="sk-btn-lock" class="skill-slot skill-toggle" type="button" title="Lock Nearest Monster (T)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+        <span class="sk-meta"><span class="sk-name">Lock</span><span class="sk-key">T</span></span>
+      </button>
+      <button id="sk-btn-auto" class="skill-slot skill-toggle" type="button" title="Auto Normal Attack (V)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8"/><path d="M20 4v4h-4"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 16"/><path d="M4 20v-4h4"/></svg>
+        <span class="sk-meta"><span class="sk-name">Auto Atk</span><span class="sk-key">V</span></span>
+      </button>
+      <button id="sk-btn-10" class="skill-slot" data-stage="10" type="button" title="Eclipse Dive (Q / Air)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18L17 6M10 6h7v7"/><path d="M4 20h16"/></svg>
+        <span class="sk-meta"><span class="sk-name">Eclipse</span><span class="sk-key">Q</span></span>
+      </button>
+      <button id="sk-btn-9" class="skill-slot" data-stage="9" type="button" title="Starburst Stream (RMB / E)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L20 4M20 20L4 4"/><path d="M12 2v4M12 18v4"/></svg>
+        <span class="sk-meta"><span class="sk-name">Starburst</span><span class="sk-key">RMB / E</span></span>
+      </button>
+      <button id="sk-btn-8" class="skill-slot" data-stage="8" type="button" title="Grand Horizon Finisher (Combo 8/8)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg>
+        <span class="sk-meta"><span class="sk-name">Horizon</span><span class="sk-key">LMB ×8</span></span>
+      </button>
+    </div>
+  </div>
+
+  <canvas id="lock-crystal-overlay" aria-hidden="true" style="position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:12;"></canvas>
+
+  <div id="hint">Dual Swords v3 · SafeAudio · WASD Move · LMB/J 8-Hit Auto-Lock Combo · T Lock Monster · V Auto Attack · RMB/E Starburst · Q/Air Eclipse · Shift Dash</div>
+
+  <div id="fallback">
+    <div class="box">
+      <h2>WebGPU Unavailable</h2>
+      <p id="fallback-msg">กรุณาเปิดด้วย Chrome / Edge เวอร์ชันล่าสุดที่เปิดใช้ WebGPU และ Hardware Acceleration</p>
+    </div>
+  </div>
+
+  <script>
+@@INLINE_BOOT_HUD@@
+  </script>
+  <script>
+(() => {
+  "use strict";
+@@INLINE_CFG@@
+@@INLINE_WGSL@@
+@@INLINE_AUDIO@@
+
+@@INLINE_JS_MODULES@@
+})();
+  </script>
+  <div id="slowmo-bar" style="position:fixed;top:12px;right:14px;z-index:9999;display:flex;align-items:center;gap:4px;padding:4px 6px;background:rgba(18,18,20,0.88);border:1px solid rgba(255,255,255,0.14);border-radius:6px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:#d6dce6;user-select:none;backdrop-filter:blur(4px);">
+    <span style="padding:0 4px;color:#9aa3ae;letter-spacing:0.04em;">SPEED [T]</span>
+    <button type="button" data-ts="1" class="sm-btn" style="padding:2px 6px;border-radius:4px;border:1px solid #26B8B2;background:rgba(38,184,178,0.22);color:#e6f9f8;cursor:pointer;font:inherit;">1.0x</button>
+    <button type="button" data-ts="0.5" class="sm-btn" style="padding:2px 6px;border-radius:4px;border:1px solid rgba(255,255,255,0.14);background:transparent;color:#c2c9d4;cursor:pointer;font:inherit;">0.5x</button>
+    <button type="button" data-ts="0.25" class="sm-btn" style="padding:2px 6px;border-radius:4px;border:1px solid rgba(255,255,255,0.14);background:transparent;color:#c2c9d4;cursor:pointer;font:inherit;">0.25x</button>
+    <button type="button" data-ts="0.1" class="sm-btn" style="padding:2px 6px;border-radius:4px;border:1px solid rgba(255,255,255,0.14);background:transparent;color:#c2c9d4;cursor:pointer;font:inherit;">0.1x</button>
+    <span style="width:1px;height:14px;background:rgba(255,255,255,0.14);margin:0 2px;"></span>
+    <button type="button" id="phys-toggle-btn" style="padding:2px 6px;border-radius:4px;border:1px solid #26B8B2;background:rgba(38,184,178,0.22);color:#e6f9f8;cursor:pointer;font:inherit;">PHYS: ON [P]</button>
+  </div>
+  <script>
+    (function () {
+      var scales = [1, 0.5, 0.25, 0.1];
+      var idx = 0;
+      var btns = document.querySelectorAll("#slowmo-bar .sm-btn");
+      function applyScale(val) {
+        if (window.setTimeScale) window.setTimeScale(val);
+        for (var i = 0; i < btns.length; i++) {
+          var active = Math.abs(parseFloat(btns[i].getAttribute("data-ts")) - val) < 0.001;
+          btns[i].style.borderColor = active ? "#26B8B2" : "rgba(255,255,255,0.14)";
+          btns[i].style.background = active ? "rgba(38,184,178,0.22)" : "transparent";
+          btns[i].style.color = active ? "#e6f9f8" : "#c2c9d4";
+          if (active) idx = i;
+        }
+      }
+      for (var i = 0; i < btns.length; i++) {
+        btns[i].addEventListener("click", function (e) {
+          e.stopPropagation();
+          applyScale(parseFloat(this.getAttribute("data-ts")));
+        });
+      }
+      var physOn = true;
+      var physBtn = document.getElementById("phys-toggle-btn");
+      function applyPhys(v) {
+        physOn = !!v;
+        if (window.setCombatPhysics) window.setCombatPhysics(physOn);
+        if (physBtn) {
+          physBtn.textContent = physOn ? "PHYS: ON [P]" : "PHYS: OFF [P]";
+          physBtn.style.borderColor = physOn ? "#26B8B2" : "rgba(255,255,255,0.14)";
+          physBtn.style.background = physOn ? "rgba(38,184,178,0.22)" : "transparent";
+          physBtn.style.color = physOn ? "#e6f9f8" : "#9aa3ae";
+        }
+      }
+      if (physBtn) physBtn.addEventListener("click", function (e) { e.stopPropagation(); applyPhys(!physOn); });
+      window.addEventListener("keydown", function (e) {
+        if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+        if (e.code === "KeyP" && !e.repeat) {
+          applyPhys(!physOn);
+          return;
+        }
+        if (e.code === "KeyT") {
+          idx = (idx + 1) % scales.length;
+          applyScale(scales[idx]);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

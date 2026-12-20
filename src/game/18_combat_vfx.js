@@ -1,0 +1,2159 @@
+  // ================= game/18_combat_vfx.js =================
+  // ================= GAME STEP 8B: 1:1 COMBAT HIT LOOP, SLASH ARCS, HIT SPARKS & LOCOMOTION DUST VFX =================
+  function createCombatVfxSystem(engine, monstersSys, heroSys) {
+    const { device, format, globalBGL } = engine.gpu;
+
+    const MAX_ADDITIVE = 256;
+    const MAX_ALPHA = 192;
+    const FLOATS_PER_INST = 12; // 48 bytes: posAndScale(4) + dirAndType(4) + colorAndLife(4)
+
+    // Unit quad vertex buffer (pos.xy in [-0.5..0.5], uv in [0..1])
+    const quadVerts = new Float32Array([
+      -0.5, -0.5, 0.0, 0.0,
+       0.5, -0.5, 1.0, 0.0,
+       0.5,  0.5, 1.0, 1.0,
+      -0.5, -0.5, 0.0, 0.0,
+       0.5,  0.5, 1.0, 1.0,
+      -0.5,  0.5, 0.0, 1.0,
+    ]);
+    const quadVBO = device.createBuffer({
+      label: "CombatVfxQuadVBO",
+      size: quadVerts.byteLength,
+      usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
+    });
+    device.queue.writeBuffer(quadVBO, 0, quadVerts);
+
+    const addInstData = new Float32Array(MAX_ADDITIVE * FLOATS_PER_INST);
+    const addInstVBO = device.createBuffer({
+      label: "CombatVfxAddInstVBO",
+      size: addInstData.byteLength,
+      usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
+    });
+
+    const alphaInstData = new Float32Array(MAX_ALPHA * FLOATS_PER_INST);
+    const alphaInstVBO = device.createBuffer({
+      label: "CombatVfxAlphaInstVBO",
+      size: alphaInstData.byteLength,
+      usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
+    });
+
+    // Explicit PipelineLayout bound to globalBGL (explicit bind group layout)
+    const pipeLayout = device.createPipelineLayout({
+      label: "CombatVfxPipeLayout",
+      bindGroupLayouts: [globalBGL],
+    });
+
+    const vertexBuffers = [
+      {
+        arrayStride: 16,
+        stepMode: "vertex",
+        attributes: [
+          { shaderLocation: 0, offset: 0, format: "float32x2" },
+          { shaderLocation: 1, offset: 8, format: "float32x2" },
+        ],
+      },
+      {
+        arrayStride: 48,
+        stepMode: "instance",
+        attributes: [
+          { shaderLocation: 2, offset: 0,  format: "float32x4" },
+          { shaderLocation: 3, offset: 16, format: "float32x4" },
+          { shaderLocation: 4, offset: 32, format: "float32x4" },
+        ],
+      },
+    ];
+
+    let additivePipe = null;
+    let alphaPipe = null;
+    if (WGSL.combatVfx) {
+      const mod = device.createShaderModule({
+        label: "CombatVfxWGSL",
+        code: WGSL.combatVfx,
+      });
+
+      // Additive pipeline for Stylized Crescent Slash Arcs & Hit Sparks
+      additivePipe = device.createRenderPipeline({
+        label: "CombatVfxAdditivePipeline",
+        layout: pipeLayout,
+        vertex: {
+          module: mod,
+          entryPoint: "vsMain",
+          buffers: vertexBuffers,
+        },
+        fragment: {
+          module: mod,
+          entryPoint: "fsMain",
+          targets: [{
+            format,
+            blend: {
+              color: { srcFactor: "src-alpha", dstFactor: "one", operation: "add" },
+              alpha: { srcFactor: "src-alpha", dstFactor: "one", operation: "add" },
+            },
+          }],
+        },
+        primitive: { topology: "triangle-list", cullMode: "none" },
+        multisample: { count: engine.gpu.sampleCount },
+        depthStencil: { format: "depth24plus", depthWriteEnabled: false, depthCompare: "less" },
+      });
+
+      // Alpha-blended pipeline for Soft Ground Dust Puffs
+      alphaPipe = device.createRenderPipeline({
+        label: "CombatVfxAlphaPipeline",
+        layout: pipeLayout,
+        vertex: {
+          module: mod,
+          entryPoint: "vsMain",
+          buffers: vertexBuffers,
+        },
+        fragment: {
+          module: mod,
+          entryPoint: "fsMain",
+          targets: [{
+            format,
+            blend: {
+              color: { srcFactor: "src-alpha", dstFactor: "one-minus-src-alpha", operation: "add" },
+              alpha: { srcFactor: "one", dstFactor: "one-minus-src-alpha", operation: "add" },
+            },
+          }],
+        },
+        primitive: { topology: "triangle-list", cullMode: "none" },
+        multisample: { count: engine.gpu.sampleCount },
+        depthStencil: { format: "depth24plus", depthWriteEnabled: false, depthCompare: "less" },
+      });
+    }
+
+    // Zero-alloc 4x sub-frame Catmull-Rom world-space weapon trail ribbon (smooth across 360°/720° spins & somersaults)
+    const TRAIL_SAMPLES = 36;
+    const TRAIL_SUBDIV = 4;
+    const TRAIL_FLOATS_PER_VERT = 9; // pos(3) + uv(2) + rgba(4)
+    const TRAIL_MAX_VERTS = (TRAIL_SAMPLES - 1) * TRAIL_SUBDIV * 6;
+    // Capacity doubled for simultaneous Dual-Sword ribbons (Elucidator R + Dark Repulser L) in ONE draw call
+    const trailVertData = new Float32Array((TRAIL_MAX_VERTS * 2) * TRAIL_FLOATS_PER_VERT);
+    const trailBaseRing = new Float32Array(TRAIL_SAMPLES * 3);
+    const trailTipRing  = new Float32Array(TRAIL_SAMPLES * 3);
+    const trailBaseRingL = new Float32Array(TRAIL_SAMPLES * 3);
+    const trailTipRingL  = new Float32Array(TRAIL_SAMPLES * 3);
+    const trailTimeRing  = new Float32Array(TRAIL_SAMPLES);
+    const trailTimeRingL = new Float32Array(TRAIL_SAMPLES);
+    const TRAIL_MAX_AGE  = 0.16; // crisp 160ms world-space arc synced at 1.0x and 0.1x slow-mo
+    let trailSimTime = 0.0;
+    let trailHead = 0;
+    let trailCount = 0;
+    let trailFade = 0.0;
+    let trailHeadL = 0;
+    let trailCountL = 0;
+    let trailFadeL = 0.0;
+    let trailVertCount = 0;
+    const PAL_ELUCIDATOR = Object.freeze([0.84, 0.90, 1.00]);
+    const PAL_REPULSER   = Object.freeze([0.12, 0.92, 0.88]);
+    let trailStageColor = PAL_ELUCIDATOR;
+    let trailPrevMoveSeq = -1;
+    let trailLastTipX = 0, trailLastTipY = 0, trailLastTipZ = 0, trailHasLast = false;
+    let trailPrevMoveSeqL = -1;
+    let trailLastTipXL = 0, trailLastTipYL = 0, trailLastTipZL = 0, trailHasLastL = false;
+    function catmullRom1D(p0, p1, p2, p3, t) {
+      const t2 = t * t;
+      const t3 = t2 * t;
+      return 0.5 * (
+        (2.0 * p1) +
+        (-p0 + p2) * t +
+        (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2 +
+        (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3
+      );
+    }
+    const trailVBO = device.createBuffer({
+      label: "SwordTrailVBO",
+      size: trailVertData.byteLength,
+      usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
+    });
+    let swordTrailPipe = null;
+    if (WGSL.swordTrail) {
+      const tMod = device.createShaderModule({
+        label: "SwordTrailWGSL",
+        code: WGSL.swordTrail,
+      });
+      swordTrailPipe = device.createRenderPipeline({
+        label: "SwordTrailPipeline",
+        layout: pipeLayout,
+        vertex: {
+          module: tMod,
+          entryPoint: "vsMain",
+          buffers: [{
+            arrayStride: TRAIL_FLOATS_PER_VERT * 4,
+            stepMode: "vertex",
+            attributes: [
+              { shaderLocation: 0, offset: 0,  format: "float32x3" },
+              { shaderLocation: 1, offset: 12, format: "float32x2" },
+              { shaderLocation: 2, offset: 20, format: "float32x4" },
+            ],
+          }],
+        },
+        fragment: {
+          module: tMod,
+          entryPoint: "fsMain",
+          targets: [{
+            format,
+            blend: {
+              color: { srcFactor: "src-alpha", dstFactor: "one-minus-src-alpha", operation: "add" },
+              alpha: { srcFactor: "one", dstFactor: "one-minus-src-alpha", operation: "add" },
+            },
+          }],
+        },
+        primitive: { topology: "triangle-list", cullMode: "none" },
+        multisample: { count: engine.gpu.sampleCount },
+        depthStencil: { format: "depth24plus", depthWriteEnabled: false, depthCompare: "less" },
+      });
+    }
+
+    // ---- Zero-alloc Decoupled 3D HDR Crescent Slash + Fracture System ----
+    // Renders on its own locked swing plane (no wrist/flag wobble, zero phase lag).
+    // Uses an unclipped 12x12 cambered dome grid in [-1.28..1.28] so Cartesian fracture cuts,
+    // painterly brush washes, outer wisps & pinpoint embers NEVER clip against mesh bounds.
+    const CRESCENT_SEGS = 12;
+    const CRESCENT_VERTS = CRESCENT_SEGS * CRESCENT_SEGS * 6;
+    const CRESCENT_STRIDE_F = 5; // localPos(3) + uv(2)
+    const crescentMesh = new Float32Array(CRESCENT_VERTS * CRESCENT_STRIDE_F);
+    {
+      const HALF = 1.28;
+      let p = 0;
+      const pushV = (u, v) => {
+        const x = (u * 2.0 - 1.0) * HALF;
+        const z = (v * 2.0 - 1.0) * HALF;
+        const r2 = Math.min(1.8, (x * x + z * z) / (HALF * HALF));
+        const dome = (1.0 - r2 * 0.55) * 0.14;
+        crescentMesh[p++] = x;
+        crescentMesh[p++] = dome;
+        crescentMesh[p++] = z;
+        crescentMesh[p++] = u;
+        crescentMesh[p++] = v;
+      };
+      for (let iy = 0; iy < CRESCENT_SEGS; iy++) {
+        const v0 = iy / CRESCENT_SEGS;
+        const v1 = (iy + 1) / CRESCENT_SEGS;
+        for (let ix = 0; ix < CRESCENT_SEGS; ix++) {
+          const u0 = ix / CRESCENT_SEGS;
+          const u1 = (ix + 1) / CRESCENT_SEGS;
+          pushV(u0, v0); pushV(u1, v0); pushV(u1, v1);
+          pushV(u0, v0); pushV(u1, v1); pushV(u0, v1);
+        }
+      }
+    }
+    const crescentVBO = device.createBuffer({
+      label: "SlashCrescentVBO",
+      size: crescentMesh.byteLength,
+      usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
+    });
+    device.queue.writeBuffer(crescentVBO, 0, crescentMesh);
+
+    const MAX_CRESCENTS = 48;
+    const CRESCENT_INST_F = 16; // 64 bytes: posScale(4), rotLife(4), colorMode(4), arcParams(4)
+    const crescentPool = [];
+    for (let i = 0; i < MAX_CRESCENTS; i++) {
+      crescentPool.push({
+        active: false, age: 0, maxLife: 0.24,
+        x: 0, y: 0, z: 0, radius: 2.2,
+        yaw: 0, roll: 0, pitch: 0,
+        r: 0.08, g: 0.90, b: 1.00,
+        spinDir: 1.0, widthMul: 1.0, intensity: 1.0, seed: 1.7,
+        shellTier: 2,
+      });
+    }
+    const crescentInkData = new Float32Array(MAX_CRESCENTS * CRESCENT_INST_F);
+    const crescentAddData = new Float32Array(MAX_CRESCENTS * CRESCENT_INST_F);
+    const crescentTopInkData = new Float32Array(MAX_CRESCENTS * CRESCENT_INST_F);
+    const crescentInkVBO = device.createBuffer({
+      label: "SlashCrescentInkInstVBO",
+      size: crescentInkData.byteLength,
+      usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
+    });
+    const crescentAddVBO = device.createBuffer({
+      label: "SlashCrescentAddInstVBO",
+      size: crescentAddData.byteLength,
+      usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
+    });
+    const crescentTopInkVBO = device.createBuffer({
+      label: "SlashCrescentTopInkInstVBO",
+      size: crescentTopInkData.byteLength,
+      usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
+    });
+    let crescentInkCount = 0;
+    let crescentAddCount = 0;
+    let crescentTopInkCount = 0;
+    let crescentAlphaPipe = null;
+    let crescentAddPipe = null;
+    let crescentTexBG = null;
+    if (WGSL.slashCrescent) {
+      // Explicit @group(1) bind group layout for hand-painted 512x256 Sumi-e brush alpha mask
+      const crescentTexBGL = device.createBindGroupLayout({
+        label: "SlashCrescentTexBGL",
+        entries: [
+          { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: "float" } },
+          { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: { type: "filtering" } },
+        ],
+      });
+      const crescentPipeLayout = device.createPipelineLayout({
+        label: "SlashCrescentPipeLayout",
+        bindGroupLayouts: [globalBGL, crescentTexBGL],
+      });
+      const brushSamp = device.createSampler({
+        label: "SlashBrushSamp",
+        addressModeU: "repeat",
+        addressModeV: "clamp-to-edge",
+        magFilter: "linear",
+        minFilter: "linear",
+      });
+      // Instant 1x1 white fallback texture so frame 0 renders safely before async bitmap decode
+      const fallbackBrushTex = device.createTexture({
+        label: "SlashBrushFallbackTex",
+        size: [1, 1],
+        format: "rgba8unorm",
+        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+      });
+      device.queue.writeTexture(
+        { texture: fallbackBrushTex },
+        new Uint8Array([255, 255, 255, 255]),
+        { bytesPerRow: 4 },
+        [1, 1]
+      );
+      crescentTexBG = device.createBindGroup({
+        label: "SlashCrescentTexBG_Fallback",
+        layout: crescentTexBGL,
+        entries: [
+          { binding: 0, resource: fallbackBrushTex.createView() },
+          { binding: 1, resource: brushSamp },
+        ],
+      });
+      if (typeof window !== "undefined" && window.__SLASH_BRUSH_MASK_B64__ && typeof createImageBitmap === "function") {
+        try {
+          const bin = atob(window.__SLASH_BRUSH_MASK_B64__);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const blob = new Blob([bytes], { type: "image/jpeg" });
+          createImageBitmap(blob).then((bmp) => {
+            const tex = device.createTexture({
+              label: "SlashBrushMaskTex",
+              size: [bmp.width, bmp.height],
+              format: "rgba8unorm",
+              usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT,
+            });
+            device.queue.copyExternalImageToTexture({ source: bmp }, { texture: tex }, [bmp.width, bmp.height]);
+            if (typeof bmp.close === "function") bmp.close();
+            crescentTexBG = device.createBindGroup({
+              label: "SlashCrescentTexBG",
+              layout: crescentTexBGL,
+              entries: [
+                { binding: 0, resource: tex.createView() },
+                { binding: 1, resource: brushSamp },
+              ],
+            });
+          }).catch(() => {});
+        } catch (_e) {}
+      }
+
+      const cMod = device.createShaderModule({
+        label: "SlashCrescentWGSL",
+        code: WGSL.slashCrescent,
+      });
+      const cBuffers = [
+        {
+          arrayStride: CRESCENT_STRIDE_F * 4,
+          stepMode: "vertex",
+          attributes: [
+            { shaderLocation: 0, offset: 0,  format: "float32x3" },
+            { shaderLocation: 1, offset: 12, format: "float32x2" },
+          ],
+        },
+        {
+          arrayStride: CRESCENT_INST_F * 4,
+          stepMode: "instance",
+          attributes: [
+            { shaderLocation: 2, offset: 0,  format: "float32x4" },
+            { shaderLocation: 3, offset: 16, format: "float32x4" },
+            { shaderLocation: 4, offset: 32, format: "float32x4" },
+            { shaderLocation: 5, offset: 48, format: "float32x4" },
+          ],
+        },
+      ];
+      crescentAlphaPipe = device.createRenderPipeline({
+        label: "SlashCrescentAlphaPipe",
+        layout: crescentPipeLayout,
+        vertex: { module: cMod, entryPoint: "vsMain", buffers: cBuffers },
+        fragment: {
+          module: cMod,
+          entryPoint: "fsMain",
+          targets: [{
+            format,
+            blend: {
+              color: { srcFactor: "src-alpha", dstFactor: "one-minus-src-alpha", operation: "add" },
+              alpha: { srcFactor: "one", dstFactor: "one-minus-src-alpha", operation: "add" },
+            },
+          }],
+        },
+        primitive: { topology: "triangle-list", cullMode: "none" },
+        multisample: { count: engine.gpu.sampleCount },
+        depthStencil: { format: "depth24plus", depthWriteEnabled: false, depthCompare: "less" },
+      });
+      crescentAddPipe = device.createRenderPipeline({
+        label: "SlashCrescentAddPipe",
+        layout: crescentPipeLayout,
+        vertex: { module: cMod, entryPoint: "vsMain", buffers: cBuffers },
+        fragment: {
+          module: cMod,
+          entryPoint: "fsMain",
+          targets: [{
+            format,
+            blend: {
+              color: { srcFactor: "src-alpha", dstFactor: "one", operation: "add" },
+              alpha: { srcFactor: "one", dstFactor: "one", operation: "add" },
+            },
+          }],
+        },
+        primitive: { topology: "triangle-list", cullMode: "none" },
+        multisample: { count: engine.gpu.sampleCount },
+        depthStencil: { format: "depth24plus", depthWriteEnabled: false, depthCompare: "less" },
+      });
+    }
+
+    function allocCrescentSlot() {
+      let oldest = crescentPool[0];
+      for (let i = 0; i < MAX_CRESCENTS; i++) {
+        const c = crescentPool[i];
+        if (!c.active) return c;
+        if (c.age / c.maxLife > oldest.age / oldest.maxLife) oldest = c;
+      }
+      return oldest;
+    }
+
+    function pushCrescentShell(x, y, z, yaw, roll, pitch, radius, color, spinDir, duration, widthMul, intensity, seed, shellTier) {
+      const slot = allocCrescentSlot();
+      slot.active = true;
+      slot.age = 0.0;
+      slot.maxLife = duration || 0.24;
+      slot.x = x; slot.y = y; slot.z = z;
+      slot.radius = radius || 2.35;
+      slot.yaw = yaw || 0.0;
+      slot.roll = roll || 0.0;
+      slot.pitch = pitch || 0.0;
+      slot.r = color ? color[0] : 0.47;
+      slot.g = color ? color[1] : 0.14;
+      slot.b = color ? color[2] : 0.88;
+      slot.spinDir = spinDir < 0 ? -1.0 : 1.0;
+      slot.widthMul = widthMul || 1.08;
+      slot.intensity = intensity || 1.25;
+      slot.seed = seed;
+      slot.shellTier = shellTier === 3 ? 3 : 2;
+      return slot;
+    }
+
+    // Zero-alloc DevTools tuning hook (durationMul applies at spawn time only to avoid mid-life jumps)
+    if (typeof window !== "undefined" && !window.__SLASH_VFX_TUNING__) {
+      window.__SLASH_VFX_TUNING__ = {
+        enabled: true,
+        intensityMul: 1.0,
+        radiusMul: 1.0,
+        widthMul: 1.0,
+        durationMul: 1.0,
+        topInkEnabled: true,
+        underWashEnabled: true,
+      };
+    }
+
+    // v6 Clean Fusion Dark Purple palette (Hit Sparks remain warm orange/gold for daylight grass readability)
+    const PAL_VIOLET_DEEP = [0.22, 0.06, 0.44];
+    const PAL_VIOLET_MAIN = [0.47, 0.14, 0.88];
+    const PAL_VIOLET_SOFT = [0.76, 0.48, 0.98];
+    const PAL_VIOLET_CORE = [0.92, 0.84, 1.00];
+    const PAL_DARK_VIOLET = PAL_VIOLET_MAIN;
+
+    // FK-calibrated per-move/per-beat swing plane specs validated by tools/calibrate_slash_planes.mjs
+    // Rotation matches slash_crescent.wgsl: rotY(planeTwist) -> rotX(pitch) -> rotZ(roll) -> rotY(yaw + yawOff).
+    // Stage 10 Eclipse Dive leapY (1.03m at windupEnd -> 0.0m at impact, avg 0.31m) is baked into yOff = 1.02
+    // because p.worldY excludes cp.leapY.
+    const SLASH_PLANE_SPECS = Object.freeze({
+      1: Object.freeze([
+        Object.freeze({ hand: "R", yawOff:  2.269, roll:  0.009, pitch:  0.425, spinDir: -1, radius: 2.48, yOff: 1.12, fwdOff: 0.18, shellTier: 2, dur: 0.24, widthMul: 1.04, intensity: 1.22 }),
+      ]),
+      2: Object.freeze([
+        Object.freeze({ hand: "R", yawOff: -2.234, roll:  0.029, pitch: -0.088, spinDir:  1, radius: 2.58, yOff: 1.18, fwdOff: 0.18, shellTier: 2, dur: 0.24, widthMul: 1.06, intensity: 1.22 }),
+      ]),
+      3: Object.freeze([
+        Object.freeze({ hand: "R", yawOff:  2.234, roll: -0.029, pitch:  0.234, spinDir: -1, radius: 2.66, yOff: 1.26, fwdOff: 0.20, shellTier: 2, dur: 0.24, widthMul: 1.06, intensity: 1.22 }),
+        Object.freeze({ hand: "R", yawOff:  2.339, roll: -0.330, pitch:  0.441, spinDir: -1, radius: 2.74, yOff: 1.06, fwdOff: 0.16, shellTier: 2, dur: 0.28, widthMul: 1.08, intensity: 1.25 }),
+      ]),
+      4: Object.freeze([
+        Object.freeze({ hand: "R", yawOff: -1.606, roll: -0.642, pitch:  1.405, spinDir:  1, radius: 2.82, yOff: 1.24, fwdOff: 0.28, shellTier: 2, dur: 0.25, widthMul: 1.08, intensity: 1.25 }),
+        Object.freeze({ hand: "R", yawOff: -2.199, roll:  0.229, pitch: -0.382, spinDir:  1, radius: 2.88, yOff: 1.10, fwdOff: 0.22, shellTier: 2, dur: 0.30, widthMul: 1.10, intensity: 1.26 }),
+      ]),
+      5: Object.freeze([
+        Object.freeze({ hand: "L", yawOff: -2.234, roll:  0.115, pitch: -0.267, spinDir:  1, radius: 2.94, yOff: 1.32, fwdOff: 0.08, shellTier: 2, dur: 0.28, widthMul: 1.10, intensity: 1.25 }),
+        Object.freeze({ hand: "R", yawOff: -2.234, roll: -0.015, pitch:  0.086, spinDir:  1, radius: 3.04, yOff: 0.98, fwdOff: 0.08, shellTier: 2, dur: 0.32, widthMul: 1.12, intensity: 1.28 }),
+      ]),
+      6: Object.freeze([
+        Object.freeze({ hand: "R", yawOff:  2.164, roll: -0.431, pitch: -0.063, spinDir: -1, radius: 2.78, yOff: 1.16, fwdOff: 0.18, shellTier: 2, dur: 0.24, widthMul: 1.08, intensity: 1.24 }),
+        Object.freeze({ hand: "R", yawOff: -2.234, roll: -0.037, pitch: -0.006, spinDir:  1, radius: 2.86, yOff: 1.22, fwdOff: 0.18, shellTier: 2, dur: 0.28, widthMul: 1.08, intensity: 1.25 }),
+      ]),
+      7: Object.freeze([
+        Object.freeze({ hand: "L", yawOff:  2.269, roll: -0.291, pitch: -0.988, spinDir: -1, radius: 2.48, yOff: 0.98, fwdOff: 0.42, shellTier: 2, dur: 0.28, widthMul: 0.92, intensity: 1.26 }),
+      ]),
+      8: Object.freeze([
+        Object.freeze({ hand: "L", yawOff: -2.234, roll: -0.171, pitch: -0.078, spinDir:  1, radius: 3.10, yOff: 1.14, fwdOff: 0.14, shellTier: 3, dur: 0.30, widthMul: 1.12, intensity: 1.26 }),
+        Object.freeze({ hand: "L", yawOff: -2.234, roll: -0.036, pitch:  0.330, spinDir:  1, radius: 3.36, yOff: 1.04, fwdOff: 0.22, shellTier: 3, dur: 0.42, widthMul: 1.16, intensity: 1.32 }),
+      ]),
+      9: Object.freeze([
+        Object.freeze({ hand: "R", yawOff:  2.234, roll:  0.106, pitch:  0.104, spinDir: -1, radius: 2.82, yOff: 1.18, fwdOff: 0.18, shellTier: 2, dur: 0.24, widthMul: 1.06, intensity: 1.22 }),
+        Object.freeze({ hand: "R", yawOff: -2.234, roll:  0.005, pitch:  0.137, spinDir:  1, radius: 2.94, yOff: 1.28, fwdOff: 0.16, shellTier: 2, dur: 0.25, widthMul: 1.08, intensity: 1.24 }),
+        Object.freeze({ hand: "R", yawOff: -2.443, roll:  0.611, pitch:  0.625, spinDir:  1, radius: 3.04, yOff: 1.16, fwdOff: 0.16, shellTier: 2, dur: 0.26, widthMul: 1.08, intensity: 1.26 }),
+        Object.freeze({ hand: "R", yawOff: -2.164, roll: -0.427, pitch:  0.030, spinDir:  1, radius: 3.32, yOff: 0.98, fwdOff: 0.20, shellTier: 3, dur: 0.42, widthMul: 1.16, intensity: 1.34 }),
+      ]),
+      10: Object.freeze([
+        Object.freeze({ hand: "R", yawOff: -1.326, roll: -0.524, pitch:  1.518, spinDir:  1, radius: 3.24, yOff: 1.02, fwdOff: 0.34, shellTier: 3, dur: 0.42, widthMul: 1.16, intensity: 1.34 }),
+      ]),
+      11: Object.freeze([
+        Object.freeze({ hand: "L", yawOff:  2.164, roll: -0.401, pitch: -0.961, spinDir: -1, radius: 2.72, yOff: 1.12, fwdOff: 0.24, shellTier: 2, dur: 0.26, widthMul: 1.06, intensity: 1.24 }),
+        Object.freeze({ hand: "L", yawOff:  2.339, roll: -0.315, pitch: -1.022, spinDir: -1, radius: 2.86, yOff: 1.28, fwdOff: 0.26, shellTier: 2, dur: 0.30, widthMul: 1.10, intensity: 1.28 }),
+      ]),
+      12: Object.freeze([
+        Object.freeze({ hand: "R", yawOff:  2.129, roll: -0.510, pitch: -0.065, spinDir: -1, radius: 2.76, yOff: 1.18, fwdOff: 0.18, shellTier: 2, dur: 0.24, widthMul: 1.06, intensity: 1.22 }),
+        Object.freeze({ hand: "R", yawOff: -2.234, roll:  0.022, pitch: -0.020, spinDir:  1, radius: 2.86, yOff: 1.26, fwdOff: 0.18, shellTier: 2, dur: 0.26, widthMul: 1.08, intensity: 1.24 }),
+        Object.freeze({ hand: "R", yawOff:  2.304, roll:  0.054, pitch:  0.612, spinDir: -1, radius: 3.24, yOff: 1.08, fwdOff: 0.36, shellTier: 3, dur: 0.40, widthMul: 1.14, intensity: 1.32 }),
+      ]),
+    });
+
+    function spawnCrescentSlash(x, y, z, yaw, roll, pitch, radius, color, spinDir, duration, widthMul, intensity, shellTier) {
+      const tune = (typeof window !== "undefined") ? window.__SLASH_VFX_TUNING__ : null;
+      const durMul = (tune && Number.isFinite(tune.durationMul) && tune.durationMul > 0.05) ? tune.durationMul : 1.0;
+      const baseSeed = 0.5 + Math.random() * 14.0;
+      const baseRad = radius || 2.35;
+      const baseInt = intensity || 1.25;
+      const baseWidth = widthMul || 1.08;
+      const baseDur = (duration || 0.24) * durMul;
+      const tier = shellTier === 3 ? 3 : 2;
+      const violetCol = color || PAL_DARK_VIOLET;
+      // Primary shell (carries pinpoint rim embers & outer dark needles)
+      const slot = pushCrescentShell(x, y, z, yaw, roll, pitch, baseRad, violetCol, spinDir, baseDur, baseWidth, baseInt, baseSeed, tier);
+      // 2-shell baseline: tilted inner wake (seed + 103.1 suppresses duplicate embers/needles)
+      pushCrescentShell(x, y + 0.04, z, yaw + 0.14 * slot.spinDir, (roll || 0) + 0.18, (pitch || 0) + 0.12, baseRad * 0.84, violetCol, spinDir, baseDur * 0.92, baseWidth * 0.96, baseInt * 0.46, baseSeed + 103.1, 2);
+      // 3-shell heavy/art/finisher tier: wide outer whip
+      if (tier === 3) {
+        pushCrescentShell(x, y - 0.03, z, yaw - 0.10 * slot.spinDir, (roll || 0) - 0.14, (pitch || 0) - 0.09, baseRad * 1.09, violetCol, spinDir, baseDur * 0.86, baseWidth * 1.05, baseInt * 0.28, baseSeed + 107.4, 2);
+      }
+
+      // Subtle violet rim sparks flying tangentially off the bright crescent edge
+      const sparkCount = tier === 3 ? 7 : 4;
+      for (let i = 0; i < sparkCount; i++) {
+        const pt = allocParticle();
+        const u = 0.18 + (i / Math.max(1, sparkCount - 1)) * 0.68 + (Math.random() - 0.5) * 0.08;
+        const ang = (-0.72 + 1.44 * u) * Math.PI * slot.spinDir + slot.yaw;
+        const rSp = slot.radius * (0.94 + Math.random() * 0.14);
+        const dirSign = slot.spinDir;
+        pt.active = true;
+        pt.kind = 1;
+        pt.age = 0;
+        pt.maxLife = 0.18 + Math.random() * 0.14;
+        pt.x = x + Math.sin(ang) * rSp;
+        pt.y = y + (Math.random() - 0.45) * 0.42;
+        pt.z = z + Math.cos(ang) * rSp;
+        const spd = 3.2 + Math.random() * 4.4;
+        pt.vx = Math.cos(ang) * dirSign * spd + (Math.random() - 0.5) * 1.1;
+        pt.vy = (Math.random() - 0.35) * 2.4;
+        pt.vz = -Math.sin(ang) * dirSign * spd + (Math.random() - 0.5) * 1.1;
+        pt.drag = 4.6;
+        pt.gravity = 0.8;
+        pt.floorY = y - 0.85;
+        pt.scale0 = 0.085 + Math.random() * 0.04;
+        pt.scale1 = 0.015;
+        pt.r = PAL_VIOLET_SOFT[0]; pt.g = PAL_VIOLET_SOFT[1]; pt.b = PAL_VIOLET_SOFT[2];
+        pt.alpha = 0.95;
+      }
+    }
+
+    // Grounded Steel & Warm Ember + Moonlight Teal VFX Palettes
+    const PAL_STEEL_SILVER = [0.88, 0.92, 0.97];
+    const PAL_STEEL_WHITE  = [0.94, 0.97, 1.00];
+    const PAL_STEEL_AMBER  = [0.95, 0.84, 0.66];
+    const PAL_COPPER_EMBER = [0.96, 0.58, 0.24];
+    const PAL_COPPER_GOLD  = [0.98, 0.72, 0.30];
+    const PAL_CRIMSON_MAIN = [0.910, 0.231, 0.427];
+    const PAL_GOLD_MAIN    = [0.961, 0.620, 0.043];
+    const PAL_SPARK_MAIN   = [0.984, 0.753, 0.141];
+    const PAL_SPARK_HEAVY  = [0.992, 0.816, 0.780];
+    const PAL_SPARK_CRIT   = [0.980, 0.560, 0.240];
+    const PAL_DUST_MAIN    = [0.906, 0.898, 0.894];
+    const PAL_DUST_ACCENT  = [0.839, 0.827, 0.820];
+    const PAL_DASH_AZURE   = [0.490, 0.827, 0.988];
+    const PAL_DASH_WHITE   = [1.000, 1.000, 1.000];
+
+    // Preallocated zero-GC particle pool
+    const POOL_SIZE = MAX_ADDITIVE + MAX_ALPHA;
+    const pool = new Array(POOL_SIZE);
+    for (let i = 0; i < POOL_SIZE; i++) {
+      pool[i] = {
+        active: false,
+        kind: 0, // 0 = slash, 1 = spark, 2 = dust
+        age: 0,
+        maxLife: 0.3,
+        x: 0, y: 0, z: 0,
+        vx: 0, vy: 0, vz: 0,
+        floorY: 0,
+        drag: 0,
+        gravity: 0,
+        scale0: 1,
+        scale1: 1,
+        dx: 0, dy: 0, dz: 0,
+        spinYaw: 0,
+        r: 1, g: 1, b: 1,
+        alpha: 1,
+      };
+    }
+    let poolCursor = 0;
+
+    function allocParticle() {
+      for (let n = 0; n < POOL_SIZE; n++) {
+        const idx = (poolCursor + n) % POOL_SIZE;
+        if (!pool[idx].active) {
+          poolCursor = (idx + 1) % POOL_SIZE;
+          return pool[idx];
+        }
+      }
+      const p = pool[poolCursor];
+      poolCursor = (poolCursor + 1) % POOL_SIZE;
+      return p;
+    }
+
+    function easeOutCubic(t) {
+      const inv = 1.0 - t;
+      return 1.0 - inv * inv * inv;
+    }
+
+    function easeOutExpo(t) {
+      return t >= 1.0 ? 1.0 : (t <= 0.0 ? 0.0 : 1.0 - Math.pow(2.0, -10.0 * t));
+    }
+
+    // Stylized Slash Arcs, Ground Shockwave Rings (kind=6), & Piercing Thrust Cones (kind=7)
+    const OUTER_SLASH_ARC_ENABLED = false;
+    function spawnSlashArc(x, y, z, yaw, stage, customCol, customRoll, customPitch, customScale) {
+      if (!OUTER_SLASH_ARC_ENABLED) return;
+      const fx = Math.sin(yaw);
+      const fz = Math.cos(yaw);
+      const _mvFin = (window.ATTACK_MOVES && window.ATTACK_MOVES[stage]) ? window.ATTACK_MOVES[stage] : null;
+      const isFinisher = !!(_mvFin && _mvFin.heavyImpact);
+      const pt = allocParticle();
+      pt.active = true;
+      pt.kind = 0;
+      pt.age = 0;
+      pt.x = x + fx * 0.28;
+      pt.y = y + (isFinisher ? 0.96 : 0.86);
+      pt.z = z + fz * 0.28;
+      pt.vx = fx * 0.45;
+      pt.vy = 0;
+      pt.vz = fz * 0.45;
+      pt.floorY = y;
+      pt.drag = 4.0;
+      pt.gravity = 0;
+
+      if (customCol) {
+        const baseSc = Math.max(4.10, (customScale || 3.85) * 1.24);
+        pt.maxLife = 0.34;
+        pt.scale0 = baseSc;
+        pt.scale1 = baseSc * 1.14;
+        pt.dx = yaw;
+        pt.dy = customRoll !== undefined ? customRoll : 0.42;
+        pt.dz = customPitch !== undefined ? customPitch : 0.0;
+        pt.spinYaw = (customRoll !== undefined && Math.abs(customRoll) > 1.2) ? 0.0 : 4.2;
+        pt.r = customCol[0]; pt.g = customCol[1]; pt.b = customCol[2];
+        pt.alpha = 0.94;
+      } else if (stage === 1 || stage === 6) {
+        pt.maxLife = 0.24;
+        pt.scale0 = 3.10;
+        pt.scale1 = 3.85;
+        pt.dx = yaw - 0.35;
+        pt.dy = 0.62;
+        pt.dz = 0.08;
+        pt.spinYaw = 4.4;
+        pt.r = PAL_STEEL_SILVER[0]; pt.g = PAL_STEEL_SILVER[1]; pt.b = PAL_STEEL_SILVER[2];
+        pt.alpha = 0.78;
+      } else if (stage === 2) {
+        pt.maxLife = 0.26;
+        pt.scale0 = 3.28;
+        pt.scale1 = 4.05;
+        pt.dx = yaw + 0.35;
+        pt.dy = -0.35;
+        pt.dz = -0.06;
+        pt.spinYaw = -4.4;
+        pt.r = PAL_STEEL_SILVER[0]; pt.g = PAL_STEEL_SILVER[1]; pt.b = PAL_STEEL_SILVER[2];
+        pt.alpha = 0.78;
+      } else {
+        pt.maxLife = 0.28;
+        pt.scale0 = 4.10;
+        pt.scale1 = 5.10;
+        pt.dx = yaw;
+        pt.dy = Math.PI * 0.5;
+        pt.dz = 0.0;
+        pt.spinYaw = 0.0;
+        pt.r = PAL_COPPER_EMBER[0]; pt.g = PAL_COPPER_EMBER[1]; pt.b = PAL_COPPER_EMBER[2];
+        pt.alpha = 0.86;
+      }
+    }
+
+    function spawnGroundShockwaveRing(x, y, z, scale0, scale1, maxLife, rgb) {
+      const pt = allocParticle();
+      pt.active = true;
+      pt.kind = 6.0;
+      pt.age = 0;
+      pt.maxLife = maxLife || 0.42;
+      pt.x = x;
+      pt.y = y + 0.14;
+      pt.z = z;
+      pt.vx = 0; pt.vy = 0; pt.vz = 0;
+      pt.floorY = y;
+      pt.drag = 0; pt.gravity = 0;
+      pt.scale0 = scale0 || 1.6;
+      pt.scale1 = scale1 || 5.4;
+      pt.dx = Math.random() * TAU; // yaw seed
+      pt.dy = 0.0; // flat horizontal XZ quad
+      pt.dz = 0.0;
+      pt.spinYaw = 0.0;
+      const c = rgb || PAL_COPPER_EMBER;
+      pt.r = c[0]; pt.g = c[1]; pt.b = c[2];
+      pt.alpha = 1.0;
+    }
+
+    function spawnPiercingThrustCone(x, y, z, yaw, scale0, scale1, rgb) {
+      const fx = Math.sin(yaw), fz = Math.cos(yaw);
+      const c = rgb || PAL_STEEL_WHITE;
+      // Crossed horizontal + vertical world-space quads so the lance cone reads volumetrically from every camera pitch
+      for (let q = 0; q < 2; q++) {
+        const pt = allocParticle();
+        pt.active = true;
+        pt.kind = 7.0;
+        pt.age = 0;
+        pt.maxLife = 0.24;
+        pt.x = x + fx * 1.65;
+        pt.y = y + 0.90;
+        pt.z = z + fz * 1.65;
+        pt.vx = fx * 5.2;
+        pt.vy = 0.0;
+        pt.vz = fz * 5.2;
+        pt.floorY = y;
+        pt.drag = 4.5;
+        pt.gravity = 0;
+        pt.scale0 = scale0 || 2.6;
+        pt.scale1 = scale1 || 4.1;
+        pt.dx = yaw;
+        pt.dy = q === 0 ? 0.0 : (Math.PI * 0.5);
+        pt.dz = 0.0;
+        pt.spinYaw = 0.0;
+        pt.r = c[0]; pt.g = c[1]; pt.b = c[2];
+        pt.alpha = q === 0 ? 0.92 : 0.72;
+      }
+    }
+
+    function spawnHitSparks(x, y, z, floorY, count, isKill, stage) {
+      const mvSp = (window.ATTACK_MOVES && window.ATTACK_MOVES[stage]) ? window.ATTACK_MOVES[stage] : null;
+      const isHeavy = !!(isKill || (mvSp && mvSp.heavyImpact));
+      for (let i = 0; i < count; i++) {
+        const pt = allocParticle();
+        const az = (i / count) * TAU + (Math.random() - 0.5) * 0.55;
+        const elev = (Math.random() - 0.15) * 1.25;
+        const spd = (isKill ? 4.8 : 4.2) + Math.random() * (isKill ? 5.2 : 4.5);
+        const ca = Math.cos(az), sa = Math.sin(az);
+        const ce = Math.cos(elev), se = Math.sin(elev);
+
+        pt.active = true;
+        pt.kind = 1;
+        pt.age = 0;
+        pt.maxLife = (isKill ? 0.28 : 0.22) + Math.random() * 0.08;
+        pt.x = x + (Math.random() - 0.5) * 0.20;
+        pt.y = y + (Math.random() - 0.5) * 0.22;
+        pt.z = z + (Math.random() - 0.5) * 0.20;
+        pt.vx = ca * ce * spd;
+        pt.vy = Math.max(1.6, se * spd + 1.8);
+        pt.vz = sa * ce * spd;
+        pt.floorY = floorY + 0.03;
+        pt.drag = 2.8;
+        pt.gravity = 14.2;
+        pt.scale0 = (isKill ? 0.42 : (isHeavy ? 0.36 : 0.28)) + Math.random() * 0.18;
+        pt.scale1 = 0.06;
+
+        const screenAng = Math.random() * TAU;
+        pt.dx = Math.cos(screenAng);
+        pt.dy = Math.sin(screenAng);
+        pt.dz = 1.8 + Math.random() * 1.6;
+        pt.spinYaw = 0;
+
+        if (isKill) {
+          const c = (i % 2 === 0) ? PAL_SPARK_MAIN : PAL_SPARK_CRIT;
+          pt.r = c[0]; pt.g = c[1]; pt.b = c[2];
+        } else if (isHeavy) {
+          const c = (i % 2 === 0) ? PAL_SPARK_HEAVY : PAL_SPARK_CRIT;
+          pt.r = c[0]; pt.g = c[1]; pt.b = c[2];
+        } else {
+          const c = (i % 3 === 0) ? PAL_SPARK_MAIN : PAL_SPARK_HEAVY;
+          pt.r = c[0]; pt.g = c[1]; pt.b = c[2];
+        }
+        pt.alpha = 0.84;
+      }
+    }
+
+    let prevPerfectDodgeFlash = 0.0;
+    function spawnPerfectDodgeSparks(x, y, z, floorY) {
+      const count = 14;
+      for (let i = 0; i < count; i++) {
+        const pt = allocParticle();
+        const az = (i / count) * TAU + (Math.random() - 0.5) * 0.25;
+        const elev = (Math.random() - 0.1) * 0.65;
+        const spd = 4.6 + Math.random() * 3.4;
+        const ca = Math.cos(az), sa = Math.sin(az);
+        const ce = Math.cos(elev), se = Math.sin(elev);
+        pt.active = true;
+        pt.kind = 1;
+        pt.age = 0;
+        pt.maxLife = 0.24 + Math.random() * 0.08;
+        pt.x = x + ca * 0.28;
+        pt.y = y + 0.85 + (Math.random() - 0.5) * 0.35;
+        pt.z = z + sa * 0.28;
+        pt.vx = ca * ce * spd;
+        pt.vy = Math.max(0.8, se * spd + 1.2);
+        pt.vz = sa * ce * spd;
+        pt.floorY = floorY + 0.03;
+        pt.drag = 3.2;
+        pt.gravity = 9.5;
+        pt.scale0 = 0.30 + Math.random() * 0.14;
+        pt.scale1 = 0.04;
+        const screenAng = Math.random() * TAU;
+        pt.dx = Math.cos(screenAng);
+        pt.dy = Math.sin(screenAng);
+        pt.dz = 1.9 + Math.random() * 1.4;
+        pt.spinYaw = 0;
+        const isCore = (i % 2 === 0);
+        pt.r = isCore ? 0.90 : 0.55;
+        pt.g = isCore ? 0.98 : 0.91;
+        pt.b = 1.00;
+        pt.alpha = 0.90;
+      }
+    }
+
+    function spawnDustPuff(x, y, z, vx, vy, vz, scale0, scale1, maxLife, alpha, rgb) {
+      const pt = allocParticle();
+      pt.active = true;
+      pt.kind = 2;
+      pt.age = 0;
+      pt.maxLife = maxLife;
+      pt.x = x;
+      pt.y = y;
+      pt.z = z;
+      pt.vx = vx;
+      pt.vy = vy;
+      pt.vz = vz;
+      pt.floorY = y;
+      pt.drag = 2.8;
+      pt.gravity = -0.35;
+      pt.scale0 = scale0;
+      pt.scale1 = scale1;
+      const rot = Math.random() * TAU;
+      pt.dx = Math.cos(rot);
+      pt.dy = Math.sin(rot);
+      pt.dz = 1.0;
+      pt.spinYaw = 0;
+      const c = rgb || PAL_DUST_MAIN;
+      pt.r = c[0];
+      pt.g = c[1];
+      pt.b = c[2];
+      pt.alpha = alpha;
+    }
+
+    function spawnRadialDust(x, y, z, count, radius, speed, scale0, scale1, alpha, rgb) {
+      for (let i = 0; i < count; i++) {
+        const ang = (i / count) * TAU + (Math.random() - 0.5) * 0.55;
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        const spd = speed * (0.7 + Math.random() * 0.6);
+        const c = rgb || (i % 2 === 0 ? PAL_DUST_MAIN : PAL_DUST_ACCENT);
+        spawnDustPuff(
+          x + ca * radius,
+          y + 0.08 + Math.random() * 0.04,
+          z + sa * radius,
+          ca * spd,
+          0.48 + Math.random() * 0.45,
+          sa * spd,
+          scale0 * (0.85 + Math.random() * 0.3),
+          scale1 * (0.85 + Math.random() * 0.3),
+          0.36 + Math.random() * 0.12,
+          alpha,
+          c
+        );
+      }
+    }
+
+    // Combat & locomotion tracking state (multi-hit bitmask synced to p.attackMoveSeq)
+    let prevAttackStage = 0;
+    let prevAttackTimer = 0;
+    let prevMoveSeq = -1;
+    let firedHitMask = 0;
+    let slashFiredMask = 0;
+    let chargeVfxTimer = 0.0;
+    let prevChargeTier = 0;
+    const PAL_MOON_TEAL = PAL_VIOLET_DEEP;
+    const PAL_MOON_CYAN = PAL_VIOLET_MAIN;
+    const PAL_MOON_CORE = PAL_VIOLET_CORE;
+    let moonChargeTimer = 0.0;
+    const MAX_MOON_WAVES = 6;
+    const moonWaves = [];
+    for (let i = 0; i < MAX_MOON_WAVES; i++) {
+      moonWaves.push({ active: false, x: 0, y: 0, z: 0, vx: 0, vz: 0, yaw: 0, life: 0, maxLife: 0.95, scale: 4.6, hitMask: 0, isCore: false });
+    }
+    function allocMoonWave() {
+      for (let i = 0; i < MAX_MOON_WAVES; i++) {
+        if (!moonWaves[i].active) return moonWaves[i];
+      }
+      return null;
+    }
+    function spawnMoonWave(x, y, z, yaw) {
+      const fx = Math.sin(yaw), fz = Math.cos(yaw);
+      const main = allocMoonWave();
+      if (main) {
+        main.active = true; main.x = x; main.y = y; main.z = z; main.yaw = yaw;
+        main.vx = fx * 21.0; main.vz = fz * 21.0;
+        main.life = 0.95; main.maxLife = 0.95; main.scale = 4.6;
+        _waveEpochGen = (_waveEpochGen + 1) & 0xFFFF; if (_waveEpochGen === 0) { _waveHitEpoch.fill(0); _waveEpochGen = 1; }
+        main.hitMask = _waveEpochGen; main.isCore = false;
+      }
+      const core = allocMoonWave();
+      if (core) {
+        core.active = true; core.x = x + fx * 0.35; core.y = y + 0.04; core.z = z + fz * 0.35; core.yaw = yaw;
+        core.vx = fx * 22.8; core.vz = fz * 22.8;
+        core.life = 0.72; core.maxLife = 0.72; core.scale = 3.6;
+        core.hitMask = 0; core.isCore = true;
+      }
+    }
+    let prevGrounded = true;
+    let prevLandTimer = 0;
+    let prevDashTimer = 0;
+    let runDustTimer = 0;
+    let footSide = 1;
+    let comboHits = 0;
+    let comboHitTimer = 0;
+
+    let addCount = 0;
+    let alphaCount = 0;
+    let activeVfxCount = 0;
+    let killCount = 0;
+
+    // Zero-alloc Swept Dual-Blade Hit Detection (Elucidator R + Dark Repulser L) + 1024-mob Wave Epoch Dedupe
+    const _prevBaseR = new Float32Array(3);
+    const _prevTipR  = new Float32Array(3);
+    const _prevBaseL = new Float32Array(3);
+    const _prevTipL  = new Float32Array(3);
+    const _waveHitEpoch = new Uint16Array(1024);
+    let _waveEpochGen = 1;
+    let _hasPrevBladeR = false;
+    let _hasPrevBladeL = false;
+    function closestDistSqSegPoint(px, py, pz, ax, ay, az, bx, by, bz) {
+      const abx = bx - ax, aby = by - ay, abz = bz - az;
+      const ab2 = abx * abx + aby * aby + abz * abz;
+      let t = 0.0;
+      if (ab2 > 1e-6) {
+        t = ((px - ax) * abx + (py - ay) * aby + (pz - az) * abz) / ab2;
+        if (t < 0.0) t = 0.0;
+        else if (t > 1.0) t = 1.0;
+      }
+      const dx = px - (ax + abx * t);
+      const dy = py - (ay + aby * t);
+      const dz = pz - (az + abz * t);
+      return dx * dx + dy * dy + dz * dz;
+    }
+
+    function dispatchMoveHit(p, moveDef, hit, hitIdx, ctx, swBaseR, swTipR, swBaseL, swTipL) {
+      const stage = p.attackStage;
+      const isHeavy = !!moveDef.heavyImpact || hit.vfxKind === "whirlwind_fin";
+      const yaw = p.targetYaw !== undefined ? p.targetYaw : p.facingYaw;
+      const fwdX = Math.sin(yaw);
+      const fwdZ = Math.cos(yaw);
+      const tier = 0; // Charge disabled on Dual Swords v2 (Stage 9 is Jet-Step Cross)
+      const chargeMult = tier === 2 ? 1.75 : (tier === 1 ? 1.35 : 1.0);
+      const impactX = p.x + fwdX * 1.45;
+      const impactZ = p.z + fwdZ * 1.45;
+      const impactY = (typeof window.getWalkableSurfaceY === "function")
+        ? window.getWalkableSurfaceY(impactX, impactZ, 0)
+        : p.worldY;
+
+      // 1) Move-specific companion visual effects (Dark Purple / Obsidian / Soft Lavender; crescents fire at windupEnd via slashFiredMask)
+      if (hit.vfxKind === "moonlight") {
+        const fx = p.x + fwdX * 1.35;
+        const fz = p.z + fwdZ * 1.35;
+        const fy = p.worldY + 1.00;
+        for (let f = 0; f < 3; f++) {
+          const slot = allocParticle();
+          if (!slot) break;
+          slot.active = true; slot.kind = 4.0;
+          slot.age = 0.0; slot.alpha = f === 0 ? 0.62 : (f === 1 ? 0.50 : 0.42);
+          slot.x = fx; slot.y = fy; slot.z = fz;
+          slot.vx = 0; slot.vy = 0; slot.vz = 0;
+          slot.dx = f === 0 ? 1 : (f === 1 ? 0.707 : 0.383);
+          slot.dy = f === 0 ? 0 : (f === 1 ? 0.707 : -0.924);
+          slot.dz = 1;
+          const c = f === 0 ? PAL_MOON_CORE : (f === 1 ? PAL_MOON_CYAN : PAL_MOON_TEAL);
+          slot.r = c[0]; slot.g = c[1]; slot.b = c[2];
+          slot.maxLife = f === 0 ? 0.16 : (f === 1 ? 0.24 : 0.28);
+          slot.scale0 = f === 0 ? 0.85 : (f === 1 ? 1.15 : 1.45);
+          slot.scale1 = f === 0 ? 2.80 : (f === 1 ? 3.55 : 4.20);
+          slot.drag = 0; slot.gravity = 0; slot.floorY = p.worldY;
+        }
+        spawnMoonWave(fx, p.worldY + 0.95, fz, yaw);
+        spawnRadialDust(fx, impactY, fz, 10, 0.24, 2.2, 0.38, 1.05, 0.62, null);
+      } else if (hit.vfxKind === "slam" || hit.vfxKind === "charged_slam" || hit.vfxKind === "lions_claw") {
+        const ringScale = (hit.vfxKind === "lions_claw" ? 6.4 : 5.4) * (0.9 + 0.22 * tier);
+        spawnGroundShockwaveRing(impactX, impactY, impactZ, 1.4, ringScale, 0.46, tier === 2 ? PAL_VIOLET_SOFT : PAL_VIOLET_MAIN);
+        if (hit.vfxKind === "lions_claw" || tier === 2) {
+          spawnGroundShockwaveRing(impactX, impactY + 0.03, impactZ, 0.8, ringScale * 0.72, 0.32, PAL_VIOLET_CORE);
+          spawnSlashArc(p.x + fwdX * 0.35, p.worldY + 0.16, p.z + fwdZ * 0.35, yaw, stage, PAL_ELUCIDATOR, 1.32, -0.18, 4.45);
+          spawnSlashArc(p.x + fwdX * 0.35, p.worldY + 0.16, p.z + fwdZ * 0.35, yaw, stage, PAL_REPULSER, -1.32, -0.18, 4.45);
+        }
+        spawnRadialDust(impactX, impactY, impactZ, hit.dustCount || 14, 0.32, 3.2, 0.44, 1.35, 0.66, null);
+      } else if (hit.vfxKind === "thrust") {
+        const thrustScale = Math.max(2.40, (hit.range || 3.6) * 0.68);
+        spawnPiercingThrustCone(p.x, p.worldY, p.z, yaw, 2.6, thrustScale + 0.6, PAL_VIOLET_SOFT);
+        spawnSlashArc(p.x + fwdX * 0.45, p.worldY + 0.08, p.z + fwdZ * 0.45, yaw, stage, PAL_REPULSER, 0.14, 0.0, thrustScale);
+        spawnRadialDust(p.x - fwdX * 0.35, p.worldY, p.z - fwdZ * 0.35, hit.dustCount || 6, 0.18, 2.4, 0.32, 0.92, 0.56, null);
+      } else if (hit.vfxKind === "skybreaker") {
+        spawnSlashArc(p.x + fwdX * 0.4, p.worldY + 0.2, p.z + fwdZ * 0.4, yaw, stage, PAL_STEEL_AMBER, Math.PI * 0.5, -0.35, 4.3);
+        spawnRadialDust(impactX, impactY, impactZ, hit.dustCount || 10, 0.26, 2.6, 0.38, 1.10, 0.60, null);
+      } else if (hit.vfxKind === "spin" || hit.vfxKind === "whirlwind" || hit.vfxKind === "whirlwind_fin") {
+        const haloScale = Math.max(2.65, (hit.range || 3.8) * 0.76);
+        const isFin = hit.vfxKind === "whirlwind_fin";
+        const rightHaloCol = isFin ? PAL_VIOLET_SOFT : PAL_ELUCIDATOR;
+        spawnSlashArc(p.x, p.worldY + 0.06, p.z, yaw + hitIdx * 0.9, stage, rightHaloCol, 0.10, 0.0, haloScale);
+        spawnSlashArc(p.x, p.worldY + 0.14, p.z, yaw + Math.PI + hitIdx * 0.9, stage, PAL_REPULSER, -0.10, 0.0, haloScale * 0.96);
+        if (isFin) {
+          spawnGroundShockwaveRing(p.x, p.worldY, p.z, 1.8, 5.4, 0.38, PAL_VIOLET_SOFT);
+          spawnGroundShockwaveRing(p.x, p.worldY + 0.03, p.z, 1.1, 4.4, 0.28, PAL_VIOLET_MAIN);
+        } else if (hit.vfxKind === "whirlwind") {
+          spawnGroundShockwaveRing(p.x, p.worldY, p.z, 1.2, 4.0, 0.28, PAL_VIOLET_MAIN);
+        }
+        spawnRadialDust(p.x, p.worldY, p.z, hit.dustCount || 6, 1.35, 2.5, 0.36, 1.05, 0.50, null);
+      } else {
+        const arcScale = Math.max(2.35, (hit.range || 3.4) * 0.72);
+        const altSign = (hitIdx % 2 === 0) ? 1.0 : -1.0;
+        if (stage === 1) {
+          spawnSlashArc(p.x, p.worldY + 0.08, p.z, yaw - 0.18, stage, PAL_ELUCIDATOR, 0.44, 0.06, arcScale);
+        } else if (stage === 2) {
+          spawnSlashArc(p.x, p.worldY + 0.06, p.z, yaw + 0.22, stage, PAL_REPULSER, 0.08, -0.04, arcScale);
+        } else if (stage === 11) {
+          spawnSlashArc(p.x + fwdX * 0.25, p.worldY + 0.16, p.z + fwdZ * 0.25, yaw, stage, PAL_ELUCIDATOR, 1.18, -0.22, arcScale * 0.96);
+          spawnSlashArc(p.x + fwdX * 0.25, p.worldY + 0.16, p.z + fwdZ * 0.25, yaw, stage, PAL_REPULSER, -1.18, -0.22, arcScale * 0.96);
+        } else {
+          const rollA = (stage === 4 || stage === 9) ? 0.12 : 0.38 * altSign;
+          const rollB = (stage === 4 || stage === 9) ? -0.14 : -0.36 * altSign;
+          const colA = (hitIdx % 2 === 0) ? PAL_ELUCIDATOR : PAL_REPULSER;
+          const colB = (hitIdx % 2 === 0) ? PAL_REPULSER : PAL_ELUCIDATOR;
+          spawnSlashArc(p.x, p.worldY + 0.08, p.z, yaw - 0.22 * altSign, stage, colA, rollA, 0.04, arcScale);
+          if (hitIdx > 0 || stage === 3 || stage === 6 || stage === 9) {
+            spawnSlashArc(p.x, p.worldY + 0.14, p.z, yaw + 0.24 * altSign, stage, colB, rollB, -0.04, arcScale * 0.96);
+          }
+        }
+        if (hit.dustCount > 0) {
+          spawnRadialDust(impactX, impactY, impactZ, hit.dustCount, 0.24, 2.1, 0.34, 0.95, 0.52, null);
+        }
+      }
+
+      // 2) Area Damage, Knockback, Vertical Air Launch & Hitstop
+      const monsters = monstersSys && typeof monstersSys.getMonsters === "function"
+        ? monstersSys.getMonsters()
+        : null;
+      if (!monsters || monsters.length === 0) return;
+
+      const range = hit.range || 3.2;
+      const dmgMin = hit.dmgMin || 26;
+      const dmgSpan = hit.dmgSpan || 10;
+      const minDot = hit.minDot !== undefined ? hit.minDot : -0.35;
+      const knockForce = (hit.knock || 5.0) * (0.92 + 0.16 * tier);
+      let hitCount = 0;
+
+      for (let i = 0; i < monsters.length; i++) {
+        const m = monsters[i];
+        if (m.dead) continue;
+        const dx = m.x - p.x;
+        const dz = m.z - p.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > range + m.radius) continue;
+
+        const invD = dist > 0.001 ? 1.0 / dist : 1.0;
+        const dirX = dist > 0.001 ? dx * invD : fwdX;
+        const dirZ = dist > 0.001 ? dz * invD : fwdZ;
+        let bladeHit = false;
+        let hitByLeftBlade = false;
+        const capY = m.y + 0.90 * (m.sc || 1.0);
+        const capR2 = (m.radius + 0.62) * (m.radius + 0.62);
+        if (swBaseR && swTipR) {
+          if (closestDistSqSegPoint(m.x, capY, m.z, swBaseR[0], swBaseR[1], swBaseR[2], swTipR[0], swTipR[1], swTipR[2]) <= capR2) {
+            bladeHit = true;
+          } else if (_hasPrevBladeR) {
+            const mbx = 0.5 * (_prevBaseR[0] + swBaseR[0]), mby = 0.5 * (_prevBaseR[1] + swBaseR[1]), mbz = 0.5 * (_prevBaseR[2] + swBaseR[2]);
+            const mtx = 0.5 * (_prevTipR[0] + swTipR[0]), mty = 0.5 * (_prevTipR[1] + swTipR[1]), mtz = 0.5 * (_prevTipR[2] + swTipR[2]);
+            if (closestDistSqSegPoint(m.x, capY, m.z, mbx, mby, mbz, mtx, mty, mtz) <= capR2
+                || closestDistSqSegPoint(m.x, capY, m.z, _prevBaseR[0], _prevBaseR[1], _prevBaseR[2], _prevTipR[0], _prevTipR[1], _prevTipR[2]) <= capR2) {
+              bladeHit = true;
+            }
+          }
+        }
+        if (!bladeHit && swBaseL && swTipL) {
+          if (closestDistSqSegPoint(m.x, capY, m.z, swBaseL[0], swBaseL[1], swBaseL[2], swTipL[0], swTipL[1], swTipL[2]) <= capR2) {
+            bladeHit = true; hitByLeftBlade = true;
+          } else if (_hasPrevBladeL) {
+            const mbx = 0.5 * (_prevBaseL[0] + swBaseL[0]), mby = 0.5 * (_prevBaseL[1] + swBaseL[1]), mbz = 0.5 * (_prevBaseL[2] + swBaseL[2]);
+            const mtx = 0.5 * (_prevTipL[0] + swTipL[0]), mty = 0.5 * (_prevTipL[1] + swTipL[1]), mtz = 0.5 * (_prevTipL[2] + swTipL[2]);
+            if (closestDistSqSegPoint(m.x, capY, m.z, mbx, mby, mbz, mtx, mty, mtz) <= capR2
+                || closestDistSqSegPoint(m.x, capY, m.z, _prevBaseL[0], _prevBaseL[1], _prevBaseL[2], _prevTipL[0], _prevTipL[1], _prevTipL[2]) <= capR2) {
+              bladeHit = true; hitByLeftBlade = true;
+            }
+          }
+        }
+        if (!bladeHit && dist > 0.25 && minDot > -0.99) {
+          const dot = dirX * fwdX + dirZ * fwdZ;
+          if (dot < minDot) continue;
+        }
+
+        hitCount++;
+        const comboBonus = 1.0 + Math.min(0.45, comboHits * 0.035);
+        const dmg = Math.round((dmgMin + Math.random() * dmgSpan) * chargeMult * comboBonus);
+        const isBoss = m.type === 2;
+        const kMult = isBoss ? 1.08 : 1.48;
+
+        if (m.isDummy) {
+          m.hp = m.maxHp;
+          m.dummyTotalDmg = (m.dummyTotalDmg || 0) + dmg;
+          m.dummyLastDmg = dmg;
+          m.dummyHitCount = (m.dummyHitCount || 0) + 1;
+        } else {
+          m.hp = Math.max(0, m.hp - dmg);
+        }
+        m.hitFlash = 1.0;
+        // Poise / Stagger & Directional Hit-React
+        const poiseDmg = isHeavy ? 62 : (hit.vfxKind === "thrust" ? 42 : 22);
+        const maxPoise = m.maxPoise || (isBoss ? 180 : (m.type === 1 ? 65 : 40));
+        if (m.poise === undefined) m.poise = maxPoise;
+        m.poise = Math.max(0, m.poise - poiseDmg);
+        m.poiseRegenDelay = isBoss ? 3.2 : (m.type === 1 ? 2.6 : 2.2);
+        const poiseBroken = (m.poise <= 0);
+        if (poiseBroken) m.poise = maxPoise;
+        m.hitReactDur = poiseBroken ? 0.42 : (isHeavy ? 0.28 : 0.18);
+        m.hitReactTimer = m.hitReactDur;
+        m.hitReactSide = hitByLeftBlade ? -1 : 1;
+        m.staggerTimer = poiseBroken ? (isBoss ? 0.65 : 0.85) : (isHeavy ? 0.48 : (isBoss ? 0.10 : 0.28));
+        m.hitSquash = poiseBroken ? 1.15 : (isHeavy ? 0.96 : 0.68);
+        if (!m.isDummy) {
+          m.knockVx = (m.knockVx || 0) + dirX * knockForce * kMult;
+          m.knockVz = (m.knockVz || 0) + dirZ * knockForce * kMult;
+        }
+
+        // Vertical Launch Physics (Rising Sky-Breaker & Lion's Claw shock bounce!)
+        if (!m.isDummy && hit.launchVy > 0.0) {
+          const lVy = isBoss ? (hit.bossLaunchVy || 0.0) : hit.launchVy;
+          if (lVy > 0.0) {
+            m.airVy = Math.max(m.airVy || 0.0, lVy);
+            m.airH = Math.max(m.airH || 0.0, 0.05);
+          }
+        }
+
+        const hitX = m.x - dirX * (m.radius * 0.52);
+        const hitY = m.y + 0.88 + (Math.random() - 0.5) * 0.22;
+        const hitZ = m.z - dirZ * (m.radius * 0.52);
+        spawnHitSparks(hitX, hitY, hitZ, m.y, isHeavy ? 8 : 5, false, stage);
+        if (isHeavy) {
+          spawnDustPuff(m.x, m.y + 0.08, m.z, 0, 0.65, 0, 0.42, 1.15, 0.36, 0.48, PAL_DUST_MAIN);
+        }
+
+        if (!m.isDummy && m.hp <= 0) {
+          m.hp = 0;
+          m.dead = true;
+          m.respawnTimer = 6.0;
+          killCount++;
+          spawnHitSparks(m.x, m.y + 0.9 * (m.sc || 1.0), m.z, m.y, 12, true, stage);
+          spawnDustPuff(m.x, m.y + 0.08, m.z, 0, 0.65, 0, 0.48, 1.25, 0.36, 0.48, PAL_SPARK_HEAVY);
+          spawnDustPuff(m.x, m.y + 0.08, m.z, 0, 0.75, 0, 0.45, 1.18, 0.36, 0.48, PAL_SPARK_CRIT);
+          if (engine.worldSystems && engine.worldSystems.deathGibs) {
+            engine.worldSystems.deathGibs.spawnMonsterDeath(m, fwdX, fwdZ);
+          }
+        }
+      }
+
+      if (hitCount > 0) {
+        comboHits += hitCount;
+        comboHitTimer = 3.2;
+        if (typeof engine.wakePowerGovernor === "function") engine.wakePowerGovernor();
+        if (engine.combatFeel) {
+          engine.combatFeel.triggerHitstop(isHeavy ? 0.024 : 0.016);
+        }
+        const heavyAnimNow = window.__USE_HEAVY_ANIM_SOLVER__ !== false;
+        if (heavyAnimNow && engine.inputCam && typeof engine.inputCam.triggerHitstop === "function") {
+          const _tHit = window.__HEAVY_TUNING__;
+          const _hitSc = (_tHit && Number.isFinite(_tHit.hitstopScale)) ? _tHit.hitstopScale : 1.4;
+          engine.inputCam.triggerHitstop((hit.hitstop || 0.06) * _hitSc * (tier === 2 ? 1.25 : 1.0));
+        }
+      }
+    }
+
+      // Reusable zero-alloc Catmull-Rom ribbon emitter
+    function emitCatmullRomRibbon(baseRing, tipRing, timeRing, head, count, fade, color, ptrStart) {
+      if (count < 2 || fade <= 0.01) return ptrStart;
+      const segs = count - 1;
+      const startIdx = (head - count + TRAIL_SAMPLES) % TRAIL_SAMPLES;
+      const cr = color[0], cg = color[1], cb = color[2];
+      const baseAlpha = fade * 0.94;
+      let ptr = ptrStart;
+      for (let s = 0; s < segs; s++) {
+        const sM1 = s > 0 ? s - 1 : 0;
+        const sP2 = s + 2 < count ? s + 2 : count - 1;
+        const tIdx0 = (startIdx + s) % TRAIL_SAMPLES;
+        const tIdx1 = (startIdx + s + 1) % TRAIL_SAMPLES;
+        const iM1 = ((startIdx + sM1) % TRAIL_SAMPLES) * 3;
+        const i0  = tIdx0 * 3;
+        const i1  = tIdx1 * 3;
+        const iP2 = ((startIdx + sP2) % TRAIL_SAMPLES) * 3;
+        const uBase0 = Math.max(0.0, Math.min(1.0, 1.0 - (trailSimTime - timeRing[tIdx0]) / TRAIL_MAX_AGE));
+        const uBase1 = Math.max(0.0, Math.min(1.0, 1.0 - (trailSimTime - timeRing[tIdx1]) / TRAIL_MAX_AGE));
+
+        let prevBx = baseRing[i0], prevBy = baseRing[i0 + 1], prevBz = baseRing[i0 + 2];
+        let prevTx = tipRing[i0],  prevTy = tipRing[i0 + 1],  prevTz = tipRing[i0 + 2];
+
+        for (let sub = 1; sub <= TRAIL_SUBDIV; sub++) {
+          const ft = sub / TRAIL_SUBDIV;
+          const ftPrev = (sub - 1) / TRAIL_SUBDIV;
+          const curBx = catmullRom1D(baseRing[iM1],     baseRing[i0],     baseRing[i1],     baseRing[iP2],     ft);
+          const curBy = catmullRom1D(baseRing[iM1 + 1], baseRing[i0 + 1], baseRing[i1 + 1], baseRing[iP2 + 1], ft);
+          const curBz = catmullRom1D(baseRing[iM1 + 2], baseRing[i0 + 2], baseRing[i1 + 2], baseRing[iP2 + 2], ft);
+          const curTx = catmullRom1D(tipRing[iM1],      tipRing[i0],      tipRing[i1],      tipRing[iP2],      ft);
+          const curTy = catmullRom1D(tipRing[iM1 + 1],  tipRing[i0 + 1],  tipRing[i1 + 1],  tipRing[iP2 + 1],  ft);
+          const curTz = catmullRom1D(tipRing[iM1 + 2],  tipRing[i0 + 2],  tipRing[i1 + 2],  tipRing[iP2 + 2],  ft);
+
+          const u0 = uBase0 + (uBase1 - uBase0) * ftPrev;
+          const u1 = uBase0 + (uBase1 - uBase0) * ft;
+          const ca0 = baseAlpha * (0.12 + 0.88 * Math.pow(Math.max(1e-5, u0), 0.72));
+          const ca1 = baseAlpha * (0.12 + 0.88 * Math.pow(Math.max(1e-5, u1), 0.72));
+
+          trailVertData[ptr++] = prevBx; trailVertData[ptr++] = prevBy; trailVertData[ptr++] = prevBz;
+          trailVertData[ptr++] = u0;     trailVertData[ptr++] = 0.0;
+          trailVertData[ptr++] = cr;     trailVertData[ptr++] = cg;     trailVertData[ptr++] = cb; trailVertData[ptr++] = ca0;
+          trailVertData[ptr++] = prevTx; trailVertData[ptr++] = prevTy; trailVertData[ptr++] = prevTz;
+          trailVertData[ptr++] = u0;     trailVertData[ptr++] = 1.0;
+          trailVertData[ptr++] = cr;     trailVertData[ptr++] = cg;     trailVertData[ptr++] = cb; trailVertData[ptr++] = ca0;
+          trailVertData[ptr++] = curTx;  trailVertData[ptr++] = curTy;  trailVertData[ptr++] = curTz;
+          trailVertData[ptr++] = u1;     trailVertData[ptr++] = 1.0;
+          trailVertData[ptr++] = cr;     trailVertData[ptr++] = cg;     trailVertData[ptr++] = cb; trailVertData[ptr++] = ca1;
+
+          trailVertData[ptr++] = prevBx; trailVertData[ptr++] = prevBy; trailVertData[ptr++] = prevBz;
+          trailVertData[ptr++] = u0;     trailVertData[ptr++] = 0.0;
+          trailVertData[ptr++] = cr;     trailVertData[ptr++] = cg;     trailVertData[ptr++] = cb; trailVertData[ptr++] = ca0;
+          trailVertData[ptr++] = curTx;  trailVertData[ptr++] = curTy;  trailVertData[ptr++] = curTz;
+          trailVertData[ptr++] = u1;     trailVertData[ptr++] = 1.0;
+          trailVertData[ptr++] = cr;     trailVertData[ptr++] = cg;     trailVertData[ptr++] = cb; trailVertData[ptr++] = ca1;
+          trailVertData[ptr++] = curBx;  trailVertData[ptr++] = curBy;  trailVertData[ptr++] = curBz;
+          trailVertData[ptr++] = u1;     trailVertData[ptr++] = 0.0;
+          trailVertData[ptr++] = cr;     trailVertData[ptr++] = cg;     trailVertData[ptr++] = cb; trailVertData[ptr++] = ca1;
+          trailVertCount += 6;
+
+          prevBx = curBx; prevBy = curBy; prevBz = curBz;
+          prevTx = curTx; prevTy = curTy; prevTz = curTz;
+        }
+      }
+      return ptr;
+    }
+
+
+    // ---- Zero-allocation Geometric Crystal Wireframe Lock-On Overlay ----
+    const LOCK_OCT_VERTS = new Float32Array([
+       0.0,  1.25,  0.0,
+       0.0, -1.25,  0.0,
+       0.78, 0.0,   0.0,
+      -0.78, 0.0,   0.0,
+       0.0,  0.0,   0.78,
+       0.0,  0.0,  -0.78,
+    ]);
+    const LOCK_OCT_EDGES = new Uint8Array([
+      0,2, 0,3, 0,4, 0,5,
+      1,2, 1,3, 1,4, 1,5,
+      2,4, 4,3, 3,5, 5,2,
+    ]);
+    const LOCK_TET_VERTS = new Float32Array([
+       0.0,  0.62,  0.0,
+       0.56, -0.32, 0.0,
+      -0.28, -0.32, 0.485,
+      -0.28, -0.32, -0.485,
+    ]);
+    const LOCK_TET_EDGES = new Uint8Array([
+      0,1, 0,2, 0,3, 1,2, 2,3, 3,1,
+    ]);
+    const _lockProjOctX = new Float32Array(6);
+    const _lockProjOctY = new Float32Array(6);
+    const _lockProjOctV = new Uint8Array(6);
+    const _lockProjTetX = new Float32Array(4);
+    const _lockProjTetY = new Float32Array(4);
+    const _lockProjTetV = new Uint8Array(4);
+    let _lockOverlayCanvas = null;
+    let _lockOverlayCtx = null;
+    let _lockOverlayW = 0;
+    let _lockOverlayH = 0;
+    let _lockOverlayDpr = 1;
+    let _lockOverlayTime = 0.0;
+    let _lockOverlayAlpha = 0.0;
+    let _lockLastX = 0.0;
+    let _lockLastY = 0.0;
+    let _lockLastZ = 0.0;
+    let _lockLastScale = 1.0;
+
+    function _projectLockPoint(wx, wy, wz, ex, ey, ez, rx, ry, rz, ux, uy, uz, fx, fy, fz, focalY, halfW, halfH) {
+      const dx = wx - ex;
+      const dy = wy - ey;
+      const dz = wz - ez;
+      const zCam = dx * fx + dy * fy + dz * fz;
+      if (zCam <= 0.15) return null;
+      const xCam = dx * rx + dy * ry + dz * rz;
+      const yCam = dx * ux + dy * uy + dz * uz;
+      const invZ = focalY / zCam;
+      _lockTmpSX = halfW + xCam * invZ;
+      _lockTmpSY = halfH - yCam * invZ;
+      return invZ;
+    }
+    let _lockTmpSX = 0.0;
+    let _lockTmpSY = 0.0;
+
+    function drawLockCrystalOverlay(dt, playerPos, camState) {
+      if (!_lockOverlayCanvas) {
+        _lockOverlayCanvas = document.getElementById("lock-crystal-overlay");
+        if (!_lockOverlayCanvas) return;
+        _lockOverlayCtx = _lockOverlayCanvas.getContext("2d");
+        if (!_lockOverlayCtx) return;
+      }
+      const w = window.innerWidth || 1280;
+      const h = window.innerHeight || 720;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (w !== _lockOverlayW || h !== _lockOverlayH || dpr !== _lockOverlayDpr) {
+        _lockOverlayW = w;
+        _lockOverlayH = h;
+        _lockOverlayDpr = dpr;
+        _lockOverlayCanvas.width = Math.max(1, Math.round(w * dpr));
+        _lockOverlayCanvas.height = Math.max(1, Math.round(h * dpr));
+      }
+      const ctx2d = _lockOverlayCtx;
+      ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const lm = (playerPos && playerPos.lockedMonster && !playerPos.lockedMonster.dead && playerPos.lockedMonster.hp > 0)
+        ? playerPos.lockedMonster
+        : null;
+
+      if (lm) {
+        _lockLastX = lm.x;
+        _lockLastY = lm.y;
+        _lockLastZ = lm.z;
+        _lockLastScale = lm.scale || 1.0;
+        _lockOverlayAlpha = Math.min(1.0, _lockOverlayAlpha + dt * 9.0);
+      } else {
+        _lockOverlayAlpha = Math.max(0.0, _lockOverlayAlpha - dt * 7.5);
+      }
+
+      ctx2d.clearRect(0, 0, w, h);
+      if (_lockOverlayAlpha <= 0.01 || !camState || !camState.eye || !camState.forward) return;
+
+      _lockOverlayTime += dt;
+      const t = _lockOverlayTime;
+
+      const ex = camState.eye[0], ey = camState.eye[1], ez = camState.eye[2];
+      let fx = camState.forward[0], fy = camState.forward[1], fz = camState.forward[2];
+      const fLen = Math.hypot(fx, fy, fz) || 1.0;
+      fx /= fLen; fy /= fLen; fz /= fLen;
+
+      // right = normalize(forward x worldUp(0,1,0)) = (-fz, 0, fx)
+      let rx = -fz, ry = 0.0, rz = fx;
+      const rLen = Math.hypot(rx, ry, rz) || 1.0;
+      rx /= rLen; ry /= rLen; rz /= rLen;
+
+      // up = right x forward
+      let ux = ry * fz - rz * fy;
+      let uy = rz * fx - rx * fz;
+      let uz = rx * fy - ry * fx;
+
+      const fovRad = ((camState.fov || 52) * Math.PI) / 180.0;
+      const halfH = h * 0.5;
+      const halfW = w * 0.5;
+      const focalY = halfH / Math.tan(fovRad * 0.5);
+
+      // Compact, crisp, vertical white target diamond (zero rainbow glow / clutter)
+      const bob = Math.sin(t * 3.2) * 0.045;
+      const cx = _lockLastX;
+      const cy = _lockLastY + 1.98 * _lockLastScale + bob;
+      const cz = _lockLastZ;
+
+      const centerInvZ = _projectLockPoint(cx, cy, cz, ex, ey, ez, rx, ry, rz, ux, uy, uz, fx, fy, fz, focalY, halfW, halfH);
+      if (!centerInvZ) return;
+
+      const sx = _lockTmpSX;
+      const sy = _lockTmpSY;
+      const pulse = 1.0 + 0.04 * Math.sin(t * 4.0);
+      const halfTall = Math.max(8.5, Math.min(12.5, 0.055 * centerInvZ * 0.28 + 9.0)) * pulse;
+      const halfWide = halfTall * 0.42;
+      const a = _lockOverlayAlpha;
+
+      ctx2d.save();
+      ctx2d.lineJoin = "miter";
+      ctx2d.lineCap = "round";
+
+      // Crisp dark hairline outline for contrast on bright sky/terrain
+      ctx2d.beginPath();
+      ctx2d.moveTo(sx, sy - halfTall);
+      ctx2d.lineTo(sx + halfWide, sy);
+      ctx2d.lineTo(sx, sy + halfTall);
+      ctx2d.lineTo(sx - halfWide, sy);
+      ctx2d.closePath();
+      ctx2d.fillStyle = `rgba(255, 255, 255, ${(a * 0.22).toFixed(3)})`;
+      ctx2d.fill();
+      ctx2d.strokeStyle = `rgba(12, 14, 18, ${(a * 0.65).toFixed(3)})`;
+      ctx2d.lineWidth = 2.6;
+      ctx2d.stroke();
+
+      // Pure white vertical diamond stroke
+      ctx2d.strokeStyle = `rgba(255, 255, 255, ${(a * 0.96).toFixed(3)})`;
+      ctx2d.lineWidth = 1.35;
+      ctx2d.stroke();
+
+      // Tiny vertical center pip
+      ctx2d.fillStyle = `rgba(255, 255, 255, ${(a * 0.98).toFixed(3)})`;
+      ctx2d.beginPath();
+      ctx2d.moveTo(sx, sy - 2.6);
+      ctx2d.lineTo(sx + 1.2, sy);
+      ctx2d.lineTo(sx, sy + 2.6);
+      ctx2d.lineTo(sx - 1.2, sy);
+      ctx2d.closePath();
+      ctx2d.fill();
+
+      ctx2d.restore();
+    }
+
+    engine.registerUpdate((ctx) => {
+      const dt = ctx.dt;
+      const p = ctx.inputCam.playerPos;
+      const swBase  = (heroSys && heroSys.swordBaseWorld)  || (heroSys && heroSys.rig && heroSys.rig.swordBaseWorld);
+      const swTip   = (heroSys && heroSys.swordTipWorld)   || (heroSys && heroSys.rig && heroSys.rig.swordTipWorld);
+      const swBaseL = (heroSys && heroSys.swordBaseWorldL) || (heroSys && heroSys.rig && heroSys.rig.swordBaseWorldL);
+      const swTipL  = (heroSys && heroSys.swordTipWorldL)  || (heroSys && heroSys.rig && heroSys.rig.swordTipWorldL);
+
+      if (comboHitTimer > 0) {
+        comboHitTimer = Math.max(0, comboHitTimer - dt);
+        if (comboHitTimer <= 0) comboHits = 0;
+      }
+      const curDodgeFlash = p.perfectDodgeFlash || 0.0;
+      if (curDodgeFlash > prevPerfectDodgeFlash + 0.05) {
+        const floorY = (typeof p.worldY === "number") ? (p.worldY - (p.y || 0)) : 0.0;
+        spawnPerfectDodgeSparks(p.x, p.worldY || 0.0, p.z, floorY);
+      }
+      prevPerfectDodgeFlash = curDodgeFlash;
+
+      // ---- 1. MULTI-HIT ATTACK DISPATCHER & CHARGE / MOONLIGHT AURAS ----
+      const heavyAnim = window.__USE_HEAVY_ANIM_SOLVER__ !== false;
+      const curMoveSeq = p.attackMoveSeq || 0;
+      const newAttack =
+        p.attackTimer > 0 &&
+        p.attackStage > 0 &&
+        (curMoveSeq !== prevMoveSeq || p.attackStage !== prevAttackStage || p.attackTimer > prevAttackTimer + 0.05);
+      if (newAttack || p.attackTimer <= 0 || p.attackStage <= 0) {
+        firedHitMask = 0;
+        slashFiredMask = 0;
+        prevMoveSeq = curMoveSeq;
+      }
+      const atkU = (p.attackTimer > 0 && p.attackDur > 0) ? (1.0 - p.attackTimer / p.attackDur) : 0.0;
+      const moveDef = (window.ATTACK_MOVES && window.ATTACK_MOVES[p.attackStage]) ? window.ATTACK_MOVES[p.attackStage] : null;
+
+      // 1a) DS3 Moonlight charge swirl along blade during Stage 4 windup coil (0.0 .. 0.575)
+      if (false && p.attackTimer > 0 && p.attackStage === 4 && atkU < 0.575) {
+        moonChargeTimer -= dt;
+        if (moonChargeTimer <= 0.0) {
+          moonChargeTimer = 0.040;
+          const chargeAmt = clamp((atkU - 0.10) / 0.45, 0.0, 1.0);
+          for (let s = 0; s < 3; s++) {
+            const mixT = s === 2 ? (1.02 + Math.random() * 0.20) : (0.20 + s * 0.36 + (Math.random() - 0.5) * 0.10);
+            const cx = (swBase && swTip) ? (swBase[0] + (swTip[0] - swBase[0]) * mixT) : p.x;
+            const cy = (swBase && swTip) ? (swBase[1] + (swTip[1] - swBase[1]) * mixT) : (p.worldY + 0.95);
+            const cz = (swBase && swTip) ? (swBase[2] + (swTip[2] - swBase[2]) * mixT) : p.z;
+            const slot = allocParticle();
+            if (!slot) break;
+            slot.active = true; slot.kind = 3.0;
+            slot.age = 0.0; slot.alpha = 0.36;
+            slot.x = cx; slot.y = cy; slot.z = cz;
+            slot.vx = (Math.random() - 0.5) * 0.28; slot.vy = 0.16 + Math.random() * 0.28; slot.vz = (Math.random() - 0.5) * 0.28;
+            slot.dx = 1; slot.dy = 0; slot.dz = 1;
+            const cc = s === 2 ? PAL_MOON_CORE : PAL_MOON_CYAN;
+            slot.r = cc[0]; slot.g = cc[1]; slot.b = cc[2];
+            slot.maxLife = 0.18;
+            slot.scale0 = (0.45 + chargeAmt * 0.38) * (s === 2 ? 1.10 : 0.85);
+            slot.scale1 = 0.10;
+            slot.drag = 1.8; slot.gravity = 0.0; slot.floorY = p.worldY;
+          }
+          if (chargeAmt > 0.45 && swTip) {
+            const tipSlot = allocParticle();
+            if (tipSlot) {
+              tipSlot.active = true; tipSlot.kind = 4.0;
+              tipSlot.age = 0.0; tipSlot.alpha = 0.42;
+              tipSlot.x = swTip[0]; tipSlot.y = swTip[1]; tipSlot.z = swTip[2];
+              tipSlot.vx = 0; tipSlot.vy = 0; tipSlot.vz = 0;
+              tipSlot.dx = 1; tipSlot.dy = 0; tipSlot.dz = 1;
+              tipSlot.r = PAL_MOON_CYAN[0]; tipSlot.g = PAL_MOON_CYAN[1]; tipSlot.b = PAL_MOON_CYAN[2];
+              tipSlot.maxLife = 0.08;
+              tipSlot.scale0 = 0.36 + chargeAmt * 0.50; tipSlot.scale1 = 0.95 + chargeAmt * 0.65;
+              tipSlot.drag = 0; tipSlot.gravity = 0; tipSlot.floorY = p.worldY;
+            }
+          }
+        }
+      } else {
+        moonChargeTimer = 0.0;
+      }
+
+      // 1b) Progressive Warm Copper Charge Aura & Tier 1/2 Glint Pulses (Stage 9 Charged Colossal Cleave)
+      if (false && p.attackTimer > 0 && p.chargeActive) {
+        const curTier = p.chargeTier || 0;
+        if (curTier > prevChargeTier && swTip) {
+          // Crisp Tier 1 / Tier 2 glint pulse at blade tip
+          const glint = allocParticle();
+          if (glint) {
+            glint.active = true; glint.kind = 4.0;
+            glint.age = 0.0; glint.alpha = 0.95;
+            glint.x = swTip[0]; glint.y = swTip[1]; glint.z = swTip[2];
+            glint.vx = 0; glint.vy = 0; glint.vz = 0;
+            glint.dx = 1; glint.dy = 0; glint.dz = 1;
+            const gc = curTier >= 2 ? PAL_COPPER_GOLD : PAL_COPPER_EMBER;
+            glint.r = gc[0]; glint.g = gc[1]; glint.b = gc[2];
+            glint.maxLife = curTier >= 2 ? 0.24 : 0.16;
+            glint.scale0 = curTier >= 2 ? 0.85 : 0.55;
+            glint.scale1 = curTier >= 2 ? 2.65 : 1.75;
+            glint.drag = 0; glint.gravity = 0; glint.floorY = p.worldY;
+          }
+        }
+        prevChargeTier = curTier;
+        chargeVfxTimer -= dt;
+        if (chargeVfxTimer <= 0.0 && swBase && swTip) {
+          chargeVfxTimer = curTier >= 2 ? 0.030 : 0.048;
+          const tB = 0.20 + Math.random() * 0.80;
+          const sp = allocParticle();
+          if (sp) {
+            sp.active = true; sp.kind = 1.0;
+            sp.age = 0.0; sp.alpha = 0.82;
+            sp.x = swBase[0] + (swTip[0] - swBase[0]) * tB + (Math.random() - 0.5) * 0.18;
+            sp.y = swBase[1] + (swTip[1] - swBase[1]) * tB + (Math.random() - 0.5) * 0.14;
+            sp.z = swBase[2] + (swTip[2] - swBase[2]) * tB + (Math.random() - 0.5) * 0.18;
+            sp.vx = (Math.random() - 0.5) * 0.7;
+            sp.vy = 1.1 + Math.random() * 1.2;
+            sp.vz = (Math.random() - 0.5) * 0.7;
+            sp.floorY = p.worldY + 0.03;
+            sp.drag = 2.6; sp.gravity = -0.8;
+            sp.scale0 = 0.18 + curTier * 0.08; sp.scale1 = 0.04;
+            const ang = Math.random() * TAU;
+            sp.dx = Math.cos(ang); sp.dy = Math.sin(ang); sp.dz = 1.6;
+            const ec = curTier >= 2 ? PAL_COPPER_GOLD : PAL_COPPER_EMBER;
+            sp.r = ec[0]; sp.g = ec[1]; sp.b = ec[2];
+            sp.maxLife = 0.24 + Math.random() * 0.10;
+          }
+        }
+      } else {
+        chargeVfxTimer = 0.0;
+        prevChargeTier = 0;
+      }
+
+      // 1c) windupEnd-triggered v6 Clean Fusion Crescent Dispatcher + Multi-Hit Event Dispatch across all 12 moves
+      if (moveDef && p.attackTimer > 0 && !p.chargeActive && !p.plungeAirHold) {
+        const hits = moveDef.hits;
+        const slashTune = (typeof window !== "undefined") ? window.__SLASH_VFX_TUNING__ : null;
+        if (!slashTune || slashTune.enabled !== false) {
+          const specs = SLASH_PLANE_SPECS[p.attackStage];
+          if (specs) {
+            const sYaw = p.targetYaw !== undefined ? p.targetYaw : p.facingYaw;
+            const sFwdX = Math.sin(sYaw);
+            const sFwdZ = Math.cos(sYaw);
+            for (let si = 0; si < hits.length && si < specs.length; si++) {
+              const sBit = 1 << si;
+              if ((slashFiredMask & sBit) !== 0) continue;
+              const beatU = (si === 0) ? moveDef.windupEnd : Math.max(moveDef.windupEnd, hits[si].u - 0.06);
+              if ((heavyAnim && atkU >= beatU) || (!heavyAnim && newAttack && si === 0)) {
+                slashFiredMask |= sBit;
+                const sp = specs[si];
+                const baseDur = (moveDef.followEnd - moveDef.windupEnd) * moveDef.dur;
+                const syncedDur = sp.dur || clamp(baseDur, 0.22, 0.46);
+                spawnCrescentSlash(
+                  p.x + sFwdX * (sp.fwdOff || 0.18),
+                  p.worldY + (sp.yOff || 1.12),
+                  p.z + sFwdZ * (sp.fwdOff || 0.18),
+                  sYaw + (sp.yawOff || 0.0),
+                  sp.roll || 0.0,
+                  sp.pitch || 0.0,
+                  sp.radius || 2.65,
+                  PAL_DARK_VIOLET,
+                  sp.spinDir || 1.0,
+                  syncedDur,
+                  sp.widthMul || 1.08,
+                  sp.intensity || 1.25,
+                  sp.shellTier || 2
+                );
+              }
+            }
+          }
+        }
+        for (let h = 0; h < hits.length; h++) {
+          const bit = 1 << h;
+          if ((firedHitMask & bit) !== 0) continue;
+          const hit = hits[h];
+          if ((heavyAnim && atkU >= hit.u) || (!heavyAnim && newAttack && h === 0)) {
+            firedHitMask |= bit;
+            dispatchMoveHit(p, moveDef, hit, h, ctx, swBase, swTip, swBaseL, swTipL);
+          }
+        }
+      }
+
+      prevAttackStage = p.attackStage;
+      prevAttackTimer = p.attackTimer;
+
+      // ---- 2. 1:1 LOCOMOTION DUST PUFFS (JUMP, LAND, DASH, RUNNING) ----
+      // Jump takeoff
+      if (prevGrounded && !p.grounded && p.vy > 2.0) {
+        spawnRadialDust(p.x, p.worldY, p.z, 3, 0.14, 1.15, 0.30, 0.78, 0.48, PAL_DUST_MAIN);
+      }
+
+      // Landing trigger (matches reference spawnRunDust(3) + 2 dust puffs)
+      if (p.landTimer > prevLandTimer + 0.05 || (!prevGrounded && p.grounded)) {
+        spawnRadialDust(p.x, p.worldY, p.z, 5, 0.18, 1.55, 0.34, 0.92, 0.48, null);
+      }
+
+      // Dash burst (matches reference azure #7dd3fc + white #ffffff dual puffs behind feet)
+      if (p.dashTimer > prevDashTimer + 0.05) {
+        const backX = -(p.dashDirX || Math.sin(p.facingYaw));
+        const backZ = -(p.dashDirZ || Math.cos(p.facingYaw));
+        const sideX = -backZ;
+        const sideZ = backX;
+        spawnDustPuff(
+          p.x + backX * 0.20 - sideX * 0.18,
+          p.worldY + 0.10,
+          p.z + backZ * 0.20 - sideZ * 0.18,
+          backX * 2.1 - sideX * 0.6,
+          0.55,
+          backZ * 2.1 - sideZ * 0.6,
+          0.36, 0.96, 0.36, 0.48,
+          PAL_DASH_AZURE
+        );
+        spawnDustPuff(
+          p.x + backX * 0.20 + sideX * 0.18,
+          p.worldY + 0.10,
+          p.z + backZ * 0.20 + sideZ * 0.18,
+          backX * 2.1 + sideX * 0.6,
+          0.55,
+          backZ * 2.1 + sideZ * 0.6,
+          0.34, 0.92, 0.36, 0.48,
+          PAL_DASH_WHITE
+        );
+      }
+
+      // Periodic planted-foot running dust (matches reference dustTimer: 0.095s fast / 0.16s normal)
+      if (p.grounded && p.speed > 2.6) {
+        runDustTimer -= dt;
+        if (runDustTimer <= 0) {
+          const isFast = p.speed > 4.6 || p.dashTimer > 0;
+          runDustTimer = isFast ? 0.095 : 0.16;
+          const cnt = isFast ? 2 : 1;
+          footSide = -footSide;
+          const fx = Math.sin(p.facingYaw);
+          const fz = Math.cos(p.facingYaw);
+          const rx = fz * footSide * 0.11;
+          const rz = -fx * footSide * 0.11;
+          for (let d = 0; d < cnt; d++) {
+            const startSc = 0.22 + Math.random() * 0.14;
+            spawnDustPuff(
+              p.x - fx * (0.06 + Math.random() * 0.08) + rx + (Math.random() - 0.5) * 0.08,
+              p.worldY + 0.04 + Math.random() * 0.04,
+              p.z - fz * (0.06 + Math.random() * 0.08) + rz + (Math.random() - 0.5) * 0.08,
+              -fx * (0.55 + Math.random() * 0.65) + (Math.random() - 0.5) * 0.5,
+              0.48 + Math.random() * 0.45,
+              -fz * (0.55 + Math.random() * 0.65) + (Math.random() - 0.5) * 0.5,
+              startSc,
+              startSc * 2.65,
+              0.34 + Math.random() * 0.14,
+              0.48,
+              d % 2 === 0 ? PAL_DUST_MAIN : PAL_DUST_ACCENT
+            );
+          }
+        }
+      } else {
+        runDustTimer = Math.min(runDustTimer, 0.05);
+      }
+
+      prevGrounded = p.grounded;
+      prevLandTimer = p.landTimer;
+      prevDashTimer = p.dashTimer;
+
+      // ---- 3. STEP ACTIVE PARTICLES & PACK GPU INSTANCE BUFFERS ----
+      addCount = 0;
+      alphaCount = 0;
+
+      for (let i = 0; i < POOL_SIZE; i++) {
+        const pt = pool[i];
+        if (!pt.active) continue;
+
+        pt.age += dt;
+        if (pt.age >= pt.maxLife) {
+          pt.active = false;
+          continue;
+        }
+
+        const u = pt.age / pt.maxLife;
+        const damp = Math.exp(-pt.drag * dt);
+        pt.vx *= damp;
+        pt.vz *= damp;
+        pt.vy = (pt.vy - pt.gravity * dt) * (pt.kind === 2 ? damp : 1.0);
+
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.z += pt.vz * dt;
+
+        // 1:1 Floor bounce for hit sparks (matches reference hit-sparks.js line 16684)
+        if (pt.kind === 1 && pt.y < pt.floorY) {
+          pt.y = pt.floorY;
+          pt.vy = Math.abs(pt.vy) * 0.48;
+          pt.vx *= 0.72;
+          pt.vz *= 0.72;
+        }
+
+        if (pt.kind === 0) {
+          pt.dx += pt.spinYaw * (1.0 - u * 0.55) * dt;
+        }
+
+        let scale;
+        let alphaOrProg;
+        if (pt.kind === 0) {
+          scale = pt.scale0 + (pt.scale1 - pt.scale0) * easeOutExpo(u);
+          alphaOrProg = u; // Slash shader expects uProgress in [0..1]
+        } else if (pt.kind === 1) {
+          scale = pt.scale0 + (pt.scale1 - pt.scale0) * u;
+          alphaOrProg = pt.alpha * Math.max(0.0, 1.0 - u * u);
+        } else {
+          const e = easeOutCubic(u);
+          scale = pt.scale0 + (pt.scale1 - pt.scale0) * e;
+          alphaOrProg = pt.alpha * (1.0 - e);
+        }
+
+        if (pt.kind < 2 || pt.kind > 2.5) {
+          if (addCount < MAX_ADDITIVE) {
+            const o = addCount * FLOATS_PER_INST;
+            addInstData[o]      = pt.x;
+            addInstData[o + 1]  = pt.y;
+            addInstData[o + 2]  = pt.z;
+            addInstData[o + 3]  = scale;
+            addInstData[o + 4]  = pt.dx;
+            addInstData[o + 5]  = pt.dy;
+            addInstData[o + 6]  = pt.dz;
+            addInstData[o + 7]  = pt.kind;
+            addInstData[o + 8]  = pt.r;
+            addInstData[o + 9]  = pt.g;
+            addInstData[o + 10] = pt.b;
+            addInstData[o + 11] = alphaOrProg;
+            addCount++;
+          }
+        } else {
+          if (alphaCount < MAX_ALPHA) {
+            const o = alphaCount * FLOATS_PER_INST;
+            alphaInstData[o]      = pt.x;
+            alphaInstData[o + 1]  = pt.y;
+            alphaInstData[o + 2]  = pt.z;
+            alphaInstData[o + 3]  = scale;
+            alphaInstData[o + 4]  = pt.dx;
+            alphaInstData[o + 5]  = pt.dy;
+            alphaInstData[o + 6]  = pt.dz;
+            alphaInstData[o + 7]  = 2.0;
+            alphaInstData[o + 8]  = pt.r;
+            alphaInstData[o + 9]  = pt.g;
+            alphaInstData[o + 10] = pt.b;
+            alphaInstData[o + 11] = alphaOrProg;
+            alphaCount++;
+          }
+        }
+      }
+
+      // Step & pack active DS3 Moonlight crescent waves (zero-alloc)
+      const _mMonsters = (monstersSys && typeof monstersSys.getMonsters === "function") ? monstersSys.getMonsters() : null;
+      for (let wi = 0; wi < MAX_MOON_WAVES; wi++) {
+        const w = moonWaves[wi];
+        if (!w.active) continue;
+        w.life -= dt;
+        if (w.life <= 0.0) { w.active = false; continue; }
+        w.x += w.vx * dt;
+        w.z += w.vz * dt;
+        if (typeof window.getWalkableSurfaceY === "function") {
+          w.y = window.getWalkableSurfaceY(w.x, w.z, 0) + 0.95;
+        }
+        if (!w.isCore && _mMonsters && _mMonsters.length > 0) {
+          const wDirX = Math.sin(w.yaw), wDirZ = Math.cos(w.yaw);
+          for (let mi = 0; mi < _mMonsters.length && mi < 31; mi++) {
+            if (mi < _waveHitEpoch.length && _waveHitEpoch[mi] === w.hitMask) continue;
+            const m = _mMonsters[mi];
+            if (!m || m.dead) continue;
+            const dx = m.x - w.x, dz = m.z - w.z;
+            const rr = w.scale * 0.58 + (m.radius || 0.6);
+            if (dx * dx + dz * dz <= rr * rr) {
+              if (mi < _waveHitEpoch.length) _waveHitEpoch[mi] = w.hitMask;
+              const isBoss = m.type === 2;
+              const kMult = isBoss ? 1.15 : 1.65;
+              const dmg = Math.round(64 + Math.random() * 18.0);
+              if (m.isDummy) {
+                m.hp = m.maxHp;
+                m.dummyTotalDmg = (m.dummyTotalDmg || 0) + dmg;
+                m.dummyLastDmg = dmg;
+                m.dummyHitCount = (m.dummyHitCount || 0) + 1;
+              } else {
+                m.hp = Math.max(0, m.hp - dmg);
+              }
+              m.hitFlash = 1.0;
+              m.staggerTimer = 0.52;
+              m.hitSquash = 1.0;
+              if (!m.isDummy) {
+                m.knockVx = (m.knockVx || 0) + wDirX * 13.5 * kMult;
+                m.knockVz = (m.knockVz || 0) + wDirZ * 13.5 * kMult;
+              }
+              comboHits++;
+              comboHitTimer = 3.2;
+              spawnHitSparks(m.x, w.y, m.z, m.y || 0, 12, false, 4);
+              if (!m.isDummy && m.hp <= 0) {
+                m.hp = 0; m.dead = true; m.respawnTimer = 6.0; killCount++;
+                spawnHitSparks(m.x, (m.y || 0) + 0.9 * (m.sc || 1.0), m.z, m.y || 0, 14, true, 4);
+                if (engine.worldSystems && engine.worldSystems.deathGibs) {
+                  engine.worldSystems.deathGibs.spawnMonsterDeath(m, wDirX, wDirZ);
+                }
+              }
+            }
+          }
+        }
+        if (addCount < MAX_ADDITIVE) {
+          const prog = clamp(w.life / w.maxLife, 0.0, 1.0);
+          const o = addCount * FLOATS_PER_INST;
+          const wc = w.isCore ? PAL_MOON_CORE : PAL_MOON_TEAL;
+          addInstData[o]      = w.x;
+          addInstData[o + 1]  = w.y;
+          addInstData[o + 2]  = w.z;
+          addInstData[o + 3]  = w.scale + (1.0 - prog) * (w.isCore ? 1.3 : 2.1);
+          addInstData[o + 4]  = w.yaw;
+          addInstData[o + 5]  = 0.0;
+          addInstData[o + 6]  = 0.06;
+          addInstData[o + 7]  = 5.0;
+          addInstData[o + 8]  = wc[0];
+          addInstData[o + 9]  = wc[1];
+          addInstData[o + 10] = wc[2];
+          addInstData[o + 11] = prog;
+          addCount++;
+        }
+      }
+
+      // ---- 3B. UPDATE DECOUPLED 3D HDR CRESCENT SLASHES ----
+      const _st = (typeof window !== "undefined") ? window.__SLASH_VFX_TUNING__ : null;
+      const _stEnabled = !(_st && _st.enabled === false);
+      const _stRadMul = (_st && Number.isFinite(_st.radiusMul)) ? _st.radiusMul : 1.0;
+      const _stWidthMul = (_st && Number.isFinite(_st.widthMul)) ? _st.widthMul : 1.0;
+      const _stIntMul = (_st && Number.isFinite(_st.intensityMul)) ? _st.intensityMul : 1.0;
+      const _stUnderWash = _stEnabled && !(_st && _st.underWashEnabled === false);
+      const _stTopInk = _stEnabled && !(_st && _st.topInkEnabled === false);
+      crescentInkCount = 0;
+      crescentAddCount = 0;
+      crescentTopInkCount = 0;
+      for (let i = 0; i < MAX_CRESCENTS; i++) {
+        const c = crescentPool[i];
+        if (!c.active) continue;
+        c.age += dt;
+        if (c.age >= c.maxLife) {
+          c.active = false;
+          continue;
+        }
+        if (!_stEnabled) continue;
+        const life = clamp(c.age / c.maxLife, 0.0, 1.0);
+        const effRad = c.radius * _stRadMul;
+        const effWidth = c.widthMul * _stWidthMul;
+        const effInt = c.intensity * _stIntMul;
+
+        // Layer A: Smoky obsidian-indigo under-wash (mode = 2.0, widthMul * 1.04 matches slash_preview.html)
+        if (_stUnderWash) {
+          const io = crescentInkCount * CRESCENT_INST_F;
+          crescentInkData[io]      = c.x;
+          crescentInkData[io + 1]  = c.y;
+          crescentInkData[io + 2]  = c.z;
+          crescentInkData[io + 3]  = effRad * 1.02;
+          crescentInkData[io + 4]  = c.yaw;
+          crescentInkData[io + 5]  = c.roll;
+          crescentInkData[io + 6]  = c.pitch;
+          crescentInkData[io + 7]  = life;
+          crescentInkData[io + 8]  = c.r;
+          crescentInkData[io + 9]  = c.g;
+          crescentInkData[io + 10] = c.b;
+          crescentInkData[io + 11] = 2.0;
+          crescentInkData[io + 12] = c.spinDir;
+          crescentInkData[io + 13] = c.seed;
+          crescentInkData[io + 14] = effWidth * 1.04;
+          crescentInkData[io + 15] = effInt;
+          crescentInkCount++;
+        }
+
+        // Layer B: v6 Clean Fusion HDR dark purple energy (mode = 0.0)
+        const ao = crescentAddCount * CRESCENT_INST_F;
+        crescentAddData[ao]      = c.x;
+        crescentAddData[ao + 1]  = c.y;
+        crescentAddData[ao + 2]  = c.z;
+        crescentAddData[ao + 3]  = effRad;
+        crescentAddData[ao + 4]  = c.yaw;
+        crescentAddData[ao + 5]  = c.roll;
+        crescentAddData[ao + 6]  = c.pitch;
+        crescentAddData[ao + 7]  = life;
+        crescentAddData[ao + 8]  = c.r;
+        crescentAddData[ao + 9]  = c.g;
+        crescentAddData[ao + 10] = c.b;
+        crescentAddData[ao + 11] = 0.0;
+        crescentAddData[ao + 12] = c.spinDir;
+        crescentAddData[ao + 13] = c.seed;
+        crescentAddData[ao + 14] = effWidth;
+        crescentAddData[ao + 15] = effInt;
+        crescentAddCount++;
+
+        // Layer C: Alpha-Locked obsidian plum-black Sumi-e brush cuts + dark needles (mode = 3.0)
+        if (_stTopInk) {
+          const to = crescentTopInkCount * CRESCENT_INST_F;
+          crescentTopInkData[to]      = c.x;
+          crescentTopInkData[to + 1]  = c.y;
+          crescentTopInkData[to + 2]  = c.z;
+          crescentTopInkData[to + 3]  = effRad;
+          crescentTopInkData[to + 4]  = c.yaw;
+          crescentTopInkData[to + 5]  = c.roll;
+          crescentTopInkData[to + 6]  = c.pitch;
+          crescentTopInkData[to + 7]  = life;
+          crescentTopInkData[to + 8]  = c.r;
+          crescentTopInkData[to + 9]  = c.g;
+          crescentTopInkData[to + 10] = c.b;
+          crescentTopInkData[to + 11] = 3.0;
+          crescentTopInkData[to + 12] = c.spinDir;
+          crescentTopInkData[to + 13] = c.seed;
+          crescentTopInkData[to + 14] = effWidth;
+          crescentTopInkData[to + 15] = effInt;
+          crescentTopInkCount++;
+        }
+      }
+      if (crescentInkCount > 0 && crescentAlphaPipe) {
+        device.queue.writeBuffer(crescentInkVBO, 0, crescentInkData, 0, crescentInkCount * CRESCENT_INST_F);
+      }
+      if (crescentAddCount > 0 && crescentAddPipe) {
+        device.queue.writeBuffer(crescentAddVBO, 0, crescentAddData, 0, crescentAddCount * CRESCENT_INST_F);
+      }
+      if (crescentTopInkCount > 0 && crescentAlphaPipe) {
+        device.queue.writeBuffer(crescentTopInkVBO, 0, crescentTopInkData, 0, crescentTopInkCount * CRESCENT_INST_F);
+      }
+
+      activeVfxCount = addCount + alphaCount + crescentAddCount;
+
+      if (addCount > 0 && additivePipe) {
+        device.queue.writeBuffer(addInstVBO, 0, addInstData, 0, addCount * FLOATS_PER_INST);
+      }
+      if (alphaCount > 0 && alphaPipe) {
+        device.queue.writeBuffer(alphaInstVBO, 0, alphaInstData, 0, alphaCount * FLOATS_PER_INST);
+      }
+
+      // ---- 4. VELOCITY-GATED 4x CATMULL-ROM SLASH RIBBONS (DISABLED IN PURE v6 CRESCENT MODE) ----
+      const INNER_BLADE_TRAIL_ENABLED = false;
+      const _t4 = window.__HEAVY_TUNING__;
+      const trailEnabled = INNER_BLADE_TRAIL_ENABLED && !(_t4 && _t4.trailEnabled === false);
+      const hasSwordPts = !!(swBase && swTip);
+      const hasSwordPtsL = !!(swBaseL && swTipL);
+      // Gate strictly to the real cutting strike window (no lingering windup/recovery flags)
+      const cutStartU = moveDef ? Math.max(moveDef.trailStartU, moveDef.windupEnd * 0.88) : 0.24;
+      const cutEndU   = moveDef ? Math.min(moveDef.trailEndU, moveDef.strikeEnd + 0.05) : 0.62;
+      trailSimTime += dt;
+      const invDtTrail = 1.0 / Math.max(dt, 0.0005);
+      const TRAIL_MIN_SPEED = 7.5;  // m/s: ignore parked off-hand guards & slow windups
+      const TRAIL_FULL_SPEED = 20.0;
+      const TRAIL_FAST_FADE = 8.5;  // crisp ~0.12s tail snap-out after cut finishes
+
+      const inCutWindowR = trailEnabled && hasSwordPts && p.attackTimer > 0 && p.attackStage > 0 && !p.chargeActive && atkU >= cutStartU && atkU <= cutEndU;
+      if (newAttack && trailFade <= 0.05) {
+        trailCount = 0;
+        trailHead = 0;
+        trailHasLast = false;
+      }
+      if (inCutWindowR) {
+        trailStageColor = (moveDef && moveDef.trailColor) ? moveDef.trailColor : PAL_STEEL_SILVER;
+        const wSc = Math.min(1.03, (moveDef && moveDef.trailWidthScale) ? moveDef.trailWidthScale : 1.0);
+        const bx = swBase[0], by = swBase[1], bz = swBase[2];
+        const tx = bx + (swTip[0] - bx) * wSc;
+        const ty = by + (swTip[1] - by) * wSc;
+        const tz = bz + (swTip[2] - bz) * wSc;
+        let tipSpdR = 0.0;
+        if (trailHasLast) {
+          const ddx = tx - trailLastTipX, ddy = ty - trailLastTipY, ddz = tz - trailLastTipZ;
+          const dJumpSq = ddx * ddx + ddy * ddy + ddz * ddz;
+          if (curMoveSeq !== trailPrevMoveSeq && (trailFade < 0.85 || dJumpSq > 2.25)) {
+            trailCount = 0;
+            trailHead = 0;
+          } else {
+            tipSpdR = Math.sqrt(dJumpSq) * invDtTrail;
+          }
+        }
+        trailPrevMoveSeq = curMoveSeq;
+        trailLastTipX = tx; trailLastTipY = ty; trailLastTipZ = tz; trailHasLast = true;
+
+        if (tipSpdR >= TRAIL_MIN_SPEED) {
+          const lastIdxR = (trailHead - 1 + TRAIL_SAMPLES) % TRAIL_SAMPLES;
+          const slotR = (trailCount >= 2 && (trailSimTime - trailTimeRing[lastIdxR]) < 0.0045) ? lastIdxR : trailHead;
+          const bi = slotR * 3;
+          trailBaseRing[bi]     = bx;
+          trailBaseRing[bi + 1] = by;
+          trailBaseRing[bi + 2] = bz;
+          trailTipRing[bi]      = tx;
+          trailTipRing[bi + 1]  = ty;
+          trailTipRing[bi + 2]  = tz;
+          trailTimeRing[slotR]  = trailSimTime;
+          if (slotR === trailHead) {
+            trailHead = (trailHead + 1) % TRAIL_SAMPLES;
+            if (trailCount < TRAIL_SAMPLES) trailCount++;
+          }
+          const spdFade = Math.min(1.0, (tipSpdR - TRAIL_MIN_SPEED) / (TRAIL_FULL_SPEED - TRAIL_MIN_SPEED));
+          trailFade = Math.max(trailFade - dt * 3.5, spdFade);
+        } else if (trailFade > 0.0) {
+          trailFade = Math.max(0.0, trailFade - dt * TRAIL_FAST_FADE);
+          if (trailFade <= 0.0) trailCount = 0;
+        }
+      } else if (trailFade > 0.0) {
+        trailFade = Math.max(0.0, trailFade - dt * TRAIL_FAST_FADE);
+        if (trailFade <= 0.0) {
+          trailCount = 0;
+          trailHasLast = false;
+        }
+      }
+
+      // Left-hand Dark Repulser ring update (independent speed gate — stays invisible when parked as guard!)
+      const inCutWindowL = trailEnabled && hasSwordPtsL && p.attackTimer > 0 && p.attackStage > 0 && !p.chargeActive && atkU >= cutStartU && atkU <= cutEndU;
+      if (newAttack && trailFadeL <= 0.05) {
+        trailCountL = 0;
+        trailHeadL = 0;
+        trailHasLastL = false;
+      }
+      if (inCutWindowL) {
+        const wScL = Math.min(1.03, (moveDef && moveDef.trailWidthScale) ? moveDef.trailWidthScale : 1.0);
+        const bxL = swBaseL[0], byL = swBaseL[1], bzL = swBaseL[2];
+        const txL = bxL + (swTipL[0] - bxL) * wScL;
+        const tyL = byL + (swTipL[1] - byL) * wScL;
+        const tzL = bzL + (swTipL[2] - bzL) * wScL;
+        let tipSpdL = 0.0;
+        if (trailHasLastL) {
+          const ddxL = txL - trailLastTipXL, ddyL = tyL - trailLastTipYL, ddzL = tzL - trailLastTipZL;
+          const dJumpSqL = ddxL * ddxL + ddyL * ddyL + ddzL * ddzL;
+          if (curMoveSeq !== trailPrevMoveSeqL && (trailFadeL < 0.85 || dJumpSqL > 2.25)) {
+            trailCountL = 0;
+            trailHeadL = 0;
+          } else {
+            tipSpdL = Math.sqrt(dJumpSqL) * invDtTrail;
+          }
+        }
+        trailPrevMoveSeqL = curMoveSeq;
+        trailLastTipXL = txL; trailLastTipYL = tyL; trailLastTipZL = tzL; trailHasLastL = true;
+
+        if (tipSpdL >= TRAIL_MIN_SPEED) {
+          const lastIdxL = (trailHeadL - 1 + TRAIL_SAMPLES) % TRAIL_SAMPLES;
+          const slotL = (trailCountL >= 2 && (trailSimTime - trailTimeRingL[lastIdxL]) < 0.0045) ? lastIdxL : trailHeadL;
+          const biL = slotL * 3;
+          trailBaseRingL[biL]     = bxL;
+          trailBaseRingL[biL + 1] = byL;
+          trailBaseRingL[biL + 2] = bzL;
+          trailTipRingL[biL]      = txL;
+          trailTipRingL[biL + 1]  = tyL;
+          trailTipRingL[biL + 2]  = tzL;
+          trailTimeRingL[slotL]   = trailSimTime;
+          if (slotL === trailHeadL) {
+            trailHeadL = (trailHeadL + 1) % TRAIL_SAMPLES;
+            if (trailCountL < TRAIL_SAMPLES) trailCountL++;
+          }
+          const spdFadeL = Math.min(1.0, (tipSpdL - TRAIL_MIN_SPEED) / (TRAIL_FULL_SPEED - TRAIL_MIN_SPEED));
+          trailFadeL = Math.max(trailFadeL - dt * 3.5, spdFadeL);
+        } else if (trailFadeL > 0.0) {
+          trailFadeL = Math.max(0.0, trailFadeL - dt * TRAIL_FAST_FADE);
+          if (trailFadeL <= 0.0) trailCountL = 0;
+        }
+      } else if (trailFadeL > 0.0) {
+        trailFadeL = Math.max(0.0, trailFadeL - dt * TRAIL_FAST_FADE);
+        if (trailFadeL <= 0.0) {
+          trailCountL = 0;
+          trailHasLastL = false;
+        }
+      }
+
+      while (trailCount > 0 && (trailSimTime - trailTimeRing[(trailHead - trailCount + TRAIL_SAMPLES) % TRAIL_SAMPLES]) > TRAIL_MAX_AGE) {
+        trailCount--;
+      }
+      while (trailCountL > 0 && (trailSimTime - trailTimeRingL[(trailHeadL - trailCountL + TRAIL_SAMPLES) % TRAIL_SAMPLES]) > TRAIL_MAX_AGE) {
+        trailCountL--;
+      }
+      trailVertCount = 0;
+      if (INNER_BLADE_TRAIL_ENABLED && swordTrailPipe) {
+        const rightColor = (moveDef && moveDef.heavyImpact && moveDef.trailColor) ? moveDef.trailColor : PAL_ELUCIDATOR;
+        let ptr = 0;
+        ptr = emitCatmullRomRibbon(trailBaseRing,  trailTipRing,  trailTimeRing,  trailHead,  trailCount,  trailFade,  rightColor,   ptr);
+        ptr = emitCatmullRomRibbon(trailBaseRingL, trailTipRingL, trailTimeRingL, trailHeadL, trailCountL, trailFadeL, PAL_REPULSER, ptr);
+        if (trailVertCount > 0) {
+          device.queue.writeBuffer(trailVBO, 0, trailVertData, 0, trailVertCount * TRAIL_FLOATS_PER_VERT);
+        }
+      }
+      if (swBase && swTip) {
+        _prevBaseR[0] = swBase[0]; _prevBaseR[1] = swBase[1]; _prevBaseR[2] = swBase[2];
+        _prevTipR[0]  = swTip[0];  _prevTipR[1]  = swTip[1];  _prevTipR[2]  = swTip[2];
+        _hasPrevBladeR = true;
+      } else { _hasPrevBladeR = false; }
+      if (swBaseL && swTipL) {
+        _prevBaseL[0] = swBaseL[0]; _prevBaseL[1] = swBaseL[1]; _prevBaseL[2] = swBaseL[2];
+        _prevTipL[0]  = swTipL[0];  _prevTipL[1]  = swTipL[1];  _prevTipL[2]  = swTipL[2];
+        _hasPrevBladeL = true;
+      } else { _hasPrevBladeL = false; }
+
+      drawLockCrystalOverlay(dt, p, ctx.inputCam && ctx.inputCam.camState);
+    });
+
+    // Register transparent VFX render pass at EARLY_Z_LAYERS.TRANSPARENT_VFX (70)
+    engine.registerRenderPass("combat:vfx", engine.EARLY_Z_LAYERS.TRANSPARENT_VFX, (rPass) => {
+      if (alphaCount > 0 && alphaPipe) {
+        rPass.setPipeline(alphaPipe);
+        rPass.setVertexBuffer(0, quadVBO);
+        rPass.setVertexBuffer(1, alphaInstVBO);
+        rPass.draw(6, alphaCount);
+      }
+      if (addCount > 0 && additivePipe) {
+        rPass.setPipeline(additivePipe);
+        rPass.setVertexBuffer(0, quadVBO);
+        rPass.setVertexBuffer(1, addInstVBO);
+        rPass.draw(6, addCount);
+      }
+      if (crescentInkCount > 0 && crescentAlphaPipe && crescentTexBG) {
+        rPass.setPipeline(crescentAlphaPipe);
+        rPass.setBindGroup(1, crescentTexBG);
+        rPass.setVertexBuffer(0, crescentVBO);
+        rPass.setVertexBuffer(1, crescentInkVBO);
+        rPass.draw(CRESCENT_VERTS, crescentInkCount);
+      }
+      if (crescentAddCount > 0 && crescentAddPipe && crescentTexBG) {
+        rPass.setPipeline(crescentAddPipe);
+        rPass.setBindGroup(1, crescentTexBG);
+        rPass.setVertexBuffer(0, crescentVBO);
+        rPass.setVertexBuffer(1, crescentAddVBO);
+        rPass.draw(CRESCENT_VERTS, crescentAddCount);
+      }
+      if (crescentTopInkCount > 0 && crescentAlphaPipe && crescentTexBG) {
+        rPass.setPipeline(crescentAlphaPipe);
+        rPass.setBindGroup(1, crescentTexBG);
+        rPass.setVertexBuffer(0, crescentVBO);
+        rPass.setVertexBuffer(1, crescentTopInkVBO);
+        rPass.draw(CRESCENT_VERTS, crescentTopInkCount);
+      }
+      if (trailVertCount > 0 && swordTrailPipe) {
+        rPass.setPipeline(swordTrailPipe);
+        rPass.setVertexBuffer(0, trailVBO);
+        rPass.draw(trailVertCount);
+      }
+    });
+
+    return {
+      getActiveVfxCount: () => activeVfxCount,
+      getKillCount: () => killCount,
+    };
+  }
+
+

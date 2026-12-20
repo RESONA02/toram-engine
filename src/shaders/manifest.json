@@ -1,0 +1,250 @@
+[
+  {
+    "key": "skyBake",
+    "category": "world",
+    "path": "src/shaders/world/sky_bake.wgsl",
+    "bytes": 10545,
+    "lines": 276,
+    "sha256": "b9e0d6c7c5d49f45394a7042e850d1a99b4f083cb7bd0a8656adf795dad8b63d"
+  },
+  {
+    "key": "sky",
+    "category": "world",
+    "path": "src/shaders/world/sky.wgsl",
+    "bytes": 8393,
+    "lines": 235,
+    "sha256": "306b984a5dbabb70d2ec0d3710d49ededd93b21c5e3715e3114244f62756cfc6"
+  },
+  {
+    "key": "terrain",
+    "category": "world",
+    "path": "src/shaders/world/terrain.wgsl",
+    "bytes": 38515,
+    "lines": 951,
+    "sha256": "61779afe2d08dd227e92edc68d5e9c52bf4e54c6bc77f147295a307ad6c7f69c"
+  },
+  {
+    "key": "cullGrass",
+    "category": "compute",
+    "path": "src/shaders/compute/cull_grass.wgsl",
+    "bytes": 8611,
+    "lines": 241,
+    "sha256": "0ea46b687523860a5c93e5395c3b789f6e0aa9b7adf743eeebd9e64e57f54873"
+  },
+  {
+    "key": "grassNear",
+    "category": "foliage",
+    "path": "src/shaders/foliage/grass_near.wgsl",
+    "bytes": 34308,
+    "lines": 856,
+    "sha256": "84bf66d23b24458118a189bf8a3aba5db29fa831dba2b2e43dd1e97a63fde32f"
+  },
+  {
+    "key": "grassFar",
+    "category": "foliage",
+    "path": "src/shaders/foliage/grass_far.wgsl",
+    "bytes": 28017,
+    "lines": 703,
+    "sha256": "1da7c662dc6d49c3f73f7550089e0e84523c47d620b93006f1467a151168ee03"
+  },
+  {
+    "key": "wildWheat",
+    "category": "foliage",
+    "path": "src/shaders/foliage/wild_wheat.wgsl",
+    "bytes": 22851,
+    "lines": 609,
+    "sha256": "04b7e4a0acccef3890bdcb2560d2534acd9a662e4b2ad1fdc59188301472f172"
+  },
+  {
+    "key": "pebbles",
+    "category": "world",
+    "path": "src/shaders/world/pebbles.wgsl",
+    "bytes": 19302,
+    "lines": 520,
+    "sha256": "64587541c66cbd94aabcbaa2c67ea52abd4c28f5fc225a0a0ae23535736c7394"
+  },
+  {
+    "key": "mossyStones",
+    "category": "world",
+    "path": "src/shaders/world/mossy_stones.wgsl",
+    "bytes": 21298,
+    "lines": 571,
+    "sha256": "d1f58728f528cb7cc06936a12fc8feb37e38d72737cf91011469c792cecfc344"
+  },
+  {
+    "key": "ancientTree",
+    "category": "world",
+    "path": "src/shaders/world/ancient_tree.wgsl",
+    "bytes": 23147,
+    "lines": 624,
+    "sha256": "3bddced1b9fcd62e898d26eb0eb641b799d0abf13f80cc0f609899039488aec2"
+  },
+  {
+    "key": "animeCharacter",
+    "category": "world",
+    "path": "src/shaders/world/anime_character.wgsl",
+    "bytes": 41752,
+    "lines": 1031,
+    "sha256": "c59f57ccb68e8b0f07e8449b384adec324888e8ed0f79c3f2abf4a029bad985b"
+  },
+  {
+    "key": "faceDecal",
+    "category": "world",
+    "path": "src/shaders/world/face_decal.wgsl",
+    "bytes": 18872,
+    "lines": 511,
+    "sha256": "1a3e1896be61daf19949ad63132591f16628eb6ef172f545cc09e2b64a75b77d"
+  },
+  {
+    "key": "contactShadow",
+    "category": "world",
+    "path": "src/shaders/world/contact_shadow.wgsl",
+    "bytes": 3445,
+    "lines": 80,
+    "sha256": "d630a0c2463d13b10f547776bd970c63cdea2ce8a2265085c249ac40fbe3737e"
+  },
+  {
+    "key": "diabloImpostor",
+    "category": "world",
+    "path": "src/shaders/world/diablo_impostor.wgsl",
+    "bytes": 19160,
+    "lines": 515,
+    "sha256": "1f22a758185ac03c86d41543bf371104b0e87d056d0446a8294269a923b61e14"
+  },
+  {
+    "key": "eyeFlare",
+    "category": "world",
+    "path": "src/shaders/world/eye_flare.wgsl",
+    "bytes": 4750,
+    "lines": 111,
+    "sha256": "8663baaa47434e7e27c28958534ed0b064a9994d4050e5edff4f26b29391d1ac"
+  },
+  {
+    "key": "combatVfx",
+    "category": "world",
+    "path": "src/shaders/world/combat_vfx.wgsl",
+    "bytes": 14847,
+    "lines": 329,
+    "sha256": "dd0bb13d8db999e48197a37e1612adb79642927e140d482ebb3ee389053190ec"
+  },
+  {
+    "key": "swordTrail",
+    "category": "world",
+    "path": "src/shaders/world/sword_trail.wgsl",
+    "bytes": 3815,
+    "lines": 84,
+    "sha256": "3ed7d9ba99d3146a7b579883c6119ba73cac7b3fc8546ad53d906b819f125975"
+  },
+  {
+    "key": "deathGibs",
+    "category": "world",
+    "path": "src/shaders/world/death_gibs.wgsl",
+    "bytes": 8260,
+    "lines": 224,
+    "sha256": "a92f22ba4d2a44452d3bd43993fa3f1dbcea9e72453f12a184785df7e1477b3a"
+  },
+  {
+    "key": "atmosphereVfx",
+    "category": "world",
+    "path": "src/shaders/world/atmosphere_vfx.wgsl",
+    "bytes": 28198,
+    "lines": 715,
+    "sha256": "3bf7a57d3cbc9f3b0787127810f097c76a0b70b6c74d3baf039297cb7d9b9973"
+  },
+  {
+    "key": "octahedralBake",
+    "category": "engine",
+    "path": "src/shaders/engine/octahedral_bake.wgsl",
+    "bytes": 6973,
+    "lines": 197,
+    "sha256": "ba02f010d425e1bfbd0bfed3bf53180e248b60bcec32860dd7f91b887b268d96"
+  },
+  {
+    "key": "octahedralImpostor",
+    "category": "engine",
+    "path": "src/shaders/engine/octahedral_impostor.wgsl",
+    "bytes": 32838,
+    "lines": 839,
+    "sha256": "82a62d533e04fdcbcee92c6caa4bea44f43a3dfcb533803b1e980895fc4f8c84"
+  },
+  {
+    "key": "octahedralCull",
+    "category": "compute",
+    "path": "src/shaders/compute/octahedral_cull.wgsl",
+    "bytes": 7439,
+    "lines": 208,
+    "sha256": "5fac139bc38d68e212c385f1c4806abf7d6beb72ecde084e6faa77962660afa7"
+  },
+  {
+    "key": "dirShadowCaster",
+    "category": "engine",
+    "path": "src/shaders/engine/dir_shadow_caster.wgsl",
+    "bytes": 1214,
+    "lines": 36,
+    "sha256": "14dfb58e96c1074e7c42c1fb58ebee46484d67f83066c4acf662c05155ad089c"
+  },
+  {
+    "key": "hizPyramid",
+    "category": "engine",
+    "path": "src/shaders/engine/hiz_pyramid.wgsl",
+    "bytes": 2790,
+    "lines": 75,
+    "sha256": "e9b2b33a7aa34ee70e9e7051c9c899febdf78754765258eef900a7e98b88a766"
+  },
+  {
+    "key": "hdrPostProcess",
+    "category": "engine",
+    "path": "src/shaders/engine/hdr_postprocess.wgsl",
+    "bytes": 5355,
+    "lines": 129,
+    "sha256": "a4bcfb54372cd6b53a94cd416f8fdee5214a8c79dfaf7e79e47447c35a7a8c7a"
+  },
+  {
+    "key": "debugFrustum",
+    "category": "engine",
+    "path": "src/shaders/engine/debug_frustum.wgsl",
+    "bytes": 2520,
+    "lines": 60,
+    "sha256": "ff4e0b170b02bc8681c643ad3a95bc23df5a842f8d0905f3a7f6ad1de6d35e7d"
+  },
+  {
+    "key": "cullIndirectIndices",
+    "category": "engine",
+    "path": "src/shaders/engine/cull_indirect_indices.wgsl",
+    "bytes": 4209,
+    "lines": 115,
+    "sha256": "fe8008f74c31afe033d3b34636211a3aca8f1e8c3679e725c3966ddfef7e1e47"
+  },
+  {
+    "key": "hizPyramid1x",
+    "category": "engine",
+    "path": "src/shaders/engine/hiz_pyramid_1x.wgsl",
+    "bytes": 2383,
+    "lines": 65,
+    "sha256": "04d8ff19b1feb4dd69ca8fd755a314d48b695293061cb54841af788f4f1c9cb6"
+  },
+  {
+    "key": "smaaRcas",
+    "category": "engine",
+    "path": "src/shaders/engine/smaa_rcas.wgsl",
+    "bytes": 6716,
+    "lines": 175,
+    "sha256": "890c456f58589a2cb03f0611de1efed29ab3b76b51d92fefc427af87e1924329"
+  },
+  {
+    "key": "heroHybridMsaa",
+    "category": "engine",
+    "path": "src/shaders/engine/hero_hybrid_msaa.wgsl",
+    "bytes": 1241,
+    "lines": 35,
+    "sha256": "8b403ea0e36a8846309efb55f1bb115a4169313c79941d751cc24d01d8184da3"
+  },
+  {
+    "key": "slashCrescent",
+    "category": "world",
+    "path": "src/shaders/world/slash_crescent.wgsl",
+    "bytes": 0,
+    "lines": 0,
+    "sha256": ""
+  }
+]

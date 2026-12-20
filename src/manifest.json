@@ -1,0 +1,359 @@
+{
+  "name": "toram_v2_webgpu",
+  "version": "2.2.0-step2-3",
+  "output": "toram_v2_webgpu.html",
+  "expectedBaselineSha256": "dbf835b847eac475d67efd0dec91c5d7b7e9c24a1a977415067d2a1a51c536ac",
+  "expectedBaselineBytes": 2626408,
+  "template": "src/app/index.template.html",
+  "style": "src/app/styles.css",
+  "bootHud": "src/app/boot_hud.js",
+  "config": "src/config/game_config.json",
+  "shadersManifest": "src/shaders/manifest.json",
+  "audioManifest": "assets/audio/manifest.json",
+  "modules": [
+    {
+      "order": 1,
+      "category": "engine",
+      "path": "src/engine/00_math_frustum.js",
+      "bytes": 7267,
+      "lines": 188,
+      "sha256": "4bc9b4e217ebb6665968eabac368e2199bcd7defd138223c1a56682ff4a3747c"
+    },
+    {
+      "order": 2,
+      "category": "engine",
+      "path": "src/engine/00b_tag_registry.js",
+      "bytes": 3696,
+      "lines": 136,
+      "sha256": "d7e422fbb62a61e361732b1162180af0bea381696991dd5757377843458dd17a"
+    },
+    {
+      "order": 3,
+      "category": "engine",
+      "path": "src/engine/00c_predictive_frustum.js",
+      "bytes": 6448,
+      "lines": 185,
+      "sha256": "8ab493f2e89e7ff6434ebc6577377e31ddd7a9c20ce62de3b7c7791eb08b8bea"
+    },
+    {
+      "order": 4,
+      "category": "engine",
+      "path": "src/engine/00d_proc_geo.js",
+      "bytes": 90238,
+      "lines": 2591,
+      "sha256": "13e4df4aa2379082228897eff889a073cd55d7344bc76c95cc184647b7753bc1"
+    },
+    {
+      "order": 5,
+      "category": "engine",
+      "path": "src/engine/00e_anim_math.js",
+      "bytes": 20756,
+      "lines": 613,
+      "sha256": "10826c17203f49956ebea468ab3723e1a274022e4fac7cf7895afdea724cd6f9"
+    },
+    {
+      "order": 6,
+      "category": "engine",
+      "path": "src/engine/00f_keyframe_clips.js",
+      "bytes": 64453,
+      "lines": 493,
+      "sha256": "64181a5e4e314a99db7ab541655226193409ec2be24b52bc59252f330cac2b7a"
+    },
+    {
+      "order": 7,
+      "category": "engine",
+      "path": "src/engine/00g_anim_graph_physics.js",
+      "bytes": 33181,
+      "lines": 813,
+      "sha256": "cd52531b541cd6cd3493afb4d2b58356c996560eb8661d617878b7b9e6587fc6"
+    },
+    {
+      "order": 8,
+      "category": "engine",
+      "path": "src/engine/01_early_z_and_optimizer.js",
+      "bytes": 18667,
+      "lines": 580,
+      "sha256": "e04568eabd90e7ce46d99263ce3e3285b094218febb113bfc97980091d3ad7b0"
+    },
+    {
+      "order": 9,
+      "category": "engine",
+      "path": "src/engine/01b_archetype_world.js",
+      "bytes": 7720,
+      "lines": 277,
+      "sha256": "f85b975e34b1849d2ea3f8ea5d65e491e08b26810df684e0369dc818bb1c52e7"
+    },
+    {
+      "order": 10,
+      "category": "engine",
+      "path": "src/engine/01c_crowd_occlusion.js",
+      "bytes": 6576,
+      "lines": 247,
+      "sha256": "33a9b68bb2b7e4e4d803e2ec8e767f2936fc4bbfec495bfb569adca268796339"
+    },
+    {
+      "order": 11,
+      "category": "engine",
+      "path": "src/engine/01d_adaptive_scheduler.js",
+      "bytes": 3901,
+      "lines": 143,
+      "sha256": "214bfd3f39c75b24791f835feada1d30eda3c97cd134d385c0c8bff2b6ecd523"
+    },
+    {
+      "order": 12,
+      "category": "engine",
+      "path": "src/engine/02_spatial_collision.js",
+      "bytes": 39474,
+      "lines": 1137,
+      "sha256": "d5ff774c3cb3838aafe7f2e47b8e77a6d657876499a61ddfbe48c58f58fce765"
+    },
+    {
+      "order": 13,
+      "category": "engine",
+      "path": "src/engine/03_gpu_device.js",
+      "bytes": 19927,
+      "lines": 511,
+      "sha256": "36d2f7fb56ec5f0ba9daaeef01fdc9634bb0968bd3b101395e2ba3fc084a4810"
+    },
+    {
+      "order": 14,
+      "category": "engine",
+      "path": "src/engine/04_input_camera.js",
+      "bytes": 50324,
+      "lines": 1218,
+      "sha256": "3e855978357664acbdff12076dd90913618396427d8694a68d44bce26c377670"
+    },
+    {
+      "order": 15,
+      "category": "engine",
+      "path": "src/engine/05_engine_core.js",
+      "bytes": 55804,
+      "lines": 1322,
+      "sha256": "49dadf47d295ad3db38c5a83ffaa008b8d553fd49c9cc8d67ad575860496225f"
+    },
+    {
+      "order": 16,
+      "category": "engine",
+      "path": "src/engine/06_octahedral_impostor.js",
+      "bytes": 64413,
+      "lines": 1789,
+      "sha256": "bce0e4aa23cc10ae042e9f1d8b1f9a773776d6d33a74c462de9223bd7fba5391"
+    },
+    {
+      "order": 17,
+      "category": "engine",
+      "path": "src/engine/06b_hiz_occlusion.js",
+      "bytes": 10360,
+      "lines": 323,
+      "sha256": "aac6f17d50d6f499282f5a3a86939b89e51bdaf5f34ed8482d5c7d2679dcb6f4"
+    },
+    {
+      "order": 18,
+      "category": "engine",
+      "path": "src/engine/06c_hdr_postprocess.js",
+      "bytes": 26742,
+      "lines": 772,
+      "sha256": "c2be73a26f9c3a866c96731be83ec2b7c78e33767dac6a45d73382b9c76393f9"
+    },
+    {
+      "order": 19,
+      "category": "engine",
+      "path": "src/engine/06d_gpu_indirect_cull.js",
+      "bytes": 4264,
+      "lines": 114,
+      "sha256": "1557ebeec5f676c0d9445652c7926821d68bb7863ecaff9ad7ffdf8b8b876061"
+    },
+    {
+      "order": 20,
+      "category": "engine",
+      "path": "src/engine/07_static_batcher_and_prewarm.js",
+      "bytes": 14393,
+      "lines": 428,
+      "sha256": "e6222edabf79837b730778b2d73eb8b4fd85f47304a3dd679244fd918e5339c4"
+    },
+    {
+      "order": 21,
+      "category": "engine",
+      "path": "src/engine/char_batcher.js",
+      "bytes": 56339,
+      "lines": 1505,
+      "sha256": "41b684930498514e533a71240ff95e076ba6a70b7f61551efa5588e175ee63db"
+    },
+    {
+      "order": 22,
+      "category": "game",
+      "path": "src/game/10_ground_textures.js",
+      "bytes": 12539,
+      "lines": 277,
+      "sha256": "1e569fd914a39ed9bd9fe446c5d9e15b11fb0d6d3a318dd11ca98fc95df99c57"
+    },
+    {
+      "order": 23,
+      "category": "game",
+      "path": "src/game/10b_foliage_textures.js",
+      "bytes": 2960,
+      "lines": 67,
+      "sha256": "115060c0cff4b673e90472245eb87a583546b5ad0546904b2f3cc3300948ae55"
+    },
+    {
+      "order": 24,
+      "category": "game",
+      "path": "src/game/10c_scene_shadow_bake.js",
+      "bytes": 14927,
+      "lines": 319,
+      "sha256": "2f02e4df9ff44b05c290a98aebc26d9e2fd77bee4736e7d9e4fea5e383aaa158"
+    },
+    {
+      "order": 25,
+      "category": "game",
+      "path": "src/game/11_world_geometry.js",
+      "bytes": 3661,
+      "lines": 99,
+      "sha256": "244002a07f1950deea57998b1686bb505c716e452788f065b5b43068f9919f49"
+    },
+    {
+      "order": 26,
+      "category": "game",
+      "path": "src/game/11b_foliage_and_pebble_geo.js",
+      "bytes": 12296,
+      "lines": 299,
+      "sha256": "f0960f0598aee9dcbd5bb394a665ca717aa35f560b1143668b5cfba4088a9cf2"
+    },
+    {
+      "order": 27,
+      "category": "game",
+      "path": "src/game/12_world_passes.js",
+      "bytes": 17128,
+      "lines": 381,
+      "sha256": "b2dfbe259f2bd0e5366b3ed895a28fa44e7133cec6967864e079385ea0ac03e8"
+    },
+    {
+      "order": 28,
+      "category": "game",
+      "path": "src/game/13_grass_system.js",
+      "bytes": 29837,
+      "lines": 744,
+      "sha256": "d252242acd0ee34ee9dd103bfbc2c83cb8223fd5126f3d20f066e1da966a6b8c"
+    },
+    {
+      "order": 29,
+      "category": "game",
+      "path": "src/game/14_path_pebbles.js",
+      "bytes": 6311,
+      "lines": 152,
+      "sha256": "d972145834e288cb5a5fbbe80167b543b0268ce26bcb364ce1832303804ea0af"
+    },
+    {
+      "order": 30,
+      "category": "game",
+      "path": "src/game/15_landmarks_step4.js",
+      "bytes": 39965,
+      "lines": 876,
+      "sha256": "2aa72617434ff25caf9c68792a29da45636c635089a052caeddfc4c2d9e8ceaf"
+    },
+    {
+      "order": 31,
+      "category": "game",
+      "path": "src/game/16_hero_character.js",
+      "bytes": 148903,
+      "lines": 2964,
+      "sha256": "359a3bdc1068cc57bd670aafec7774936ef472ad3968d7488849ce20a3565ccd"
+    },
+    {
+      "order": 32,
+      "category": "game",
+      "path": "src/game/16b_hero_hair_face.js",
+      "bytes": 94376,
+      "lines": 2213,
+      "sha256": "35e6206ad6ec2aa13808c373fe8ef84a73f2f04d150b23ef87d2ba32286fe277"
+    },
+    {
+      "order": 33,
+      "category": "game",
+      "path": "src/game/16c_hero_body_outfit.js",
+      "bytes": 112961,
+      "lines": 2636,
+      "sha256": "e1a7a447c54e1be14dc16f6474bd9c254f170743a186c33f768c19da2a9b81e0"
+    },
+    {
+      "order": 34,
+      "category": "game",
+      "path": "src/game/16d_weapons.js",
+      "bytes": 74030,
+      "lines": 1776,
+      "sha256": "d69717ff6d23752048d7506840eda186add71eaed5028ffa7a7b01cc75d0ad0a"
+    },
+    {
+      "order": 35,
+      "category": "game",
+      "path": "src/game/16e_anim_tuning_ui.js",
+      "bytes": 12676,
+      "lines": 213,
+      "sha256": "356249c00f8ce35723211b1aaae9d57aaea2a76379513b191d08c265a66db95f"
+    },
+    {
+      "order": 36,
+      "category": "game",
+      "path": "src/game/16f_pose_editor_ui.js",
+      "bytes": 19667,
+      "lines": 380,
+      "sha256": "2a04d00a4b25878acb3dbaee88ac7b5b608b3fe74c37bdf75db4c582970465cf"
+    },
+    {
+      "order": 37,
+      "category": "game",
+      "path": "src/game/17_monsters_and_lod.js",
+      "bytes": 91723,
+      "lines": 2161,
+      "sha256": "fc5e6767708f6d888e4149a60e9d9fea2a1dd9de7b46ceae533db5ce883058da"
+    },
+    {
+      "order": 37,
+      "category": "game",
+      "path": "src/game/18c_slash_brush_tex.js",
+      "bytes": 0,
+      "lines": 0,
+      "sha256": ""
+    },
+    {
+      "order": 38,
+      "category": "game",
+      "path": "src/game/18_combat_vfx.js",
+      "bytes": 48781,
+      "lines": 1186,
+      "sha256": "02a2b0b870c945aee39688437aa64548009f1c5e642b6d0e29497c13f0c2e13a"
+    },
+    {
+      "order": 39,
+      "category": "game",
+      "path": "src/game/18b_death_gibs_vfx.js",
+      "bytes": 26656,
+      "lines": 716,
+      "sha256": "bff31c785e32e68aa81380c59d2cec734cfb36d7001ae5efa2eeb03743d4a2d2"
+    },
+    {
+      "order": 40,
+      "category": "game",
+      "path": "src/game/19_atmosphere_vfx.js",
+      "bytes": 14563,
+      "lines": 378,
+      "sha256": "f93bf81960287fbea06ad5541bad83ab0f67a691d880840f6562497534b45486"
+    },
+    {
+      "order": 41,
+      "category": "game",
+      "path": "src/game/20_audio_system.js",
+      "bytes": 83666,
+      "lines": 2012,
+      "sha256": "98ad4a39b0d696fb397e626ac2722fcec321c16b599a728720a4efa453ce260c"
+    },
+    {
+      "order": 42,
+      "category": "game",
+      "path": "src/game/99_game_bootstrap.js",
+      "bytes": 44106,
+      "lines": 971,
+      "sha256": "370223c9d0ac845f5b5abbbffe92cfb68bb18fae2e35f501090aa23f33882467"
+    }
+  ]
+}

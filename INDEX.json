@@ -1,0 +1,1353 @@
+{
+  "project": "toram_v2_webgpu",
+  "version": "2.2.0-step2-3",
+  "generatedFrom": "tools/generate_index.mjs",
+  "bundle": {
+    "path": "toram_v2_webgpu.html",
+    "bytes": 2796230,
+    "sha256": "1ad4c641e26e334bbede9b3ea175182f1eb2d67b4d16c954f5ca3ae067885f7c"
+  },
+  "counts": {
+    "appFiles": 4,
+    "engineModules": 21,
+    "gameModules": 22,
+    "shaders": 31,
+    "audioAssets": 8,
+    "plans": 4,
+    "tools": 5
+  },
+  "app": [
+    {
+      "path": "src/app/index.template.html",
+      "bytes": 15713,
+      "lines": 275,
+      "sha256": "ae8c0cd13a431c40",
+      "role": "HTML shell with @@INLINE_*@@ build placeholders"
+    },
+    {
+      "path": "src/app/styles.css",
+      "bytes": 16531,
+      "lines": 664,
+      "sha256": "010b0c1e9eae8bca",
+      "role": "Global layout & matte Anti-AI-Slop HUD CSS"
+    },
+    {
+      "path": "src/app/boot_hud.js",
+      "bytes": 533,
+      "lines": 13,
+      "sha256": "8255b944501fedfb",
+      "role": "Inline FPS badge MutationObserver script"
+    },
+    {
+      "path": "src/config/game_config.json",
+      "bytes": 1405,
+      "lines": 77,
+      "sha256": "b82475b0ae7ffa88",
+      "role": "Frozen CFG JSON (world, camera, rendering, grass)"
+    }
+  ],
+  "modules": [
+    {
+      "order": 1,
+      "category": "engine",
+      "path": "src/engine/00_math_frustum.js",
+      "lines": 188,
+      "bytes": 7267,
+      "sha256": "4bc9b4e217ebb666",
+      "role": "Math helpers, frustum culling, and lighting presets",
+      "topFunctions": [
+        "clamp",
+        "smoothstep",
+        "dampVal",
+        "hexToRgb3",
+        "createRng",
+        "mat4Perspective",
+        "mat4Ortho",
+        "mat4LookAt",
+        "mat4Mul",
+        "mat4Invert",
+        "extractFrustumPlanes",
+        "isSphereInFrustum"
+      ],
+      "windowGlobals": []
+    },
+    {
+      "order": 2,
+      "category": "engine",
+      "path": "src/engine/00b_tag_registry.js",
+      "lines": 136,
+      "bytes": 3696,
+      "sha256": "d7e422fbb62a61e3",
+      "role": "16-bit bitmask tag registry",
+      "topFunctions": [
+        "hasTag",
+        "hasAllTags",
+        "hasAnyTag",
+        "matchesFilter",
+        "canCollide",
+        "createTagRegistry"
+      ],
+      "windowGlobals": []
+    },
+    {
+      "order": 3,
+      "category": "engine",
+      "path": "src/engine/00c_predictive_frustum.js",
+      "lines": 185,
+      "bytes": 6448,
+      "sha256": "8ab493f2e89e7ff6",
+      "role": "Predictive frustum culling and pre-warm",
+      "topFunctions": [
+        "updatePredictiveFrustum",
+        "classifyVisibility",
+        "isInLiveFrustum",
+        "getCameraMotionStats"
+      ],
+      "windowGlobals": []
+    },
+    {
+      "order": 4,
+      "category": "engine",
+      "path": "src/engine/00d_proc_geo.js",
+      "lines": 2591,
+      "bytes": 90238,
+      "sha256": "13e4df4aa2379082",
+      "role": "Procedural geometry builders (boxes, limbs, hair, sword)",
+      "topFunctions": [
+        "shouldSubdivide",
+        "subdivide",
+        "_extractMeshPos",
+        "_isMeshClosed",
+        "apiComputeSignedVolume",
+        "apiPruneDegenerateTriangles",
+        "apiEnsureOutwardWinding",
+        "apiComputeSmoothNormals",
+        "apiComputeCreaseNormals",
+        "apiValidateMesh",
+        "apiSampleAdaptiveCurve",
+        "apiSweepAlongCurve",
+        "apiCreateChamferedHexPrism",
+        "apiCreateTorusRing"
+      ],
+      "windowGlobals": [
+        "ToramProcGeo"
+      ]
+    },
+    {
+      "order": 5,
+      "category": "engine",
+      "path": "src/engine/00e_anim_math.js",
+      "lines": 613,
+      "bytes": 20756,
+      "sha256": "10826c17203f4995",
+      "role": "Headless procedural animation math core & springs",
+      "topFunctions": [
+        "_animClamp",
+        "createSecondOrderSpring",
+        "createSecondOrderSpring3",
+        "createKinematicLagBuffer",
+        "_animEaseInExpo",
+        "_animEaseOutCubic",
+        "evalGreatswordSwingCurve",
+        "solveTwoBoneIK",
+        "quatSlerp",
+        "animFastNegExp",
+        "animHalflifeToDamping",
+        "createExactDamperSpring",
+        "createExactSpringDamperRatio",
+        "createExactInertializer"
+      ],
+      "windowGlobals": []
+    },
+    {
+      "order": 6,
+      "category": "engine",
+      "path": "src/engine/00f_keyframe_clips.js",
+      "lines": 481,
+      "bytes": 34779,
+      "sha256": "8a956d5b65331ba8",
+      "role": "ATTACK_MOVES[1..12], POSE_CHANNELS, C1 Hermite clips",
+      "topFunctions": [
+        "kf",
+        "cloneClips",
+        "loadSavedClips",
+        "evalKeyframeClip"
+      ],
+      "windowGlobals": [
+        "ACTIVE_WEAPON_ARCHETYPE",
+        "ATTACK_MOVES",
+        "POSE_CHANNELS",
+        "DEFAULT_POSE_CLIPS",
+        "DEFAULT_GREATSWORD_CLIPS",
+        "__USE_KEYFRAME_CLIPS__",
+        "__KEYFRAME_CLIPS__",
+        "clonePoseClips",
+        "evalKeyframeClip",
+        "poseClips"
+      ]
+    },
+    {
+      "order": 7,
+      "category": "engine",
+      "path": "src/engine/00g_anim_graph_physics.js",
+      "lines": 813,
+      "bytes": 33181,
+      "sha256": "cd52531b541cd6cd",
+      "role": "ENGINE: HEADLESS ANIMATION GRAPH + ACTIVE PD-TORQUE PHYSICS RIG",
+      "topFunctions": [
+        "_agClamp",
+        "_agWrapAngle",
+        "_agReadChannel",
+        "animGraphCopyPose",
+        "animGraphBlendPose",
+        "animGraphBlendUpperMasked",
+        "createCombatPhysicsRig",
+        "_agMakeZeroPose",
+        "_agEvalDefaultIdle",
+        "_agEvalDefaultRun",
+        "_agEvalDefaultDash",
+        "createHeadlessAnimGraph"
+      ],
+      "windowGlobals": []
+    },
+    {
+      "order": 8,
+      "category": "engine",
+      "path": "src/engine/01_early_z_and_optimizer.js",
+      "lines": 580,
+      "bytes": 18667,
+      "sha256": "e04568eabd90e7ce",
+      "role": "Early-Z layers, optimizer, DRS, and LOD controls",
+      "topFunctions": [
+        "evalLodHysteresis",
+        "stepLodBlend",
+        "computeNear3DBucket",
+        "createEntityDepthBucketizer",
+        "createDepthBucketizer",
+        "createRenderOptimizer"
+      ],
+      "windowGlobals": [
+        "__IMPOSTOR_DIST__",
+        "setFpsLimit",
+        "getFpsLimit"
+      ]
+    },
+    {
+      "order": 9,
+      "category": "engine",
+      "path": "src/engine/01b_archetype_world.js",
+      "lines": 277,
+      "bytes": 7720,
+      "sha256": "f85b975e34b1849d",
+      "role": "Archetype chunk ECS world",
+      "topFunctions": [
+        "createArchetypeWorld"
+      ],
+      "windowGlobals": []
+    },
+    {
+      "order": 10,
+      "category": "engine",
+      "path": "src/engine/01c_crowd_occlusion.js",
+      "lines": 247,
+      "bytes": 6576,
+      "sha256": "33a9b68bb2b7e4e4",
+      "role": "1D screen-space horizon crowd occlusion",
+      "topFunctions": [
+        "createCrowdOcclusionSystem"
+      ],
+      "windowGlobals": []
+    },
+    {
+      "order": 11,
+      "category": "engine",
+      "path": "src/engine/01d_adaptive_scheduler.js",
+      "lines": 143,
+      "bytes": 3901,
+      "sha256": "214bfd3f39c75b24",
+      "role": "Adaptive time-sliced AI & animation scheduler",
+      "topFunctions": [
+        "createAdaptiveScheduler"
+      ],
+      "windowGlobals": []
+    },
+    {
+      "order": 12,
+      "category": "engine",
+      "path": "src/engine/02_spatial_collision.js",
+      "lines": 1137,
+      "bytes": 39474,
+      "sha256": "d5ff774c3cb3838a",
+      "role": "Terrain heightfield, walkable stones, wall occlusion, collisions",
+      "topFunctions": [
+        "evalRiverCenterZJS",
+        "evalRiverHalfWidthJS",
+        "evalWaterSignedDistJS",
+        "getTerrainHeight",
+        "evalPathClearMaskJS",
+        "createWallOcclusionSystem",
+        "createAdaptiveCollisionSolver",
+        "createGrassPusherSystem"
+      ],
+      "windowGlobals": [
+        "getTerrainHeight",
+        "__WORLD_COLLIDERS__",
+        "__WALKABLE_STONES__",
+        "getWalkableSurfaceY",
+        "resolveWorldCollisions"
+      ]
+    },
+    {
+      "order": 13,
+      "category": "engine",
+      "path": "src/engine/03_gpu_device.js",
+      "lines": 511,
+      "bytes": 19927,
+      "sha256": "36d2f7fb56ec5f0b",
+      "role": "WebGPU device init, global @group(0), mipmap generator",
+      "topFunctions": [
+        "showFallback",
+        "createMipmappedTextureFromCanvas"
+      ],
+      "windowGlobals": [
+        "__WEBGPU_DEVICE_LOST__",
+        "__AA_MODE__",
+        "__TORAM_RES__",
+        "__TORAM_RES_LISTS__"
+      ]
+    },
+    {
+      "order": 14,
+      "category": "engine",
+      "path": "src/engine/04_input_camera.js",
+      "lines": 1460,
+      "bytes": 59744,
+      "sha256": "fe71c08357b919f0",
+      "role": "WASD/mouse/touch input, LMB charge & RMB state machine, camera",
+      "topFunctions": [
+        "createInputAndCamera"
+      ],
+      "windowGlobals": [
+        "__USE_HEAVY_ANIM_SOLVER__",
+        "__HIDE_SWORD__",
+        "getWalkableSurfaceY",
+        "__MOONLIGHT_SIDE__",
+        "__WAKE_POWER_GOV__",
+        "__PLAY_PERFECT_DODGE_SFX__",
+        "__PLAY_PLAYER_HURT_SFX__",
+        "triggerMove",
+        "triggerMoonlightArt",
+        "damagePlayer"
+      ]
+    },
+    {
+      "order": 15,
+      "category": "engine",
+      "path": "src/engine/05_engine_core.js",
+      "lines": 1328,
+      "bytes": 55995,
+      "sha256": "f7cc19a07f0c1f6d",
+      "role": "Core game loop, hitstop/combat feel, telemetry, recorder",
+      "topFunctions": [],
+      "windowGlobals": [
+        "__ZONE_TINT_COLOR__",
+        "setZoneTint",
+        "setGroundShaderPreset",
+        "combatFeel",
+        "setTimeScale",
+        "__GRASS_2D_DIST__",
+        "__PENDING_READBACK__",
+        "__READBACK_WEBGPU_PNG__"
+      ]
+    },
+    {
+      "order": 16,
+      "category": "engine",
+      "path": "src/engine/06_octahedral_impostor.js",
+      "lines": 1789,
+      "bytes": 64413,
+      "sha256": "bce0e4aa23cc10ae",
+      "role": "Hemi-octahedral impostor baker, cloud, hybrid LOD",
+      "topFunctions": [
+        "hemiOctahedronToDir",
+        "dirToHemiOctahedron",
+        "_octComputeNormalMat4",
+        "_octOrthoMatrix",
+        "_octToRgb3",
+        "createOctahedralBillboardGeometryData",
+        "createOctahedralBaker",
+        "createOctahedralCloud",
+        "createOctahedralHybridLOD",
+        "createOptEngine"
+      ],
+      "windowGlobals": [
+        "__IMPOSTOR_DIST__"
+      ]
+    },
+    {
+      "order": 17,
+      "category": "engine",
+      "path": "src/engine/06b_hiz_occlusion.js",
+      "lines": 323,
+      "bytes": 10360,
+      "sha256": "aac6f17d50d6f499",
+      "role": "GPU Hi-Z occlusion culling pyramid",
+      "topFunctions": [
+        "createHiZOcclusionSystem"
+      ],
+      "windowGlobals": []
+    },
+    {
+      "order": 18,
+      "category": "engine",
+      "path": "src/engine/06c_hdr_postprocess.js",
+      "lines": 772,
+      "bytes": 26742,
+      "sha256": "c2be73a26f9c3a86",
+      "role": "Hybrid 4x MSAA hero pass, Kawase bloom, SMAA/RCAS",
+      "topFunctions": [
+        "createHeroHybridMsaaSystem",
+        "createHdrPostProcessSystem"
+      ],
+      "windowGlobals": []
+    },
+    {
+      "order": 19,
+      "category": "engine",
+      "path": "src/engine/06d_gpu_indirect_cull.js",
+      "lines": 114,
+      "bytes": 4264,
+      "sha256": "1557ebeec5f676c0",
+      "role": "GPU indirect index culler",
+      "topFunctions": [
+        "_getIndirectCullShared",
+        "createGpuIndirectCuller"
+      ],
+      "windowGlobals": []
+    },
+    {
+      "order": 20,
+      "category": "engine",
+      "path": "src/engine/07_static_batcher_and_prewarm.js",
+      "lines": 428,
+      "bytes": 14393,
+      "sha256": "e6222edabf79837b",
+      "role": "Static geometry batcher and async pipeline prewarmer",
+      "topFunctions": [
+        "_batchMat3Det",
+        "_batchNormalMat3",
+        "_batchComputeFlatNormals",
+        "_batchMergeBucket",
+        "_batchPartQuadrant",
+        "mergeStaticGeometryParts",
+        "createPipelinePrewarmer"
+      ],
+      "windowGlobals": []
+    },
+    {
+      "order": 21,
+      "category": "engine",
+      "path": "src/engine/char_batcher.js",
+      "lines": 1505,
+      "bytes": 56339,
+      "sha256": "41b684930498514e",
+      "role": "Instanced anime character batcher & face decal renderer",
+      "topFunctions": [
+        "createCharBatcher",
+        "createFaceDecalRenderer"
+      ],
+      "windowGlobals": []
+    },
+    {
+      "order": 22,
+      "category": "game",
+      "path": "src/game/10_ground_textures.js",
+      "lines": 277,
+      "bytes": 12539,
+      "sha256": "1e569fd914a39ed9",
+      "role": "Procedural dirt, grass, and pebble ground textures",
+      "topFunctions": [
+        "buildGroundProceduralTextures"
+      ],
+      "windowGlobals": []
+    },
+    {
+      "order": 23,
+      "category": "game",
+      "path": "src/game/10b_foliage_textures.js",
+      "lines": 67,
+      "bytes": 2960,
+      "sha256": "115060c0cff4b673",
+      "role": "Procedural 6-frame far grass tuft card texture",
+      "topFunctions": [
+        "buildFarTuftCardTexture"
+      ],
+      "windowGlobals": []
+    },
+    {
+      "order": 24,
+      "category": "game",
+      "path": "src/game/10c_scene_shadow_bake.js",
+      "lines": 319,
+      "bytes": 14927,
+      "sha256": "2f02e4df9ff44b05",
+      "role": "Pre-baked 512x512 scene shadow and grass AO map",
+      "topFunctions": [
+        "bakeSceneShadowMap"
+      ],
+      "windowGlobals": []
+    },
+    {
+      "order": 25,
+      "category": "game",
+      "path": "src/game/11_world_geometry.js",
+      "lines": 99,
+      "bytes": 3661,
+      "sha256": "244002a07f1950de",
+      "role": "16x16 chunked terrain mesh builder",
+      "topFunctions": [
+        "buildTerrainMesh"
+      ],
+      "windowGlobals": []
+    },
+    {
+      "order": 26,
+      "category": "game",
+      "path": "src/game/11b_foliage_and_pebble_geo.js",
+      "lines": 299,
+      "bytes": 12296,
+      "sha256": "f0960f0598aee9dc",
+      "role": "Foliage and pebble geometry builders + clearing mask",
+      "topFunctions": [
+        "bareClearingFactor",
+        "buildGrassTuftMesh1to1",
+        "buildFarGrassCardMesh",
+        "buildWildWheatMesh",
+        "buildPathPebbleMesh"
+      ],
+      "windowGlobals": []
+    },
+    {
+      "order": 27,
+      "category": "game",
+      "path": "src/game/12_world_passes.js",
+      "lines": 381,
+      "bytes": 17128,
+      "sha256": "b2dfbe259f2bd0e5",
+      "role": "Terrain and monsoon sky render passes",
+      "topFunctions": [
+        "createWorldPasses"
+      ],
+      "windowGlobals": []
+    },
+    {
+      "order": 28,
+      "category": "game",
+      "path": "src/game/13_grass_system.js",
+      "lines": 744,
+      "bytes": 29837,
+      "sha256": "d252242acd0ee34e",
+      "role": "2-layer grass, far cards, wild wheat, clover rosettes",
+      "topFunctions": [
+        "createGrassSystem"
+      ],
+      "windowGlobals": []
+    },
+    {
+      "order": 29,
+      "category": "game",
+      "path": "src/game/14_path_pebbles.js",
+      "lines": 152,
+      "bytes": 6311,
+      "sha256": "d972145834e288cb",
+      "role": "3D border pebbles along clearing and dirt trail",
+      "topFunctions": [
+        "createPathPebblesSystem"
+      ],
+      "windowGlobals": []
+    },
+    {
+      "order": 30,
+      "category": "game",
+      "path": "src/game/15_landmarks_step4.js",
+      "lines": 876,
+      "bytes": 39965,
+      "sha256": "2aa72617434ff25c",
+      "role": "Walkable mossy boulders, ancient tree, sun shafts",
+      "topFunctions": [
+        "composeEulerXYZMatrix",
+        "createMossyBouldersSystem",
+        "createAncientTreeSystem",
+        "createSunShaftsSystem"
+      ],
+      "windowGlobals": []
+    },
+    {
+      "order": 31,
+      "category": "game",
+      "path": "src/game/16_hero_character.js",
+      "lines": 3063,
+      "bytes": 154896,
+      "sha256": "cebb2ab89cbda879",
+      "role": "Hero rig, 39-ch PoseInertializer, Leg IK, ground-plant, blade clamp",
+      "topFunctions": [
+        "charMatIdentity",
+        "charMatCopy",
+        "charMatMul",
+        "charMatTRS",
+        "charMatChild",
+        "_fallbackCreateCharBatcher",
+        "createHeroCharacterSystem"
+      ],
+      "windowGlobals": [
+        "createCharBatcher",
+        "__USE_HEAVY_ANIM_SOLVER__",
+        "__HIDE_SWORD__",
+        "__USE_COMBAT_PHYSICS__",
+        "setCombatPhysics",
+        "__HERO_RIG__",
+        "_kfPoseBuf",
+        "__MOONLIGHT_SIDE__",
+        "__USE_RAW_CLIP_LEGS__",
+        "getWalkableSurfaceY"
+      ]
+    },
+    {
+      "order": 32,
+      "category": "game",
+      "path": "src/game/16b_hero_hair_face.js",
+      "lines": 2213,
+      "bytes": 94376,
+      "sha256": "35e6206ad6ec2aa1",
+      "role": "Hero hair springs, anime face, eyelashes, glasses",
+      "topFunctions": [
+        "strandHash",
+        "clampNum",
+        "dampNum",
+        "fallbackHexToRgb3",
+        "scaleRgb",
+        "lerpRgb",
+        "rgb3ToHex",
+        "evalRobloxHeadAtXY",
+        "createCrispAnimeEyeCanvas",
+        "createRobloxEyeCanvas",
+        "drawStylizedMouthPath",
+        "createRobloxFaceBaseCanvas",
+        "createDynamicRobloxMouthCanvas",
+        "sampleAhogeSpine",
+        "create"
+      ],
+      "windowGlobals": [
+        "ToramHeroHairFace"
+      ]
+    },
+    {
+      "order": 33,
+      "category": "game",
+      "path": "src/game/16c_hero_body_outfit.js",
+      "lines": 2652,
+      "bytes": 113830,
+      "sha256": "0e59e84514d649ee",
+      "role": "Hero torso, outfit, boots, and greatsword attachment",
+      "topFunctions": [
+        "resolveGameHandPoses",
+        "evalRobloxHeadSurface",
+        "evalEyeSocketIndent",
+        "buildRobloxHeadMesh",
+        "buildTaperedBlockMesh",
+        "computeR16Metrics",
+        "computeSkeleton",
+        "bladeHalfWidthAt",
+        "bladeHalfThickAt",
+        "create"
+      ],
+      "windowGlobals": [
+        "ToramHeroBodyOutfit"
+      ]
+    },
+    {
+      "order": 34,
+      "category": "game",
+      "path": "src/game/16d_weapons.js",
+      "lines": 2113,
+      "bytes": 90713,
+      "sha256": "b6b5ee448103029a",
+      "role": "Greatsword & weapon geometry definitions",
+      "topFunctions": [
+        "buildObsidianCleaverBladeParts",
+        "buildObsidianCleaverHiltParts",
+        "buildObsidianCleaverProcGeoDetails",
+        "classifyObsidianSwordMatMode",
+        "batchSwordPartsByMaterial",
+        "buildObsidianCleaverAllParts",
+        "buildObsidianDaggerBladeParts",
+        "buildObsidianDaggerHiltParts",
+        "buildObsidianDaggerAllParts",
+        "buildKnightStraightSword",
+        "buildElucidatorAllParts",
+        "buildDarkRepulserAllParts"
+      ],
+      "windowGlobals": [
+        "ToramWeapons"
+      ]
+    },
+    {
+      "order": 35,
+      "category": "game",
+      "path": "src/game/16e_anim_tuning_ui.js",
+      "lines": 213,
+      "bytes": 12676,
+      "sha256": "356249c00f8ce357",
+      "role": "Collapsible Anim Lab tuning drawer & live telemetry",
+      "topFunctions": [
+        "createAnimTuningUI"
+      ],
+      "windowGlobals": [
+        "__HEAVY_TUNING__",
+        "triggerMoonlightArt",
+        "__SOULS_HEAVY_STYLE__",
+        "__USE_HEAVY_ANIM_SOLVER__"
+      ]
+    },
+    {
+      "order": 36,
+      "category": "game",
+      "path": "src/game/16f_pose_editor_ui.js",
+      "lines": 380,
+      "bytes": 19667,
+      "sha256": "2a04d00a4b25878a",
+      "role": "Live 12-move keyframe pose editor (save/reset/undo/redo)",
+      "topFunctions": [
+        "createPoseEditorUI"
+      ],
+      "windowGlobals": [
+        "__POSE_EDITOR_OVERRIDE__",
+        "__KEYFRAME_CLIPS__",
+        "__USE_KEYFRAME_CLIPS__"
+      ]
+    },
+    {
+      "order": 37,
+      "category": "game",
+      "path": "src/game/17_monsters_and_lod.js",
+      "lines": 2421,
+      "bytes": 103752,
+      "sha256": "5a433b6b7e10445b",
+      "role": "100/1000-unit horde, slimes, airborne launch physics, impostors",
+      "topFunctions": [
+        "createMonstersAndLodSystem"
+      ],
+      "windowGlobals": [
+        "__HORDE_FORMATION_HOLD",
+        "setHordeFormationHold",
+        "damagePlayer",
+        "TRAINING_DUMMIES",
+        "setImpostorMode",
+        "getImpostorMode",
+        "setHordeMode",
+        "getHordeMode",
+        "initTrainingDummies",
+        "__TORAM_GET_MONSTERS__"
+      ]
+    },
+    {
+      "order": 37,
+      "category": "game",
+      "path": "src/game/18c_slash_brush_tex.js",
+      "lines": 3,
+      "bytes": 46711,
+      "sha256": "898c82cd31394591",
+      "role": "Embedded 512x256 seamless hand-painted Japanese Sumi-e dry-brush alpha mask (JPG q84, ~34.8 KB).",
+      "topFunctions": [],
+      "windowGlobals": [
+        "__SLASH_BRUSH_MASK_B64__"
+      ]
+    },
+    {
+      "order": 38,
+      "category": "game",
+      "path": "src/game/18_combat_vfx.js",
+      "lines": 2159,
+      "bytes": 97739,
+      "sha256": "58110b966e72b48c",
+      "role": "Hit loop, shockwave/thrust VFX, 4x Catmull-Rom blade trail",
+      "topFunctions": [
+        "createCombatVfxSystem"
+      ],
+      "windowGlobals": [
+        "__SLASH_VFX_TUNING__",
+        "getWalkableSurfaceY"
+      ]
+    },
+    {
+      "order": 39,
+      "category": "game",
+      "path": "src/game/18b_death_gibs_vfx.js",
+      "lines": 716,
+      "bytes": 26656,
+      "sha256": "bff31c785e32e68a",
+      "role": "Death dismemberment, bone shards, crimson spray",
+      "topFunctions": [
+        "createDeathGibsSystem"
+      ],
+      "windowGlobals": []
+    },
+    {
+      "order": 40,
+      "category": "game",
+      "path": "src/game/19_atmosphere_vfx.js",
+      "lines": 378,
+      "bytes": 14563,
+      "sha256": "f93bf81960287fbe",
+      "role": "Wind, pollen, mist, fireflies, leaves, sky birds",
+      "topFunctions": [
+        "createAtmosphereVfxSystem"
+      ],
+      "windowGlobals": []
+    },
+    {
+      "order": 41,
+      "category": "game",
+      "path": "src/game/20_audio_system.js",
+      "lines": 2132,
+      "bytes": 88831,
+      "sha256": "b202e06f0a579d2f",
+      "role": "Procedural WebAudio monsoon ambience & warm low-end combat SFX",
+      "topFunctions": [
+        "createAudioSystem"
+      ],
+      "windowGlobals": [
+        "__PLAY_PERFECT_DODGE_SFX__",
+        "__PLAY_PLAYER_HURT_SFX__"
+      ]
+    },
+    {
+      "order": 42,
+      "category": "game",
+      "path": "src/game/99_game_bootstrap.js",
+      "lines": 971,
+      "bytes": 44091,
+      "sha256": "6f35a651314e0d37",
+      "role": "Bootstrap mounting all world, hero, UI, and engine systems",
+      "topFunctions": [],
+      "windowGlobals": [
+        "ToramEngine",
+        "__CAPTURE_WEBGPU_FRAME__",
+        "__GRASS_2D_DIST__",
+        "__IMPOSTOR_DIST__",
+        "__HORDE_MODE__",
+        "setHordeMode",
+        "__IMPOSTOR_MODE__",
+        "setImpostorMode",
+        "setHiZEnabled",
+        "setPostFXEnabled",
+        "getAAMode",
+        "setAAMode",
+        "setGodCamMode",
+        "setGodCamEnabled",
+        "setProfilerEnabled",
+        "setCSMEnabled",
+        "setHeightFogEnabled",
+        "setCharShadowEnabled",
+        "setFpsCap",
+        "__HIDE_SWORD__",
+        "__TORAM_PC_MODE__",
+        "setPcMode",
+        "__PREWARM_STATS__"
+      ]
+    }
+  ],
+  "shaders": [
+    {
+      "key": "skyBake",
+      "category": "world",
+      "path": "src/shaders/world/sky_bake.wgsl",
+      "lines": 276,
+      "bytes": 10545,
+      "sha256": "b9e0d6c7c5d49f45",
+      "entryPoints": [
+        "vertex:vsMain",
+        "fragment:fsMain"
+      ]
+    },
+    {
+      "key": "sky",
+      "category": "world",
+      "path": "src/shaders/world/sky.wgsl",
+      "lines": 235,
+      "bytes": 8393,
+      "sha256": "306b984a5dbabb70",
+      "entryPoints": [
+        "vertex:vsMain",
+        "fragment:fsMain"
+      ]
+    },
+    {
+      "key": "terrain",
+      "category": "world",
+      "path": "src/shaders/world/terrain.wgsl",
+      "lines": 951,
+      "bytes": 38515,
+      "sha256": "61779afe2d08dd22",
+      "entryPoints": [
+        "fragment:fsBakeMega",
+        "fragment:fsBakeDetail",
+        "vertex:vsBakeSplat",
+        "fragment:fsBakeSplat",
+        "vertex:vsMain",
+        "fragment:fsMain"
+      ]
+    },
+    {
+      "key": "cullGrass",
+      "category": "compute",
+      "path": "src/shaders/compute/cull_grass.wgsl",
+      "lines": 241,
+      "bytes": 8611,
+      "sha256": "0ea46b687523860a",
+      "entryPoints": [
+        "compute:csMain"
+      ]
+    },
+    {
+      "key": "grassNear",
+      "category": "foliage",
+      "path": "src/shaders/foliage/grass_near.wgsl",
+      "lines": 856,
+      "bytes": 34308,
+      "sha256": "84bf66d23b244581",
+      "entryPoints": [
+        "vertex:vsMain",
+        "fragment:fsMain"
+      ]
+    },
+    {
+      "key": "grassFar",
+      "category": "foliage",
+      "path": "src/shaders/foliage/grass_far.wgsl",
+      "lines": 703,
+      "bytes": 28017,
+      "sha256": "1da7c662dc6d49c3",
+      "entryPoints": [
+        "vertex:vsMain",
+        "fragment:fsMain"
+      ]
+    },
+    {
+      "key": "wildWheat",
+      "category": "foliage",
+      "path": "src/shaders/foliage/wild_wheat.wgsl",
+      "lines": 609,
+      "bytes": 22851,
+      "sha256": "04b7e4a0acccef38",
+      "entryPoints": [
+        "vertex:vsMain",
+        "fragment:fsMain"
+      ]
+    },
+    {
+      "key": "pebbles",
+      "category": "world",
+      "path": "src/shaders/world/pebbles.wgsl",
+      "lines": 520,
+      "bytes": 19302,
+      "sha256": "64587541c66cbd94",
+      "entryPoints": [
+        "vertex:vsMain",
+        "fragment:fsMain"
+      ]
+    },
+    {
+      "key": "mossyStones",
+      "category": "world",
+      "path": "src/shaders/world/mossy_stones.wgsl",
+      "lines": 571,
+      "bytes": 21298,
+      "sha256": "d1f58728f528cb7c",
+      "entryPoints": [
+        "vertex:vsMain",
+        "fragment:fsMain",
+        "vertex:vsInk",
+        "fragment:fsInk"
+      ]
+    },
+    {
+      "key": "ancientTree",
+      "category": "world",
+      "path": "src/shaders/world/ancient_tree.wgsl",
+      "lines": 624,
+      "bytes": 23147,
+      "sha256": "3bddced1b9fcd62e",
+      "entryPoints": [
+        "vertex:vsBark",
+        "fragment:fsBark",
+        "vertex:vsBarkInk",
+        "fragment:fsBarkInk",
+        "vertex:vsLeaf",
+        "fragment:fsLeaf"
+      ]
+    },
+    {
+      "key": "animeCharacter",
+      "category": "world",
+      "path": "src/shaders/world/anime_character.wgsl",
+      "lines": 1031,
+      "bytes": 41752,
+      "sha256": "c59f57ccb68e8b0f",
+      "entryPoints": [
+        "vertex:vsMain",
+        "fragment:fsMain",
+        "vertex:vsInk",
+        "fragment:fsInk",
+        "fragment:fsTranslucent"
+      ]
+    },
+    {
+      "key": "faceDecal",
+      "category": "world",
+      "path": "src/shaders/world/face_decal.wgsl",
+      "lines": 511,
+      "bytes": 18872,
+      "sha256": "1a3e1896be61daf1",
+      "entryPoints": [
+        "vertex:vsMain",
+        "fragment:fsMain"
+      ]
+    },
+    {
+      "key": "contactShadow",
+      "category": "world",
+      "path": "src/shaders/world/contact_shadow.wgsl",
+      "lines": 80,
+      "bytes": 3445,
+      "sha256": "d630a0c2463d13b1",
+      "entryPoints": [
+        "vertex:vsMain",
+        "fragment:fsMain"
+      ]
+    },
+    {
+      "key": "diabloImpostor",
+      "category": "world",
+      "path": "src/shaders/world/diablo_impostor.wgsl",
+      "lines": 515,
+      "bytes": 19160,
+      "sha256": "1f22a758185ac03c",
+      "entryPoints": [
+        "vertex:vsMain",
+        "fragment:fsMain"
+      ]
+    },
+    {
+      "key": "eyeFlare",
+      "category": "world",
+      "path": "src/shaders/world/eye_flare.wgsl",
+      "lines": 111,
+      "bytes": 4750,
+      "sha256": "8663baaa47434e7e",
+      "entryPoints": [
+        "vertex:vsMain",
+        "fragment:fsMain"
+      ]
+    },
+    {
+      "key": "combatVfx",
+      "category": "world",
+      "path": "src/shaders/world/combat_vfx.wgsl",
+      "lines": 334,
+      "bytes": 15217,
+      "sha256": "25330e9d0f1b89ed",
+      "entryPoints": [
+        "vertex:vsMain",
+        "fragment:fsMain"
+      ]
+    },
+    {
+      "key": "swordTrail",
+      "category": "world",
+      "path": "src/shaders/world/sword_trail.wgsl",
+      "lines": 111,
+      "bytes": 5305,
+      "sha256": "e58096546b5a2292",
+      "entryPoints": [
+        "vertex:vsMain",
+        "fragment:fsMain"
+      ]
+    },
+    {
+      "key": "deathGibs",
+      "category": "world",
+      "path": "src/shaders/world/death_gibs.wgsl",
+      "lines": 224,
+      "bytes": 8260,
+      "sha256": "a92f22ba4d2a4445",
+      "entryPoints": [
+        "vertex:vsGib",
+        "fragment:fsGib",
+        "vertex:vsGibOutline",
+        "fragment:fsGibOutline",
+        "vertex:vsDecal",
+        "fragment:fsDecal"
+      ]
+    },
+    {
+      "key": "atmosphereVfx",
+      "category": "world",
+      "path": "src/shaders/world/atmosphere_vfx.wgsl",
+      "lines": 715,
+      "bytes": 28198,
+      "sha256": "3bf7a57d3cbc9f3b",
+      "entryPoints": [
+        "vertex:vsMain",
+        "fragment:fsMain"
+      ]
+    },
+    {
+      "key": "octahedralBake",
+      "category": "engine",
+      "path": "src/shaders/engine/octahedral_bake.wgsl",
+      "lines": 197,
+      "bytes": 6973,
+      "sha256": "ba02f010d425e1bf",
+      "entryPoints": [
+        "vertex:vsBake",
+        "fragment:fsBakeMRT",
+        "vertex:vsQuad",
+        "fragment:fsEdgeSmooth"
+      ]
+    },
+    {
+      "key": "octahedralImpostor",
+      "category": "engine",
+      "path": "src/shaders/engine/octahedral_impostor.wgsl",
+      "lines": 839,
+      "bytes": 32838,
+      "sha256": "82a62d533e04fdcb",
+      "entryPoints": [
+        "vertex:vsMain",
+        "fragment:fsMain"
+      ]
+    },
+    {
+      "key": "octahedralCull",
+      "category": "compute",
+      "path": "src/shaders/compute/octahedral_cull.wgsl",
+      "lines": 208,
+      "bytes": 7439,
+      "sha256": "5fac139bc38d68e2",
+      "entryPoints": [
+        "compute:csCull"
+      ]
+    },
+    {
+      "key": "dirShadowCaster",
+      "category": "engine",
+      "path": "src/shaders/engine/dir_shadow_caster.wgsl",
+      "lines": 36,
+      "bytes": 1214,
+      "sha256": "14dfb58e96c1074e",
+      "entryPoints": [
+        "vertex:vsCharShadow",
+        "vertex:vsStaticShadow"
+      ]
+    },
+    {
+      "key": "hizPyramid",
+      "category": "engine",
+      "path": "src/shaders/engine/hiz_pyramid.wgsl",
+      "lines": 75,
+      "bytes": 2790,
+      "sha256": "e9b2b33a7aa34ee7",
+      "entryPoints": [
+        "compute:csResolveMsaaDepth",
+        "compute:csDownsampleMip"
+      ]
+    },
+    {
+      "key": "hdrPostProcess",
+      "category": "engine",
+      "path": "src/shaders/engine/hdr_postprocess.wgsl",
+      "lines": 129,
+      "bytes": 5355,
+      "sha256": "a4bcfb54372cd6b5",
+      "entryPoints": [
+        "vertex:vsFullScreen",
+        "fragment:fsBloomExtract",
+        "fragment:fsKawaseBlur",
+        "fragment:fsComposite"
+      ]
+    },
+    {
+      "key": "debugFrustum",
+      "category": "engine",
+      "path": "src/shaders/engine/debug_frustum.wgsl",
+      "lines": 60,
+      "bytes": 2520,
+      "sha256": "ff4e0b170b02bc86",
+      "entryPoints": [
+        "vertex:vsMain",
+        "fragment:fsMain"
+      ]
+    },
+    {
+      "key": "cullIndirectIndices",
+      "category": "engine",
+      "path": "src/shaders/engine/cull_indirect_indices.wgsl",
+      "lines": 115,
+      "bytes": 4209,
+      "sha256": "fe8008f74c31afe0",
+      "entryPoints": [
+        "compute:csMain"
+      ]
+    },
+    {
+      "key": "hizPyramid1x",
+      "category": "engine",
+      "path": "src/shaders/engine/hiz_pyramid_1x.wgsl",
+      "lines": 65,
+      "bytes": 2383,
+      "sha256": "04d8ff19b1feb4dd",
+      "entryPoints": [
+        "compute:csResolveDepth1x",
+        "compute:csDownsampleMip"
+      ]
+    },
+    {
+      "key": "smaaRcas",
+      "category": "engine",
+      "path": "src/shaders/engine/smaa_rcas.wgsl",
+      "lines": 175,
+      "bytes": 6716,
+      "sha256": "890c456f58589a2c",
+      "entryPoints": [
+        "vertex:vsFullScreen",
+        "fragment:fsSmaaEdge",
+        "fragment:fsSmaaBlendRcas"
+      ]
+    },
+    {
+      "key": "heroHybridMsaa",
+      "category": "engine",
+      "path": "src/shaders/engine/hero_hybrid_msaa.wgsl",
+      "lines": 35,
+      "bytes": 1241,
+      "sha256": "8b403ea0e36a8846",
+      "entryPoints": [
+        "vertex:vsFullScreen",
+        "fragment:fsSeedDepth",
+        "fragment:fsCompositeHero"
+      ]
+    },
+    {
+      "key": "slashCrescent",
+      "category": "world",
+      "path": "src/shaders/world/slash_crescent.wgsl",
+      "lines": 285,
+      "bytes": 12690,
+      "sha256": "d98dc6ea181433a8",
+      "entryPoints": [
+        "vertex:vsMain",
+        "fragment:fsMain"
+      ]
+    }
+  ],
+  "audio": [
+    {
+      "constName": "EMBEDDED_GRASS_AUDIO_B64",
+      "path": "assets/audio/grass_ambience.mp3",
+      "bytes": 353219,
+      "sha256": "23b2562b374daf4a"
+    },
+    {
+      "constName": "EMBEDDED_SLASH_1_B64",
+      "path": "assets/audio/slash_1.mp3",
+      "bytes": 13869,
+      "sha256": "59c295afa9ff9683"
+    },
+    {
+      "constName": "EMBEDDED_SLASH_2_B64",
+      "path": "assets/audio/slash_2.mp3",
+      "bytes": 22701,
+      "sha256": "fb132d0b5cad9a0c"
+    },
+    {
+      "constName": "EMBEDDED_SLASH_3_B64",
+      "path": "assets/audio/slash_3.mp3",
+      "bytes": 33837,
+      "sha256": "739c859b7ab979d7"
+    },
+    {
+      "constName": "EMBEDDED_SLASH_SUB_B64",
+      "path": "assets/audio/slash_sub.mp3",
+      "bytes": 29613,
+      "sha256": "82f295072b7af071"
+    },
+    {
+      "constName": "EMBEDDED_HIT_BLUNT_B64",
+      "path": "assets/audio/hit_blunt.mp3",
+      "bytes": 14637,
+      "sha256": "743c48a459dcd836"
+    },
+    {
+      "constName": "EMBEDDED_HIT_SUB_B64",
+      "path": "assets/audio/hit_sub.mp3",
+      "bytes": 25773,
+      "sha256": "beabac39fb07dc34"
+    },
+    {
+      "constName": "EMBEDDED_HIT_FLESH_B64",
+      "path": "assets/audio/hit_flesh.mp3",
+      "bytes": 9261,
+      "sha256": "905781b611ba82ea"
+    }
+  ],
+  "plans": [
+    {
+      "path": "docs/plans/ds3_moonlight_greatsword_art.md",
+      "bytes": 5592,
+      "lines": 43
+    },
+    {
+      "path": "docs/plans/grass_near_earlyz_and_fast_shadow.md",
+      "bytes": 3660,
+      "lines": 39
+    },
+    {
+      "path": "docs/plans/smaa_rcas_and_1x_aa_mode.md",
+      "bytes": 5619,
+      "lines": 55
+    },
+    {
+      "path": "docs/plans/smooth_moonlight_loop.md",
+      "bytes": 2549,
+      "lines": 30
+    }
+  ],
+  "tools": [
+    {
+      "path": "tools/build.mjs",
+      "bytes": 5052,
+      "lines": 133
+    },
+    {
+      "path": "tools/calibrate_slash_planes.mjs",
+      "bytes": 20502,
+      "lines": 458
+    },
+    {
+      "path": "tools/generate_index.mjs",
+      "bytes": 13601,
+      "lines": 302
+    },
+    {
+      "path": "tools/serve.mjs",
+      "bytes": 2239,
+      "lines": 70
+    },
+    {
+      "path": "tools/verify_combat.mjs",
+      "bytes": 17452,
+      "lines": 328
+    }
+  ]
+}

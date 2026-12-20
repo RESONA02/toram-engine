@@ -1,0 +1,1297 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HDR Crescent Slash — WebGPU Preview</title>
+  <style>
+    :root {
+      --bg: #121214;
+      --panel: rgba(20, 20, 24, 0.88);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text: #e6e7ea;
+      --muted: #8b8f98;
+      --accent: #9b59f6;
+      --accent-soft: rgba(155, 89, 246, 0.16);
+      --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: "Inter", "IBM Plex Sans Thai", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #viewport {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    #viewport:active { cursor: grabbing; }
+
+    .topbar {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      backdrop-filter: blur(10px);
+      pointer-events: auto;
+    }
+
+    .brand-icon {
+      width: 20px;
+      height: 20px;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .title {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: var(--text);
+    }
+
+    .subtitle {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    .panel {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      width: 280px;
+      max-height: calc(100vh - 32px);
+      overflow-y: auto;
+      padding: 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .section:first-child { padding-top: 0; border-top: none; }
+
+    .label {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .val {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text);
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    .seg {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+    .seg-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+    .seg-4 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    button {
+      appearance: none;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 7px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    button:hover {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+    button.active {
+      background: var(--accent-soft);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #e0f2fe;
+    }
+    button.primary {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #e0f2fe;
+      padding: 9px 12px;
+      font-weight: 600;
+    }
+    button.primary:hover {
+      background: rgba(56, 189, 248, 0.24);
+    }
+
+    .swatches {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .swatch {
+      height: 24px;
+      padding: 0;
+      border-radius: 6px;
+      position: relative;
+    }
+    .swatch.active {
+      border-color: #ffffff;
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 3px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.12);
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #e6e7ea;
+      border: 1px solid rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+    }
+
+    .hint-bar {
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      display: flex;
+      gap: 14px;
+      padding: 8px 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+    .kbd {
+      color: var(--text);
+      padding: 1px 5px;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      margin-right: 4px;
+      font-size: 10px;
+    }
+
+    .fallback {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg);
+      padding: 24px;
+    }
+    .fallback-card {
+      max-width: 420px;
+      padding: 24px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #18181c;
+    }
+    .fallback-card h1 {
+      margin: 0 0 8px 0;
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .fallback-card p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="viewport"></canvas>
+
+  <div class="topbar">
+    <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M19.5 4.5c-4.5 0-9.5 3.5-12.5 9.5a11 11 0 0 0-2 5.5"/>
+      <path d="M19.5 4.5c-1.5 5-5.5 10-12 13"/>
+    </svg>
+    <div>
+      <div class="title">HDR Crescent Slash Studio</div>
+      <div class="subtitle" id="statusText">WebGPU · Initializing…</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="section">
+      <button class="primary" id="fireBtn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="6 4 20 12 6 20 6 4"/>
+        </svg>
+        Trigger Slash
+      </button>
+      <div class="seg-2">
+        <button id="loopBtn" class="active">Auto Loop</button>
+        <button id="freezeBtn">Pause</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="label">View Mode</div>
+      <div class="seg">
+        <button data-mode="dual" class="active">Dual</button>
+        <button data-mode="clean">Single</button>
+        <button data-mode="steep">Diagonal</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="label">Swing Plane Preset</div>
+      <div class="seg-4">
+        <button data-preset="reference" class="active">Reference</button>
+        <button data-preset="horizontal">Horizontal</button>
+        <button data-preset="diagonal">Diagonal</button>
+        <button data-preset="spin">360° Spin</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="label">Hue Accent</div>
+      <div class="swatches">
+        <button class="swatch active" data-col="0.47,0.14,0.88" title="Dark Violet" style="background:#5b1fa6"></button>
+        <button class="swatch" data-col="0.06,0.92,1.00" title="Electric Cyan" style="background:#0feaff"></button>
+        <button class="swatch" data-col="0.98,0.52,0.22" title="Matte Copper" style="background:#fa8538"></button>
+        <button class="swatch" data-col="0.98,0.24,0.44" title="Crimson Edge" style="background:#fa3d70"></button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="slider-row">
+        <div class="label">Phase Scrubber <span class="val" id="vPhase">0.42</span></div>
+        <input type="range" id="sPhase" min="0" max="1" step="0.005" value="0.42" />
+      </div>
+      <div class="slider-row">
+        <div class="label">Speed (Slow-Mo) <span class="val" id="vSpeed">0.65x</span></div>
+        <input type="range" id="sSpeed" min="0.1" max="1.6" step="0.05" value="0.65" />
+      </div>
+      <div class="slider-row">
+        <div class="label">HDR Intensity <span class="val" id="vIntensity">1.25</span></div>
+        <input type="range" id="sIntensity" min="0.5" max="2.4" step="0.05" value="1.25" />
+      </div>
+      <div class="slider-row">
+        <div class="label">Bloom Strength <span class="val" id="vBloom">0.28</span></div>
+        <input type="range" id="sBloom" min="0.0" max="1.4" step="0.02" value="0.28" />
+      </div>
+      <div class="slider-row">
+        <div class="label">Ink Backdrop <span class="val" id="vInk">0.72</span></div>
+        <input type="range" id="sInk" min="0.0" max="1.0" step="0.02" value="0.72" />
+      </div>
+      <div class="slider-row">
+        <div class="label">Width Scale <span class="val" id="vWidth">1.08</span></div>
+        <input type="range" id="sWidth" min="0.55" max="1.65" step="0.02" value="1.08" />
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="label">Layers</div>
+      <div class="seg-2">
+        <button id="bgBtn">Light BG</button>
+        <button id="orbitBtn" class="active">Auto Orbit</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="hint-bar">
+    <span><span class="kbd">Drag</span>Orbit</span>
+    <span><span class="kbd">Scroll</span>Zoom</span>
+    <span><span class="kbd">Space</span>Trigger</span>
+  </div>
+
+  <div class="fallback" id="fallback">
+    <div class="fallback-card">
+      <h1>WebGPU Required</h1>
+      <p id="fallbackMsg">This live preview renders the exact WGSL crescent slash and Kawase HDR bloom shaders from toram_v2_webgpu. Please open it in a WebGPU-capable browser (Chrome / Edge 113+).</p>
+    </div>
+  </div>
+
+  <script src="src/game/18c_slash_brush_tex.js"></script>
+  <script type="module">
+    const canvas = document.getElementById("viewport");
+    const statusText = document.getElementById("statusText");
+    const fallback = document.getElementById("fallback");
+    const fallbackMsg = document.getElementById("fallbackMsg");
+
+    const state = {
+      mode: "dual",
+      preset: "reference",
+      loop: true,
+      paused: false,
+      lightBg: false,
+      autoOrbit: true,
+      speed: 0.65,
+      phase: 0.42,
+      duration: 0.72,
+      intensity: 1.25,
+      bloom: 0.28,
+      ink: 0.72,
+      widthMul: 1.08,
+      color: [0.47, 0.14, 0.88],
+      camYaw: 0.0,
+      camPitch: 0.16,
+      camDist: 7.4,
+      elapsed: 0.0,
+    };
+
+    // --- Minimal mat4 helpers ---
+    function mat4Perspective(fovRad, aspect, near, far) {
+      const f = 1.0 / Math.tan(fovRad * 0.5);
+      const nf = 1.0 / (near - far);
+      return new Float32Array([
+        f / aspect, 0, 0, 0,
+        0, f, 0, 0,
+        0, 0, far * nf, -1,
+        0, 0, near * far * nf, 0,
+      ]);
+    }
+
+    function mat4LookAt(eye, target, up) {
+      let zx = eye[0] - target[0], zy = eye[1] - target[1], zz = eye[2] - target[2];
+      let zlen = Math.hypot(zx, zy, zz) || 1;
+      zx /= zlen; zy /= zlen; zz /= zlen;
+      let xx = up[1] * zz - up[2] * zy;
+      let xy = up[2] * zx - up[0] * zz;
+      let xz = up[0] * zy - up[1] * zx;
+      let xlen = Math.hypot(xx, xy, xz) || 1;
+      xx /= xlen; xy /= xlen; xz /= xlen;
+      const yx = zy * xz - zz * xy;
+      const yy = zz * xx - zx * xz;
+      const yz = zx * xy - zy * xx;
+      return new Float32Array([
+        xx, yx, zx, 0,
+        xy, yy, zy, 0,
+        xz, yz, zz, 0,
+        -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
+        -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
+        -(zx * eye[0] + zy * eye[1] + zz * eye[2]),
+        1,
+      ]);
+    }
+
+    function mat4Mul(a, b) {
+      const out = new Float32Array(16);
+      for (let c = 0; c < 4; c++) {
+        for (let r = 0; r < 4; r++) {
+          out[c * 4 + r] =
+            a[0 * 4 + r] * b[c * 4 + 0] +
+            a[1 * 4 + r] * b[c * 4 + 1] +
+            a[2 * 4 + r] * b[c * 4 + 2] +
+            a[3 * 4 + r] * b[c * 4 + 3];
+        }
+      }
+      return out;
+    }
+
+    // --- UI wiring ---
+    const sPhase = document.getElementById("sPhase");
+    const vPhase = document.getElementById("vPhase");
+    const freezeBtn = document.getElementById("freezeBtn");
+    const loopBtn = document.getElementById("loopBtn");
+    const bgBtn = document.getElementById("bgBtn");
+    const orbitBtn = document.getElementById("orbitBtn");
+
+    document.getElementById("fireBtn").addEventListener("click", () => {
+      state.phase = 0.0;
+      state.paused = false;
+      freezeBtn.classList.remove("active");
+    });
+
+    loopBtn.addEventListener("click", () => {
+      state.loop = !state.loop;
+      loopBtn.classList.toggle("active", state.loop);
+    });
+
+    freezeBtn.addEventListener("click", () => {
+      state.paused = !state.paused;
+      freezeBtn.classList.toggle("active", state.paused);
+    });
+
+    bgBtn.addEventListener("click", () => {
+      state.lightBg = !state.lightBg;
+      bgBtn.classList.toggle("active", state.lightBg);
+      bgBtn.textContent = state.lightBg ? "Dark BG" : "Light BG";
+    });
+
+    orbitBtn.addEventListener("click", () => {
+      state.autoOrbit = !state.autoOrbit;
+      orbitBtn.classList.toggle("active", state.autoOrbit);
+    });
+
+    document.querySelectorAll("[data-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-mode]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.mode = btn.dataset.mode;
+        state.camDist = state.mode === "dual" ? 7.4 : 4.9;
+      });
+    });
+
+    document.querySelectorAll("[data-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-preset]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.preset = btn.dataset.preset;
+        state.phase = 0.0;
+      });
+    });
+
+    document.querySelectorAll(".swatch").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".swatch").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.color = btn.dataset.col.split(",").map(Number);
+      });
+    });
+
+    const bindSlider = (id, vid, fmt, apply) => {
+      const el = document.getElementById(id);
+      const out = document.getElementById(vid);
+      el.addEventListener("input", () => {
+        const v = parseFloat(el.value);
+        out.textContent = fmt(v);
+        apply(v);
+      });
+    };
+    bindSlider("sPhase", "vPhase", (v) => v.toFixed(2), (v) => {
+      state.phase = v;
+      state.paused = true;
+      freezeBtn.classList.add("active");
+    });
+    bindSlider("sSpeed", "vSpeed", (v) => `${v.toFixed(2)}x`, (v) => { state.speed = v; });
+    bindSlider("sIntensity", "vIntensity", (v) => v.toFixed(2), (v) => { state.intensity = v; });
+    bindSlider("sBloom", "vBloom", (v) => v.toFixed(2), (v) => { state.bloom = v; });
+    bindSlider("sInk", "vInk", (v) => v.toFixed(2), (v) => { state.ink = v; });
+    bindSlider("sWidth", "vWidth", (v) => v.toFixed(2), (v) => { state.widthMul = v; });
+
+    // Orbit / zoom controls
+    let dragging = false, lastX = 0, lastY = 0;
+    canvas.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      lastX = e.clientX; lastY = e.clientY;
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      state.camYaw -= dx * 0.008;
+      state.camPitch = Math.max(-0.45, Math.min(1.2, state.camPitch + dy * 0.007));
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+        state.autoOrbit = false;
+        orbitBtn.classList.remove("active");
+      }
+    });
+    canvas.addEventListener("pointerup", () => { dragging = false; });
+    canvas.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      state.camDist = Math.max(2.6, Math.min(14.0, state.camDist + e.deltaY * 0.004));
+    }, { passive: false });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space") {
+        e.preventDefault();
+        state.phase = 0.0;
+        state.paused = false;
+        freezeBtn.classList.remove("active");
+      }
+    });
+
+    // --- WGSL Shaders (exact slash_crescent logic + HDR Kawase Bloom studio) ---
+    const SCENE_WGSL = /* wgsl */ `
+      struct Uniforms {
+        viewProj : mat4x4<f32>,
+        camPos   : vec4<f32>,
+        bgParams : vec4<f32>, // x = lightBg (0..1), y = time, z = inkAlphaMul, w = bloom
+      };
+      @group(0) @binding(0) var<uniform> uFrame : Uniforms;
+      @group(1) @binding(0) var brushTex  : texture_2d<f32>;
+      @group(1) @binding(1) var brushSamp : sampler;
+
+      struct CrescentVertIn {
+        @location(0) localPos  : vec3<f32>,
+        @location(1) uv        : vec2<f32>,
+        @location(2) posScale  : vec4<f32>,
+        @location(3) rotLife   : vec4<f32>,
+        @location(4) colorMode : vec4<f32>,
+        @location(5) arcParams : vec4<f32>,
+      };
+
+      struct CrescentVertOut {
+        @builtin(position) clipPos : vec4<f32>,
+        @location(0) planePos      : vec2<f32>,
+        @location(1) life          : f32,
+        @location(2) color         : vec3<f32>,
+        @location(3) mode          : f32,
+        @location(4) intensity     : f32,
+        @location(5) spinDir       : f32,
+        @location(6) seed          : f32,
+        @location(7) widthScale    : f32,
+      };
+
+      fn rotY(p : vec3<f32>, a : f32) -> vec3<f32> {
+        let c = cos(a); let s = sin(a);
+        return vec3<f32>(p.x * c + p.z * s, p.y, -p.x * s + p.z * c);
+      }
+      fn rotX(p : vec3<f32>, a : f32) -> vec3<f32> {
+        let c = cos(a); let s = sin(a);
+        return vec3<f32>(p.x, p.y * c - p.z * s, p.y * s + p.z * c);
+      }
+      fn rotZ(p : vec3<f32>, a : f32) -> vec3<f32> {
+        let c = cos(a); let s = sin(a);
+        return vec3<f32>(p.x * c - p.y * s, p.x * s + p.y * c, p.z);
+      }
+
+      fn hash21(p : vec2<f32>) -> f32 {
+        let qx = fract(p.x * 127.1 + p.y * 311.7);
+        let qy = fract(p.x * 269.5 + p.y * 183.3);
+        let d = qx * (qy + 19.19);
+        return fract(qx * d + qy * 43.13);
+      }
+      fn vnoise(p : vec2<f32>) -> f32 {
+        let i = floor(p); let f = fract(p);
+        let s = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(hash21(i), hash21(i + vec2<f32>(1.0, 0.0)), s.x),
+          mix(hash21(i + vec2<f32>(0.0, 1.0)), hash21(i + vec2<f32>(1.0, 1.0)), s.x),
+          s.y
+        );
+      }
+      fn fbm2(p : vec2<f32>) -> f32 {
+        return vnoise(p) * 0.68 + vnoise(p * vec2<f32>(2.13, 2.07) + vec2<f32>(5.7, -3.1)) * 0.32;
+      }
+      fn silkyRibbon(u : f32, v : f32, centerV : f32, halfW : f32, u0 : f32, u1 : f32, sharpness : f32) -> f32 {
+        let du = smoothstep(u0, u0 + 0.14, u) * (1.0 - smoothstep(u1 - 0.14, u1, u));
+        let t = clamp((u - u0) / max(u1 - u0, 0.05), 0.0, 1.0);
+        let w = max(0.004, halfW * pow(max(1e-5, sin(t * 3.14159265)), 0.68));
+        let d = abs(v - centerV) / w;
+        return (1.0 - smoothstep(1.0 - sharpness, 1.0 + sharpness * 0.25, d)) * du;
+      }
+
+      @vertex
+      fn vsCrescent(in : CrescentVertIn) -> CrescentVertOut {
+        var out : CrescentVertOut;
+        let life = clamp(in.rotLife.w, 0.0, 1.0);
+        let spinDir = select(-1.0, 1.0, in.arcParams.x >= 0.0);
+        let expand = 1.0 + 0.12 * (1.0 - pow(max(1e-5, 1.0 - life), 3.0));
+        let radScale = in.posScale.w * expand;
+        let whipEase = 1.0 - pow(max(1e-5, 1.0 - life), 3.2);
+        let planeTwist = spinDir * (-0.36 + whipEase * 0.62);
+
+        var p = in.localPos;
+        p = rotY(p, planeTwist) * radScale;
+        p = rotX(p, in.rotLife.z);
+        p = rotZ(p, in.rotLife.y);
+        p = rotY(p, in.rotLife.x);
+
+        let worldPos = in.posScale.xyz + p;
+        out.clipPos = uFrame.viewProj * vec4<f32>(worldPos, 1.0);
+        out.planePos = vec2<f32>(in.localPos.x, in.localPos.z);
+        out.life = life;
+        out.color = in.colorMode.rgb;
+        out.mode = in.colorMode.w;
+        out.intensity = in.arcParams.w;
+        out.spinDir = spinDir;
+        out.seed = in.arcParams.y;
+        out.widthScale = clamp(in.arcParams.z, 0.45, 1.85);
+        return out;
+      }
+
+      @fragment
+      fn fsCrescent(in : CrescentVertOut) -> @location(0) vec4<f32> {
+        let life = clamp(in.life, 0.0, 1.0);
+        let isPrimary = in.seed < 99.0;
+        let seed = select(in.seed - 100.0, in.seed, isPrimary);
+        let isUnderWash = (in.mode > 1.5 && in.mode < 2.5);
+        let isTopInk = (in.mode > 2.5);
+
+        let px = in.planePos.x * in.spinDir;
+        let py = in.planePos.y;
+        let orbX = px + 0.11 + 0.04 * sin(py * 2.0 + seed);
+        let orbY = py * 0.89 - 0.03 * cos(px * 1.9 - seed);
+        let theta = atan2(orbY, orbX);
+
+        let a0 = -2.57611;
+        let a1 =  2.07345;
+        let peakU = 0.44;
+
+        let uRaw = (theta - a0) / max(a1 - a0, 0.1);
+        let u = clamp(uRaw, 0.0, 1.0);
+        let inArc = smoothstep(-0.02, 0.05, uRaw) * (1.0 - smoothstep(0.95, 1.02, uRaw));
+
+        let rRaw = length(vec2<f32>(orbX, orbY));
+        let rOuter = 0.88 + 0.06 * sin((u - 0.16) * 3.51858);
+        let rInner = mix(0.14, 0.36, clamp(1.0 / in.widthScale - 0.45, -0.35, 0.65))
+                   + 0.16 * pow(max(1e-5, abs(u - peakU)), 1.25);
+        let vRaw = (rRaw - rInner) / max(rOuter - rInner, 0.26);
+        let v = clamp(vRaw, 0.0, 1.0);
+        let inBand = smoothstep(-0.03, 0.03, vRaw) * (1.0 - smoothstep(0.96, 1.01, vRaw));
+
+        let wipeHead = smoothstep(0.0, 0.18, life);
+        let wipeTail = smoothstep(0.22, 0.98, life);
+        let lifeFade = (1.0 - smoothstep(0.70, 1.0, life)) * smoothstep(0.0, 0.04, life);
+
+        let scrollU = u * 0.90 - life * 0.30 + seed * 0.17;
+        let bMain = textureSampleLevel(brushTex, brushSamp, vec2<f32>(scrollU, 1.0 - v), 0.0).r;
+        let bWake = textureSampleLevel(brushTex, brushSamp, vec2<f32>(scrollU * 1.28 + 0.37, 1.0 - clamp(v * 1.06 - 0.03, 0.0, 1.0)), 0.0).r;
+        let bInk  = textureSampleLevel(brushTex, brushSamp, vec2<f32>(scrollU * 1.08 + 0.61, 1.0 - clamp(v * 1.12 + 0.02, 0.0, 1.0)), 0.0).r;
+
+        let jag = (bWake - 0.5) * 0.16;
+        let hwBase = 0.42 + 0.64 * wipeHead;
+        let headWin = 1.0 - smoothstep(hwBase - 0.07 + jag, hwBase + 0.05 + jag, u);
+        let tailWin = smoothstep(wipeTail * 0.90 - 0.20 + jag, wipeTail * 0.90 + 0.08 + jag, u);
+        let tipNeedle = smoothstep(0.0, 0.08, u) * (1.0 - smoothstep(0.88, 1.0, u));
+
+        let wFlow = (fbm2(vec2<f32>(u * 2.6 + seed - life * 1.1, v * 2.8 + seed * 0.7)) - 0.5) * 0.064;
+        let rOuterMain = silkyRibbon(u, v + wFlow * 0.35, 0.83 + 0.03 * sin(u * 3.1), 0.140, 0.06, 0.96, 0.24);
+        let rMidFold   = silkyRibbon(u, v + wFlow * 0.65, 0.59 - 0.05 * cos(u * 3.6 + 0.4), 0.105, 0.02, 0.86, 0.32);
+        let rInnerCurl = silkyRibbon(u, v + wFlow * 0.90, 0.34 + 0.06 * sin(u * 4.2 + seed), 0.080, 0.08, 0.72, 0.38);
+        let rFinLip    = silkyRibbon(u, v + wFlow * 0.25, 0.875, 0.020, 0.22, 0.82, 0.22) * rOuterMain;
+        let fg1 = (v + wFlow * 0.5 - 0.71) / 0.038;
+        let fg2 = (v + wFlow * 0.7 - 0.46) / 0.032;
+        let foldGap = (1.0 - 0.80 * exp(-fg1 * fg1)) * (1.0 - 0.62 * exp(-fg2 * fg2));
+
+        let lowSide = u < peakU;
+        let skewT = clamp(select((1.0 - u) / max(1.0 - peakU, 0.05), u / max(peakU, 0.05), lowSide), 0.0, 1.0);
+        let belly = pow(max(1e-5, skewT), select(1.32, 0.74, lowSide));
+        let innerCut = clamp(0.94 - 0.90 * belly, 0.0, 0.94);
+        let v4Env = smoothstep(innerCut - 0.05, innerCut + 0.14, v) * (1.0 - smoothstep(0.94, 0.99, vRaw)) * tipNeedle;
+        let v4Erode = smoothstep(0.06 + life * 0.52, 0.26 + life * 0.52, bMain * 0.74 + bWake * 0.34 + v * 0.40);
+
+        let silkRaw = clamp(rOuterMain + rMidFold * 0.82 + rInnerCurl * 0.64, 0.0, 1.0);
+        let brushWash = v4Env * (bMain * 0.78 + bWake * 0.32) * v4Erode;
+        let masterAlpha = clamp(max(silkRaw * 0.96, brushWash * 0.78) * inArc * inBand * headWin * tailWin * lifeFade, 0.0, 1.0);
+
+        let dApex = (u - peakU) / 0.17;
+        let apexU = exp(-dApex * dApex);
+        let lockCore = rOuterMain * masterAlpha;
+        let dWu = (u - peakU) / 0.12;
+        let dWv = (v + wFlow * 0.25 - 0.82) / 0.048;
+        let whiteCenter = exp(-(dWu * dWu + dWv * dWv));
+
+        let bt = in.color;
+        let c0 = bt * vec3<f32>(0.045, 0.040, 0.062);
+        let c1 = bt * vec3<f32>(0.28,  0.20,  0.40);
+        let c2 = bt * vec3<f32>(1.18,  0.76,  1.72);
+        let c3 = vec3<f32>(2.35, 2.12, 3.25);
+
+        if (isUnderWash) {
+          let washA = clamp(masterAlpha * (0.34 + 0.54 * (1.0 - v * 0.25)), 0.0, 0.86);
+          if (washA < 0.015) { discard; }
+          return vec4<f32>(c0, washA);
+        }
+
+        if (isTopInk) {
+          let inkBand = smoothstep(0.24, 0.56, v) * (1.0 - smoothstep(0.84, 0.96, v + apexU * 0.16));
+          let inkRaw = smoothstep(0.47, 0.62, bInk * 0.94 + (1.0 - v) * 0.16);
+          let inkHook = smoothstep(0.10, 0.52, 1.0 - u) * smoothstep(0.58, 0.86, v) * smoothstep(0.34, 0.54, bInk);
+          var inkTopA = clamp((inkRaw * inkBand * 0.82 + inkHook * 0.58) * masterAlpha * (1.0 - whiteCenter * 0.85) * uFrame.bgParams.z, 0.0, 0.92);
+
+          if (isPrimary) {
+            let ng = vec2<f32>(u * 28.0 + seed * 3.1, (rRaw - rOuter) * 26.0);
+            let nc = floor(ng);
+            let nf = ng - nc - vec2<f32>(0.5, 0.5);
+            let nr = hash21(nc + vec2<f32>(seed * 5.3, 2.7));
+            let nb = smoothstep(0.01, 0.04, rRaw - rOuter) * (1.0 - smoothstep(0.11, 0.20, rRaw - rOuter)) * inArc;
+            let nGate = step(0.86, nr) * nb * smoothstep(0.02, 0.12, life) * (1.0 - smoothstep(0.45, 0.96, life));
+            let nStretch = length(vec2<f32>(nf.x * 0.85, nf.y * 2.6));
+            inkTopA = max(inkTopA, (1.0 - smoothstep(0.05, 0.22, nStretch)) * nGate * 0.84);
+          }
+
+          if (inkTopA < 0.02) { discard; }
+          return vec4<f32>(vec3<f32>(0.020, 0.007, 0.034), inkTopA);
+        }
+
+        let valMix = clamp(silkRaw * 0.62 + brushWash * 0.48 + v * 0.26, 0.0, 1.0);
+        let tDeep  = smoothstep(0.08, 0.45, valMix);
+        let tVivid = smoothstep(0.38, 0.80, valMix + apexU * 0.18);
+        var grad = mix(c0, c1, tDeep);
+        grad = mix(grad, c2, tVivid);
+
+        let dWs = (u - peakU) / 0.16;
+        let whiteSheen = exp(-dWs * dWs) * rFinLip * 0.28;
+        let tWhite = clamp((whiteCenter * 0.96 + whiteSheen) * lockCore, 0.0, 1.0);
+        let fusedBody = clamp((silkRaw * 0.78 + brushWash * 0.62) * (0.42 + 0.58 * foldGap), 0.0, 1.0) * masterAlpha;
+
+        var finalCol = (grad * fusedBody * 1.02 + c3 * tWhite * 1.02 + c2 * (rFinLip * lockCore * apexU * 0.24)) * in.intensity;
+        var finalAlpha = clamp(fusedBody + tWhite, 0.0, 1.0);
+
+        if (isPrimary) {
+          let emG = vec2<f32>(u * 26.0 + seed * 4.1, (rRaw - rOuter) * 28.0);
+          let ec = floor(emG);
+          let ef = emG - ec - vec2<f32>(0.5, 0.5);
+          let er = hash21(ec + vec2<f32>(seed * 3.7, 1.9));
+          let eb = smoothstep(-0.01, 0.04, rRaw - rOuter) * (1.0 - smoothstep(0.18, 0.30, rRaw - rOuter)) * inArc;
+          let eg = step(0.86, er) * eb * (0.35 + 0.65 * apexU);
+          let eo = vec2<f32>((hash21(ec + 2.3) - 0.5) * 0.55, (hash21(ec + 7.1) - 0.5) * 0.55);
+          let ed = length(ef - eo);
+          let edot = (1.0 - smoothstep(0.04, 0.22, ed)) * eg * smoothstep(0.02, 0.14, life) * (1.0 - smoothstep(0.45, 0.95, life));
+          finalCol += mix(c2, c3, step(0.93, er)) * edot * 1.25 * in.intensity;
+        }
+
+        if (finalAlpha < 0.01 && dot(finalCol, vec3<f32>(1.0)) < 0.01) { discard; }
+        return vec4<f32>(min(finalCol, vec3<f32>(6.8)), finalAlpha);
+      }
+
+      // Subtle studio backdrop grid + vignette
+      struct FullOut {
+        @builtin(position) clipPos : vec4<f32>,
+        @location(0) uv : vec2<f32>,
+      };
+
+      @vertex
+      fn vsBg(@builtin(vertex_index) vid : u32) -> FullOut {
+        var out : FullOut;
+        let x = f32((vid & 1u) << 2u) - 1.0;
+        let y = f32((vid & 2u) << 1u) - 1.0;
+        out.clipPos = vec4<f32>(x, y, 0.999, 1.0);
+        out.uv = vec2<f32>(x * 0.5 + 0.5, 0.5 - y * 0.5);
+        return out;
+      }
+
+      @fragment
+      fn fsBg(in : FullOut) -> @location(0) vec4<f32> {
+        let d = length((in.uv - vec2<f32>(0.5, 0.5)) * vec2<f32>(1.3, 1.0));
+        let darkCol = mix(vec3<f32>(0.11, 0.115, 0.125), vec3<f32>(0.025, 0.027, 0.032), smoothstep(0.0, 0.95, d));
+        let lightCol = mix(vec3<f32>(0.42, 0.48, 0.40), vec3<f32>(0.24, 0.28, 0.24), smoothstep(0.0, 1.0, d));
+        return vec4<f32>(mix(darkCol, lightCol, uFrame.bgParams.x), 1.0);
+      }
+    `;
+
+    // Matches src/shaders/engine/hdr_postprocess.wgsl & src/engine/06c_hdr_postprocess.js 1:1
+    // (Note: when the game runs with gpu.aaMode === "smaa_rcas", it renders fsComposite with vignette=0
+    // into rgba8unorm and then applies analytical SMAA 1x + RCAS + vignette 0.14 on top.)
+    const POST_WGSL = /* wgsl */ `
+      struct PostU {
+        params0   : vec4<f32>, // x = bloomStrength, y = bloomThreshold, z = vignetteStrength, w = exposure
+        texelSize : vec4<f32>, // xy = 1/srcSize, z = blurOffset, w = 0.0
+      };
+      @group(0) @binding(0) var<uniform> uP : PostU;
+      @group(0) @binding(1) var samp : sampler;
+      @group(0) @binding(2) var srcTex : texture_2d<f32>;
+      @group(0) @binding(3) var bloomTex : texture_2d<f32>;
+
+      struct Out {
+        @builtin(position) clipPos : vec4<f32>,
+        @location(0) uv : vec2<f32>,
+      };
+
+      fn evalToneMapPre(hdrIn : vec3<f32>, bloomAdd : vec3<f32>, exposure : f32) -> vec3<f32> {
+        let col = max(hdrIn + bloomAdd, vec3<f32>(0.0)) * exposure;
+        let aces = clamp(
+          (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14),
+          vec3<f32>(0.0),
+          vec3<f32>(1.0)
+        );
+        let soft = col / (vec3<f32>(1.0) + max(col - vec3<f32>(0.55), vec3<f32>(0.0)) * 0.85);
+        let mapped = mix(soft, aces, 0.65);
+        let luma = dot(mapped, vec3<f32>(0.2126, 0.7152, 0.0722));
+        return mix(vec3<f32>(luma), mapped, 1.06);
+      }
+
+      @vertex
+      fn vsFull(@builtin(vertex_index) vid : u32) -> Out {
+        var o : Out;
+        let x = f32((vid & 1u) << 2u) - 1.0;
+        let y = f32((vid & 2u) << 1u) - 1.0;
+        o.clipPos = vec4<f32>(x, y, 0.0, 1.0);
+        o.uv = vec2<f32>(x * 0.5 + 0.5, 0.5 - y * 0.5);
+        return o;
+      }
+
+      @fragment
+      fn fsExtract(in : Out) -> @location(0) vec4<f32> {
+        let d = uP.texelSize.xy * 0.5;
+        let c0 = textureSample(srcTex, samp, in.uv + vec2<f32>(-d.x, -d.y)).rgb;
+        let c1 = textureSample(srcTex, samp, in.uv + vec2<f32>( d.x, -d.y)).rgb;
+        let c2 = textureSample(srcTex, samp, in.uv + vec2<f32>(-d.x,  d.y)).rgb;
+        let c3 = textureSample(srcTex, samp, in.uv + vec2<f32>( d.x,  d.y)).rgb;
+        let c = clamp((c0 + c1 + c2 + c3) * 0.25, vec3<f32>(0.0), vec3<f32>(12.0));
+        let luma = dot(c, vec3<f32>(0.2126, 0.7152, 0.0722));
+        let thresh = uP.params0.y;
+        let w = smoothstep(thresh - 0.15, thresh + 0.35, luma);
+        return vec4<f32>(c * w, 1.0);
+      }
+
+      @fragment
+      fn fsBlur(in : Out) -> @location(0) vec4<f32> {
+        let d = uP.texelSize.xy * (uP.texelSize.z + 0.5);
+        let c0 = textureSample(srcTex, samp, in.uv + vec2<f32>(-d.x, -d.y)).rgb;
+        let c1 = textureSample(srcTex, samp, in.uv + vec2<f32>( d.x, -d.y)).rgb;
+        let c2 = textureSample(srcTex, samp, in.uv + vec2<f32>(-d.x,  d.y)).rgb;
+        let c3 = textureSample(srcTex, samp, in.uv + vec2<f32>( d.x,  d.y)).rgb;
+        let avg = (c0 + c1 + c2 + c3) * 0.25;
+        return vec4<f32>(max(avg, vec3<f32>(0.0)), 1.0);
+      }
+
+      @fragment
+      fn fsComposite(in : Out) -> @location(0) vec4<f32> {
+        let hdr = textureSample(srcTex, samp, in.uv).rgb;
+        let bloom = textureSample(bloomTex, samp, in.uv).rgb;
+        var col = evalToneMapPre(hdr, bloom * uP.params0.x, uP.params0.w);
+        let vig = 1.0 - smoothstep(0.55, 1.35, length((in.uv - vec2<f32>(0.5, 0.5)) * vec2<f32>(1.45, 1.0))) * uP.params0.z;
+        col = col * vig;
+        return vec4<f32>(clamp(col, vec3<f32>(0.0), vec3<f32>(1.0)), 1.0);
+      }
+    `;
+
+    async function init() {
+      if (!navigator.gpu) {
+        fallback.style.display = "flex";
+        return;
+      }
+      const adapter = await navigator.gpu.requestAdapter();
+      if (!adapter) {
+        fallback.style.display = "flex";
+        fallbackMsg.textContent = "Could not acquire a WebGPU adapter on this device.";
+        return;
+      }
+      const device = await adapter.requestDevice();
+      const ctx = canvas.getContext("webgpu");
+      const swapFormat = navigator.gpu.getPreferredCanvasFormat();
+      const hdrFormat = "rgba16float";
+
+      ctx.configure({ device, format: swapFormat, alphaMode: "opaque" });
+
+      // Build unclipped 12x12 cambered swing-plane dome grid in [-1.28..1.28]
+      const SEGS = 12;
+      const VERTS = SEGS * SEGS * 6;
+      const mesh = new Float32Array(VERTS * 5);
+      {
+        const HALF = 1.28;
+        let p = 0;
+        const push = (u, v) => {
+          const x = (u * 2.0 - 1.0) * HALF;
+          const z = (v * 2.0 - 1.0) * HALF;
+          const r2 = Math.min(1.8, (x * x + z * z) / (HALF * HALF));
+          const dome = (1.0 - r2 * 0.55) * 0.14;
+          mesh[p++] = x;
+          mesh[p++] = dome;
+          mesh[p++] = z;
+          mesh[p++] = u;
+          mesh[p++] = v;
+        };
+        for (let iy = 0; iy < SEGS; iy++) {
+          const v0 = iy / SEGS, v1 = (iy + 1) / SEGS;
+          for (let ix = 0; ix < SEGS; ix++) {
+            const u0 = ix / SEGS, u1 = (ix + 1) / SEGS;
+            push(u0, v0); push(u1, v0); push(u1, v1);
+            push(u0, v0); push(u1, v1); push(u0, v1);
+          }
+        }
+      }
+      const crescentVBO = device.createBuffer({
+        size: mesh.byteLength,
+        usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
+      });
+      device.queue.writeBuffer(crescentVBO, 0, mesh);
+
+      const MAX_INST = 18;
+      const INST_F = 16;
+      const inkData = new Float32Array(MAX_INST * INST_F);
+      const addData = new Float32Array(MAX_INST * INST_F);
+      const topInkData = new Float32Array(MAX_INST * INST_F);
+      const inkVBO = device.createBuffer({ size: inkData.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
+      const addVBO = device.createBuffer({ size: addData.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
+      const topInkVBO = device.createBuffer({ size: topInkData.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
+
+      const uniformBuf = device.createBuffer({ size: 96, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+      const extractUBuf = device.createBuffer({ size: 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+      const blurDownUBuf = device.createBuffer({ size: 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+      const blurUpUBuf = device.createBuffer({ size: 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+      const compUBuf = device.createBuffer({ size: 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+      const samp = device.createSampler({ magFilter: "linear", minFilter: "linear", addressModeU: "clamp-to-edge", addressModeV: "clamp-to-edge" });
+
+      const sceneMod = device.createShaderModule({ code: SCENE_WGSL });
+      const postMod = device.createShaderModule({ code: POST_WGSL });
+
+      const bgBGL = device.createBindGroupLayout({
+        entries: [{ binding: 0, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { type: "uniform" } }],
+      });
+      const bgLayout = device.createPipelineLayout({ bindGroupLayouts: [bgBGL] });
+      const brushBGL = device.createBindGroupLayout({
+        entries: [
+          { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: "float" } },
+          { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: { type: "filtering" } },
+        ],
+      });
+      const crescentLayout = device.createPipelineLayout({ bindGroupLayouts: [bgBGL, brushBGL] });
+      const brushSamp = device.createSampler({ addressModeU: "repeat", addressModeV: "clamp-to-edge", magFilter: "linear", minFilter: "linear" });
+      const fbTex = device.createTexture({ size: [1, 1], format: "rgba8unorm", usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
+      device.queue.writeTexture({ texture: fbTex }, new Uint8Array([255, 255, 255, 255]), { bytesPerRow: 4 }, [1, 1]);
+      let brushBG = device.createBindGroup({ layout: brushBGL, entries: [
+        { binding: 0, resource: fbTex.createView() }, { binding: 1, resource: brushSamp },
+      ]});
+      if (window.__SLASH_BRUSH_MASK_B64__ && typeof createImageBitmap === "function") {
+        const bin = atob(window.__SLASH_BRUSH_MASK_B64__);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        createImageBitmap(new Blob([bytes], { type: "image/jpeg" })).then((bmp) => {
+          const tex = device.createTexture({ size: [bmp.width, bmp.height], format: "rgba8unorm", usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT });
+          device.queue.copyExternalImageToTexture({ source: bmp }, { texture: tex }, [bmp.width, bmp.height]);
+          bmp.close?.();
+          brushBG = device.createBindGroup({ layout: brushBGL, entries: [
+            { binding: 0, resource: tex.createView() }, { binding: 1, resource: brushSamp },
+          ]});
+        }).catch(() => {});
+      }
+      const sceneBG = device.createBindGroup({
+        layout: bgBGL,
+        entries: [{ binding: 0, resource: { buffer: uniformBuf } }],
+      });
+
+      const bgPipe = device.createRenderPipeline({
+        layout: bgLayout,
+        vertex: { module: sceneMod, entryPoint: "vsBg" },
+        fragment: { module: sceneMod, entryPoint: "fsBg", targets: [{ format: hdrFormat }] },
+        primitive: { topology: "triangle-list" },
+      });
+
+      const cBuffers = [
+        { arrayStride: 20, stepMode: "vertex", attributes: [{ shaderLocation: 0, offset: 0, format: "float32x3" }, { shaderLocation: 1, offset: 12, format: "float32x2" }] },
+        { arrayStride: 64, stepMode: "instance", attributes: [
+          { shaderLocation: 2, offset: 0, format: "float32x4" },
+          { shaderLocation: 3, offset: 16, format: "float32x4" },
+          { shaderLocation: 4, offset: 32, format: "float32x4" },
+          { shaderLocation: 5, offset: 48, format: "float32x4" },
+        ]},
+      ];
+
+      const inkPipe = device.createRenderPipeline({
+        layout: crescentLayout,
+        vertex: { module: sceneMod, entryPoint: "vsCrescent", buffers: cBuffers },
+        fragment: {
+          module: sceneMod, entryPoint: "fsCrescent",
+          targets: [{ format: hdrFormat, blend: {
+            color: { srcFactor: "src-alpha", dstFactor: "one-minus-src-alpha", operation: "add" },
+            alpha: { srcFactor: "one", dstFactor: "one-minus-src-alpha", operation: "add" },
+          }}],
+        },
+        primitive: { topology: "triangle-list", cullMode: "none" },
+      });
+
+      const addPipe = device.createRenderPipeline({
+        layout: crescentLayout,
+        vertex: { module: sceneMod, entryPoint: "vsCrescent", buffers: cBuffers },
+        fragment: {
+          module: sceneMod, entryPoint: "fsCrescent",
+          targets: [{ format: hdrFormat, blend: {
+            color: { srcFactor: "src-alpha", dstFactor: "one", operation: "add" },
+            alpha: { srcFactor: "one", dstFactor: "one", operation: "add" },
+          }}],
+        },
+        primitive: { topology: "triangle-list", cullMode: "none" },
+      });
+
+      // Split single-texture BGL (extract/blur) from dual-texture BGL (composite) to match 06c_hdr_postprocess.js
+      // and avoid WebGPU read/write usage conflict when bloomAView is rendered to during fsExtract.
+      const postSingleBGL = device.createBindGroupLayout({
+        entries: [
+          { binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: "uniform" } },
+          { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: { type: "filtering" } },
+          { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: "float" } },
+        ],
+      });
+      const postCompBGL = device.createBindGroupLayout({
+        entries: [
+          { binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: "uniform" } },
+          { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: { type: "filtering" } },
+          { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: "float" } },
+          { binding: 3, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: "float" } },
+        ],
+      });
+      const postSingleLayout = device.createPipelineLayout({ bindGroupLayouts: [postSingleBGL] });
+      const postCompLayout = device.createPipelineLayout({ bindGroupLayouts: [postCompBGL] });
+
+      const extractPipe = device.createRenderPipeline({
+        layout: postSingleLayout,
+        vertex: { module: postMod, entryPoint: "vsFull" },
+        fragment: { module: postMod, entryPoint: "fsExtract", targets: [{ format: hdrFormat }] },
+        primitive: { topology: "triangle-list" },
+      });
+      const blurPipe = device.createRenderPipeline({
+        layout: postSingleLayout,
+        vertex: { module: postMod, entryPoint: "vsFull" },
+        fragment: { module: postMod, entryPoint: "fsBlur", targets: [{ format: hdrFormat }] },
+        primitive: { topology: "triangle-list" },
+      });
+      const compPipe = device.createRenderPipeline({
+        layout: postCompLayout,
+        vertex: { module: postMod, entryPoint: "vsFull" },
+        fragment: { module: postMod, entryPoint: "fsComposite", targets: [{ format: swapFormat }] },
+        primitive: { topology: "triangle-list" },
+      });
+
+      // Offscreen HDR + half-res bloomA + quarter-res bloomB (matches 06c_hdr_postprocess.js topology 1:1)
+      let curW = 0, curH = 0;
+      let hdrTex, hdrView, bloomA, bloomAView, bloomB, bloomBView;
+      let bgExtract, bgBlurDown, bgBlurUp, bgComp;
+
+      function ensureTargets(w, h) {
+        if (w === curW && h === curH) return;
+        curW = w; curH = h;
+        hdrTex?.destroy(); bloomA?.destroy(); bloomB?.destroy();
+        const bw = Math.max(1, w >> 1), bh = Math.max(1, h >> 1);
+        const qw = Math.max(1, w >> 2), qh = Math.max(1, h >> 2);
+        hdrTex = device.createTexture({ size: [w, h], format: hdrFormat, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
+        bloomA = device.createTexture({ size: [bw, bh], format: hdrFormat, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
+        bloomB = device.createTexture({ size: [qw, qh], format: hdrFormat, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
+        hdrView = hdrTex.createView();
+        bloomAView = bloomA.createView();
+        bloomBView = bloomB.createView();
+
+        bgExtract = device.createBindGroup({ layout: postSingleBGL, entries: [
+          { binding: 0, resource: { buffer: extractUBuf } }, { binding: 1, resource: samp },
+          { binding: 2, resource: hdrView },
+        ]});
+        bgBlurDown = device.createBindGroup({ layout: postSingleBGL, entries: [
+          { binding: 0, resource: { buffer: blurDownUBuf } }, { binding: 1, resource: samp },
+          { binding: 2, resource: bloomAView },
+        ]});
+        bgBlurUp = device.createBindGroup({ layout: postSingleBGL, entries: [
+          { binding: 0, resource: { buffer: blurUpUBuf } }, { binding: 1, resource: samp },
+          { binding: 2, resource: bloomBView },
+        ]});
+        bgComp = device.createBindGroup({ layout: postCompBGL, entries: [
+          { binding: 0, resource: { buffer: compUBuf } }, { binding: 1, resource: samp },
+          { binding: 2, resource: hdrView }, { binding: 3, resource: bloomAView },
+        ]});
+      }
+
+      statusText.textContent = "WebGPU · HDR Kawase Bloom Active";
+
+      let lastTs = performance.now();
+      function frame(ts) {
+        const dt = Math.min(0.05, (ts - lastTs) * 0.001);
+        lastTs = ts;
+        state.elapsed += dt;
+
+        if (!state.paused) {
+          state.phase += (dt / state.duration) * state.speed;
+          if (state.phase >= 1.0) {
+            state.phase = state.loop ? state.phase % 1.0 : 1.0;
+          }
+          sPhase.value = state.phase.toFixed(3);
+          vPhase.textContent = state.phase.toFixed(2);
+        }
+        if (state.autoOrbit) {
+          state.camYaw += dt * 0.18;
+        }
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(1, Math.floor(canvas.clientWidth * dpr));
+        const h = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w; canvas.height = h;
+        }
+        ensureTargets(w, h);
+
+        const eye = [
+          Math.sin(state.camYaw) * Math.cos(state.camPitch) * state.camDist,
+          Math.sin(state.camPitch) * state.camDist,
+          Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist,
+        ];
+        const proj = mat4Perspective(46 * Math.PI / 180, w / h, 0.1, 100);
+        const view = mat4LookAt(eye, [0, 0, 0], [0, 1, 0]);
+        const vp = mat4Mul(proj, view);
+
+        const uData = new Float32Array(24);
+        uData.set(vp, 0);
+        uData.set([eye[0], eye[1], eye[2], 1.0], 16);
+        uData.set([state.lightBg ? 1.0 : 0.0, state.elapsed, state.ink, state.bloom], 20);
+        device.queue.writeBuffer(uniformBuf, 0, uData);
+
+        const bw = Math.max(1, w >> 1), bh = Math.max(1, h >> 1);
+        const qw = Math.max(1, w >> 2), qh = Math.max(1, h >> 2);
+        const bloomThresh = 0.88;
+        const vignetteStrength = 0.14;
+        const exposure = 1.0;
+        device.queue.writeBuffer(extractUBuf, 0, new Float32Array([
+          state.bloom, bloomThresh, vignetteStrength, exposure, 1.0 / w, 1.0 / h, 0.0, 0.0,
+        ]));
+        device.queue.writeBuffer(blurDownUBuf, 0, new Float32Array([
+          state.bloom, bloomThresh, vignetteStrength, exposure, 1.0 / bw, 1.0 / bh, 1.0, 0.0,
+        ]));
+        device.queue.writeBuffer(blurUpUBuf, 0, new Float32Array([
+          state.bloom, bloomThresh, vignetteStrength, exposure, 1.0 / qw, 1.0 / qh, 1.5, 0.0,
+        ]));
+        device.queue.writeBuffer(compUBuf, 0, new Float32Array([
+          state.bloom, bloomThresh, vignetteStrength, exposure, 1.0 / w, 1.0 / h, 0.0, 0.0,
+        ]));
+
+        // Populate crescent instances
+        let inkCount = 0, addCount = 0, topInkCount = 0;
+        const pushOne = (x, y, z, yaw, roll, pitch, rad, spin, fracture, seed, intMul) => {
+          const life = Math.max(0.01, Math.min(0.99, state.phase));
+          const io = inkCount * INST_F;
+          inkData.set([x, y, z, rad * 1.02, yaw, roll, pitch, life, state.color[0], state.color[1], state.color[2], 2.0, spin, seed, state.widthMul * 1.04, state.intensity * intMul], io);
+          inkCount++;
+          const ao = addCount * INST_F;
+          addData.set([x, y, z, rad, yaw, roll, pitch, life, state.color[0], state.color[1], state.color[2], 0.0, spin, seed, state.widthMul, state.intensity * intMul], ao);
+          addCount++;
+          const to = topInkCount * INST_F;
+          topInkData.set([x, y, z, rad, yaw, roll, pitch, life, state.color[0], state.color[1], state.color[2], 3.0, spin, seed, state.widthMul, state.intensity * intMul], to);
+          topInkCount++;
+        };
+        const pushSlash = (x, y, z, yaw, roll, pitch, rad, spin, fracture) => {
+          const seed = fracture ? 4.3 : 1.7;
+          // 3-shell multi-angle 3D volume stack
+          pushOne(x, y, z, yaw, roll, pitch, rad, spin, fracture, seed, 1.00);
+          pushOne(x, y + 0.04, z, yaw + 0.14 * spin, roll + 0.18, pitch + 0.12, rad * 0.84, spin, false, seed + 103.1, 0.46);
+          pushOne(x, y - 0.03, z, yaw - 0.10 * spin, roll - 0.14, pitch - 0.09, rad * 1.09, spin, false, seed + 107.4, 0.28);
+        };
+
+        if (state.preset === "horizontal") {
+          pushSlash(state.mode === "dual" ? -1.85 : 0, 0, 0, 0.2, 0.08, 0.0, 1.75, 1.0, false);
+          if (state.mode !== "clean") pushSlash(state.mode === "dual" ? 1.85 : 0, 0, 0, -0.2, -0.08, 0.0, 1.65, -1.0, true);
+        } else if (state.preset === "diagonal") {
+          pushSlash(state.mode === "dual" ? -1.85 : 0, 0, 0, 0.15, 0.65, 0.15, 1.85, 1.0, false);
+          if (state.mode !== "clean") pushSlash(state.mode === "dual" ? 1.85 : 0, 0, 0, -0.15, -0.68, 0.15, 1.75, -1.0, true);
+        } else if (state.preset === "spin") {
+          pushSlash(0, 0, 0, state.elapsed * 2.2, 0.08, 0.04, 2.25, 1.0, state.mode === "steep");
+          pushSlash(0, 0.15, 0, state.elapsed * 2.2 + Math.PI, -0.08, -0.04, 2.15, -1.0, state.mode !== "clean");
+        } else {
+          // Reference layout matching the uploaded cyan dual showcase
+          if (state.mode === "dual") {
+            pushSlash(-1.85, 0.0, 0.0, 1.55, 0.12, 1.38, 1.72, 1.0, false);
+            pushSlash( 1.85, -0.05, 0.0, 1.58, -0.34, 1.44, 1.55, -1.0, true);
+          } else if (state.mode === "clean") {
+            pushSlash(0, 0, 0, 1.55, 0.12, 1.38, 1.92, 1.0, false);
+          } else {
+            pushSlash(0, 0, 0, 1.58, -0.34, 1.44, 1.82, -1.0, true);
+          }
+        }
+
+        device.queue.writeBuffer(inkVBO, 0, inkData, 0, inkCount * INST_F);
+        device.queue.writeBuffer(addVBO, 0, addData, 0, addCount * INST_F);
+        device.queue.writeBuffer(topInkVBO, 0, topInkData, 0, topInkCount * INST_F);
+
+        const enc = device.createCommandEncoder();
+
+        // 1. HDR scene pass
+        const sPass = enc.beginRenderPass({
+          colorAttachments: [{ view: hdrView, loadOp: "clear", storeOp: "store", clearValue: { r: 0.03, g: 0.03, b: 0.035, a: 1 } }],
+        });
+        sPass.setBindGroup(0, sceneBG);
+        sPass.setPipeline(bgPipe);
+        sPass.draw(3);
+        if (state.ink > 0.01 && inkCount > 0) {
+          sPass.setPipeline(inkPipe);
+          sPass.setBindGroup(1, brushBG);
+          sPass.setVertexBuffer(0, crescentVBO);
+          sPass.setVertexBuffer(1, inkVBO);
+          sPass.draw(VERTS, inkCount);
+        }
+        if (addCount > 0) {
+          sPass.setPipeline(addPipe);
+          sPass.setBindGroup(1, brushBG);
+          sPass.setVertexBuffer(0, crescentVBO);
+          sPass.setVertexBuffer(1, addVBO);
+          sPass.draw(VERTS, addCount);
+        }
+        if (state.ink > 0.01 && topInkCount > 0) {
+          sPass.setPipeline(inkPipe);
+          sPass.setBindGroup(1, brushBG);
+          sPass.setVertexBuffer(0, crescentVBO);
+          sPass.setVertexBuffer(1, topInkVBO);
+          sPass.draw(VERTS, topInkCount);
+        }
+        sPass.end();
+
+        // 2. Exact game bloom extract (full -> half) + Kawase down (half -> quarter, offset=1.0) + up (quarter -> half, offset=1.5)
+        const ePass = enc.beginRenderPass({ colorAttachments: [{ view: bloomAView, loadOp: "clear", storeOp: "store", clearValue: { r: 0, g: 0, b: 0, a: 1 } }] });
+        ePass.setPipeline(extractPipe); ePass.setBindGroup(0, bgExtract); ePass.draw(3); ePass.end();
+
+        const bDownPass = enc.beginRenderPass({ colorAttachments: [{ view: bloomBView, loadOp: "clear", storeOp: "store", clearValue: { r: 0, g: 0, b: 0, a: 1 } }] });
+        bDownPass.setPipeline(blurPipe); bDownPass.setBindGroup(0, bgBlurDown); bDownPass.draw(3); bDownPass.end();
+
+        const bUpPass = enc.beginRenderPass({ colorAttachments: [{ view: bloomAView, loadOp: "clear", storeOp: "store", clearValue: { r: 0, g: 0, b: 0, a: 1 } }] });
+        bUpPass.setPipeline(blurPipe); bUpPass.setBindGroup(0, bgBlurUp); bUpPass.draw(3); bUpPass.end();
+
+        // 3. Final Anime Filmic composite (65% ACES + 35% soft Reinhard, sat 1.06, vig 0.14)
+        const cPass = enc.beginRenderPass({
+          colorAttachments: [{ view: ctx.getCurrentTexture().createView(), loadOp: "clear", storeOp: "store", clearValue: { r: 0, g: 0, b: 0, a: 1 } }],
+        });
+        cPass.setPipeline(compPipe); cPass.setBindGroup(0, bgComp); cPass.draw(3); cPass.end();
+
+        device.queue.submit([enc.finish()]);
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    init().catch((err) => {
+      fallback.style.display = "flex";
+      fallbackMsg.textContent = `WebGPU initialization error: ${err.message}`;
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "entries": [
+    {
+      "path": "~/.gemini/skill_library/cloudflare",
+      "include_only": [
+        "wrangler",
+        "web-perf"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "version": "2.2.0-step2-3",
+  "world": {
+    "arenaRadius": 220.0,
+    "groundRadius": 300.0,
+    "groundSegments": 128,
+    "groundYBias": -0.01,
+    "pathStart": [
+      0.0,
+      0.0
+    ],
+    "pathEnd": [
+      34.0,
+      -64.0
+    ],
+    "treePos": [
+      34.0,
+      -64.0
+    ]
+  },
+  "camera": {
+    "fovDeg": 38.0,
+    "near": 0.08,
+    "far": 560.0,
+    "initYaw": 0.35,
+    "initPitch": 0.26,
+    "initDistance": 5.4,
+    "minPitch": 0.06,
+    "maxPitch": 0.88,
+    "playerSpawn": [
+      0.0,
+      0.0,
+      2.2
+    ],
+    "lookHeight": 0.96,
+    "groundClearance": 0.72
+  },
+  "rendering": {
+    "dprDesktopMax": 1.5,
+    "dprMobileMax": 1.5,
+    "exposure": 1.06,
+    "sunDir": [
+      0.56,
+      0.5,
+      -0.66
+    ],
+    "monsoon": {
+      "fogColor": "#868b8f",
+      "fogDensity": 0.0,
+      "lightColor": "#dde2e0",
+      "shadowTint": "#4c5458"
+    },
+    "sky": {
+      "bakeWidth": 1024,
+      "bakeHeight": 512,
+      "rotSpeed": 0.0045,
+      "zenith": "#52575c",
+      "midSky": "#82878b",
+      "lowSky": "#7c8287",
+      "horizon": "#6e747a",
+      "horizonWarm": "#949899",
+      "cloudLit": "#b0b4b6",
+      "cloudMid": "#54595e",
+      "cloudShade": "#1a1e24",
+      "cloudRim": "#cdd0d0"
+    }
+  },
+  "grass": {
+    "defaultCount": 24000,
+    "minCount": 6000,
+    "maxCount": 32768,
+    "stepCount": 1500,
+    "cullDist": 520.0,
+    "fieldRadius": 162.0
+  }
+}

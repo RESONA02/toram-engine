@@ -1,0 +1,2377 @@
+{
+  "generatedAt": "2026-12-20T18:12:18.102Z",
+  "skeletonSource": "ToramHeroBodyOutfit.computeSkeleton()",
+  "mode": "single",
+  "inputFile": null,
+  "stages": [
+    {
+      "stage": 1,
+      "name": "R-Kesa Solo + L-Guard",
+      "beats": [
+        {
+          "beatIdx": 0,
+          "hand": "R",
+          "win": [
+            0.24,
+            0.46
+          ],
+          "onsetU": 0.24,
+          "methods": {
+            "current": {
+              "meanTipErrorM": 0.941,
+              "maxTipErrorM": 1.082,
+              "centroidOffsetM": [
+                -0.957,
+                0.013,
+                0.504
+              ],
+              "centroidOffsetLenM": 1.082,
+              "radiusErrorM": -0.1,
+              "alignDeg": 0.2,
+              "spinMatch": true,
+              "groundPenM": 0.366,
+              "timingLagU": 0.01,
+              "score": 0,
+              "pass": false
+            },
+            "fitted": {
+              "meanTipErrorM": 0.465,
+              "maxTipErrorM": 0.796,
+              "centroidOffsetM": [
+                0,
+                0,
+                0
+              ],
+              "centroidOffsetLenM": 0,
+              "radiusErrorM": 0.196,
+              "alignDeg": 0,
+              "spinMatch": true,
+              "groundPenM": 0.168,
+              "timingLagU": 0,
+              "score": 20.3,
+              "pass": false
+            },
+            "blade3pt": {
+              "meanTipErrorM": 0.133,
+              "maxTipErrorM": 0.274,
+              "centroidOffsetM": [
+                -0.14,
+                0.474,
+                0.389
+              ],
+              "centroidOffsetLenM": 0.629,
+              "radiusErrorM": -0.092,
+              "alignDeg": 2.9,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 59.8,
+              "pass": false
+            }
+          },
+          "fittedSpec": {
+            "yawOff": 2.164,
+            "roll": 0.335,
+            "pitch": 0.922,
+            "spinDir": -1,
+            "radius": 1.18,
+            "offX": 0.971,
+            "yOff": 0.877,
+            "fwdOff": -0.184,
+            "dur": 0.28,
+            "beatU": 0.24
+          },
+          "bestMethod": "blade3pt"
+        }
+      ],
+      "dynamics": {
+        "inertiaKgM2": 0.6998,
+        "peakTipSpeedMs": 55.14,
+        "peakAngVelRadS": 44.55,
+        "peakKineticEnergyJ": 694.5,
+        "peakBrakingTorqueNm": 657.37,
+        "snapBackDetected": false,
+        "snapBackAngleDeg": 162.9,
+        "snapBackIndex": 6,
+        "speeds": [
+          16.86,
+          19.87,
+          19.07,
+          14.55,
+          6.72,
+          11.86,
+          36.16,
+          48.5,
+          55.14,
+          47.07,
+          19.33,
+          9.37,
+          8.53,
+          9.4,
+          10.33,
+          10.54,
+          9.74,
+          7.85,
+          5.06,
+          6.31,
+          7.1,
+          7.68,
+          8.04,
+          8.19,
+          8.17,
+          8.01,
+          7.74,
+          7.38,
+          6.97,
+          6.52
+        ]
+      }
+    },
+    {
+      "stage": 2,
+      "name": "L-Backhand Horizon",
+      "beats": [
+        {
+          "beatIdx": 0,
+          "hand": "R",
+          "win": [
+            0.22,
+            0.52
+          ],
+          "onsetU": 0.22,
+          "methods": {
+            "current": {
+              "meanTipErrorM": 0.289,
+              "maxTipErrorM": 0.475,
+              "centroidOffsetM": [
+                0.663,
+                -0.105,
+                0.135
+              ],
+              "centroidOffsetLenM": 0.685,
+              "radiusErrorM": -0.141,
+              "alignDeg": 0.3,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0.08,
+              "score": 36.7,
+              "pass": false
+            },
+            "fitted": {
+              "meanTipErrorM": 0.509,
+              "maxTipErrorM": 0.944,
+              "centroidOffsetM": [
+                0,
+                0,
+                0
+              ],
+              "centroidOffsetLenM": 0.001,
+              "radiusErrorM": 0.172,
+              "alignDeg": 0,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 21.3,
+              "pass": false
+            },
+            "blade3pt": {
+              "meanTipErrorM": 0.331,
+              "maxTipErrorM": 0.775,
+              "centroidOffsetM": [
+                0.471,
+                -0.052,
+                0.419
+              ],
+              "centroidOffsetLenM": 0.632,
+              "radiusErrorM": -0.084,
+              "alignDeg": 15.3,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 16.3,
+              "pass": false
+            }
+          },
+          "fittedSpec": {
+            "yawOff": -2.164,
+            "roll": -0.477,
+            "pitch": -0.178,
+            "spinDir": 1,
+            "radius": 1.49,
+            "offX": -0.677,
+            "yOff": 1.193,
+            "fwdOff": 0.065,
+            "dur": 0.31,
+            "beatU": 0.22
+          },
+          "bestMethod": "current"
+        }
+      ],
+      "dynamics": {
+        "inertiaKgM2": 0.6998,
+        "peakTipSpeedMs": 53.07,
+        "peakAngVelRadS": 39.55,
+        "peakKineticEnergyJ": 547.43,
+        "peakBrakingTorqueNm": 490.28,
+        "snapBackDetected": true,
+        "snapBackAngleDeg": 117.5,
+        "snapBackIndex": 21,
+        "speeds": [
+          12.07,
+          14.24,
+          15.43,
+          14.94,
+          12.01,
+          6.91,
+          22.4,
+          42.65,
+          53.07,
+          51.01,
+          37.37,
+          11.43,
+          10.65,
+          14.09,
+          15.95,
+          16.35,
+          15.42,
+          13.31,
+          10.05,
+          4.93,
+          2.06,
+          3.43,
+          4.61,
+          5.52,
+          6.12,
+          6.42,
+          6.44,
+          6.2,
+          5.77,
+          5.17
+        ]
+      }
+    },
+    {
+      "stage": 3,
+      "name": "Opposite Scissor Shear",
+      "beats": [
+        {
+          "beatIdx": 0,
+          "hand": "R",
+          "win": [
+            0.22,
+            0.4
+          ],
+          "onsetU": 0.22,
+          "methods": {
+            "current": {
+              "meanTipErrorM": 0.401,
+              "maxTipErrorM": 0.834,
+              "centroidOffsetM": [
+                -0.427,
+                -0.035,
+                0.037
+              ],
+              "centroidOffsetLenM": 0.43,
+              "radiusErrorM": -0.007,
+              "alignDeg": 0.1,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0.05,
+              "score": 23.4,
+              "pass": false
+            },
+            "fitted": {
+              "meanTipErrorM": 0.292,
+              "maxTipErrorM": 0.435,
+              "centroidOffsetM": [
+                0,
+                0,
+                0
+              ],
+              "centroidOffsetLenM": 0,
+              "radiusErrorM": 0.153,
+              "alignDeg": 0,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 58.7,
+              "pass": false
+            },
+            "blade3pt": {
+              "meanTipErrorM": 0.199,
+              "maxTipErrorM": 0.347,
+              "centroidOffsetM": [
+                -0.05,
+                0.006,
+                0.252
+              ],
+              "centroidOffsetLenM": 0.257,
+              "radiusErrorM": 0.011,
+              "alignDeg": 8.4,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 59.4,
+              "pass": false
+            }
+          },
+          "fittedSpec": {
+            "yawOff": 2.025,
+            "roll": 0.371,
+            "pitch": 0.596,
+            "spinDir": -1,
+            "radius": 1.52,
+            "offX": 0.44,
+            "yOff": 1.115,
+            "fwdOff": 0.183,
+            "dur": 0.24,
+            "beatU": 0.22
+          },
+          "bestMethod": "blade3pt"
+        },
+        {
+          "beatIdx": 1,
+          "hand": "R",
+          "win": [
+            0.4,
+            0.54
+          ],
+          "onsetU": 0.4,
+          "methods": {
+            "current": {
+              "meanTipErrorM": 1.766,
+              "maxTipErrorM": 1.994,
+              "centroidOffsetM": [
+                -0.832,
+                0.423,
+                1.212
+              ],
+              "centroidOffsetLenM": 1.53,
+              "radiusErrorM": -0.122,
+              "alignDeg": 0.5,
+              "spinMatch": true,
+              "groundPenM": 0.594,
+              "timingLagU": -0.18,
+              "score": 0,
+              "pass": false
+            },
+            "fitted": {
+              "meanTipErrorM": 0.481,
+              "maxTipErrorM": 0.802,
+              "centroidOffsetM": [
+                0,
+                0,
+                0
+              ],
+              "centroidOffsetLenM": 0,
+              "radiusErrorM": 0.448,
+              "alignDeg": 0,
+              "spinMatch": true,
+              "groundPenM": 0.415,
+              "timingLagU": 0,
+              "score": 0,
+              "pass": false
+            },
+            "blade3pt": {
+              "meanTipErrorM": 0.117,
+              "maxTipErrorM": 0.366,
+              "centroidOffsetM": [
+                -0.107,
+                0.118,
+                -0.094
+              ],
+              "centroidOffsetLenM": 0.185,
+              "radiusErrorM": 0.104,
+              "alignDeg": 2.7,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 67.7,
+              "pass": false
+            }
+          },
+          "fittedSpec": {
+            "yawOff": -1.047,
+            "roll": 2.404,
+            "pitch": -1.397,
+            "spinDir": -1,
+            "radius": 0.85,
+            "offX": 0.891,
+            "yOff": 0.443,
+            "fwdOff": -0.925,
+            "dur": 0.28,
+            "beatU": 0.4
+          },
+          "bestMethod": "blade3pt"
+        }
+      ],
+      "dynamics": {
+        "inertiaKgM2": 0.6998,
+        "peakTipSpeedMs": 56.27,
+        "peakAngVelRadS": 44.93,
+        "peakKineticEnergyJ": 706.34,
+        "peakBrakingTorqueNm": 459.02,
+        "snapBackDetected": true,
+        "snapBackAngleDeg": 99.9,
+        "snapBackIndex": 15,
+        "speeds": [
+          9.19,
+          11.22,
+          11.76,
+          10.36,
+          6.63,
+          0.82,
+          25.18,
+          45.63,
+          56.27,
+          49.61,
+          27.97,
+          22.21,
+          16.44,
+          9.99,
+          9.54,
+          25.84,
+          30.54,
+          28.23,
+          20.7,
+          8.57,
+          1.53,
+          2.19,
+          3.05,
+          3.68,
+          4.04,
+          4.18,
+          4.15,
+          4.04,
+          3.87,
+          3.68
+        ]
+      }
+    },
+    {
+      "stage": 4,
+      "name": "Hammer & Wing",
+      "beats": [
+        {
+          "beatIdx": 0,
+          "hand": "R",
+          "win": [
+            0.26,
+            0.46
+          ],
+          "onsetU": 0.31,
+          "methods": {
+            "current": {
+              "meanTipErrorM": 0.487,
+              "maxTipErrorM": 0.795,
+              "centroidOffsetM": [
+                -0.202,
+                0.074,
+                0.071
+              ],
+              "centroidOffsetLenM": 0.227,
+              "radiusErrorM": 0.103,
+              "alignDeg": 2,
+              "spinMatch": true,
+              "groundPenM": 0.532,
+              "timingLagU": 0.03,
+              "score": 0,
+              "pass": false
+            },
+            "fitted": {
+              "meanTipErrorM": 0.426,
+              "maxTipErrorM": 0.673,
+              "centroidOffsetM": [
+                0,
+                0,
+                0
+              ],
+              "centroidOffsetLenM": 0,
+              "radiusErrorM": 0.166,
+              "alignDeg": 2,
+              "spinMatch": true,
+              "groundPenM": 0.693,
+              "timingLagU": 0,
+              "score": 0,
+              "pass": false
+            },
+            "blade3pt": {
+              "meanTipErrorM": 0.373,
+              "maxTipErrorM": 0.853,
+              "centroidOffsetM": [
+                -0.171,
+                0.398,
+                0.351
+              ],
+              "centroidOffsetLenM": 0.558,
+              "radiusErrorM": -0.073,
+              "alignDeg": 14.8,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 12.5,
+              "pass": false
+            }
+          },
+          "fittedSpec": {
+            "yawOff": -1.396,
+            "roll": -0.102,
+            "pitch": 1.526,
+            "spinDir": 1,
+            "radius": 1.56,
+            "offX": 0.201,
+            "yOff": 1.044,
+            "fwdOff": 0.202,
+            "dur": 0.25,
+            "beatU": 0.31
+          },
+          "bestMethod": "blade3pt"
+        },
+        {
+          "beatIdx": 1,
+          "hand": "R",
+          "win": [
+            0.44,
+            0.58
+          ],
+          "onsetU": 0.44,
+          "methods": {
+            "current": {
+              "meanTipErrorM": 0.35,
+              "maxTipErrorM": 0.434,
+              "centroidOffsetM": [
+                0.894,
+                0.208,
+                -0.599
+              ],
+              "centroidOffsetLenM": 1.096,
+              "radiusErrorM": -0.02,
+              "alignDeg": 0.1,
+              "spinMatch": true,
+              "groundPenM": 0.112,
+              "timingLagU": 0.01,
+              "score": 22.8,
+              "pass": false
+            },
+            "fitted": {
+              "meanTipErrorM": 0.582,
+              "maxTipErrorM": 0.828,
+              "centroidOffsetM": [
+                0,
+                0,
+                0
+              ],
+              "centroidOffsetLenM": 0.001,
+              "radiusErrorM": 0.479,
+              "alignDeg": 0,
+              "spinMatch": true,
+              "groundPenM": 0.178,
+              "timingLagU": 0,
+              "score": 5.6,
+              "pass": false
+            },
+            "blade3pt": {
+              "meanTipErrorM": 0.048,
+              "maxTipErrorM": 0.09,
+              "centroidOffsetM": [
+                0.106,
+                -0.081,
+                0.095
+              ],
+              "centroidOffsetLenM": 0.164,
+              "radiusErrorM": -0.005,
+              "alignDeg": 2.5,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 87,
+              "pass": true
+            }
+          },
+          "fittedSpec": {
+            "yawOff": -2.304,
+            "roll": -0.682,
+            "pitch": -0.464,
+            "spinDir": 1,
+            "radius": 1.28,
+            "offX": -0.899,
+            "yOff": 0.679,
+            "fwdOff": 0.87,
+            "dur": 0.3,
+            "beatU": 0.44
+          },
+          "bestMethod": "blade3pt"
+        }
+      ],
+      "dynamics": {
+        "inertiaKgM2": 0.6998,
+        "peakTipSpeedMs": 56.97,
+        "peakAngVelRadS": 52.64,
+        "peakKineticEnergyJ": 969.59,
+        "peakBrakingTorqueNm": 536.07,
+        "snapBackDetected": false,
+        "snapBackAngleDeg": 117.6,
+        "snapBackIndex": 10,
+        "speeds": [
+          4.95,
+          4.09,
+          3.8,
+          4.39,
+          4.88,
+          4.71,
+          12.69,
+          21.97,
+          13.68,
+          36.6,
+          56.97,
+          45.87,
+          15.4,
+          25.96,
+          27.78,
+          17.92,
+          16.28,
+          16.49,
+          14.46,
+          10.08,
+          2.87,
+          2.31,
+          3.19,
+          3.93,
+          4.43,
+          4.7,
+          4.76,
+          4.66,
+          4.42,
+          4.09
+        ]
+      }
+    },
+    {
+      "stage": 5,
+      "name": "Dual-Plane 360 Halo",
+      "beats": [
+        {
+          "beatIdx": 0,
+          "hand": "R",
+          "win": [
+            0.2,
+            0.4
+          ],
+          "onsetU": 0.2,
+          "methods": {
+            "current": {
+              "meanTipErrorM": 0.748,
+              "maxTipErrorM": 1.311,
+              "centroidOffsetM": [
+                0.378,
+                -0.061,
+                1.515
+              ],
+              "centroidOffsetLenM": 1.562,
+              "radiusErrorM": -0.083,
+              "alignDeg": 31.2,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0.07,
+              "score": 0,
+              "pass": false
+            },
+            "fitted": {
+              "meanTipErrorM": 0.515,
+              "maxTipErrorM": 1.184,
+              "centroidOffsetM": [
+                0,
+                0,
+                0
+              ],
+              "centroidOffsetLenM": 0.001,
+              "radiusErrorM": 0.423,
+              "alignDeg": 0,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 5.6,
+              "pass": false
+            },
+            "blade3pt": {
+              "meanTipErrorM": 0.059,
+              "maxTipErrorM": 0.131,
+              "centroidOffsetM": [
+                0.145,
+                -0.098,
+                -0.165
+              ],
+              "centroidOffsetLenM": 0.241,
+              "radiusErrorM": 0.003,
+              "alignDeg": 0.6,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 83.8,
+              "pass": true
+            }
+          },
+          "fittedSpec": {
+            "yawOff": -2.129,
+            "roll": 0.363,
+            "pitch": 0.017,
+            "spinDir": 1,
+            "radius": 1.28,
+            "offX": -0.429,
+            "yOff": 1.286,
+            "fwdOff": -1.346,
+            "dur": 0.28,
+            "beatU": 0.2
+          },
+          "bestMethod": "blade3pt"
+        },
+        {
+          "beatIdx": 1,
+          "hand": "R",
+          "win": [
+            0.46,
+            0.6
+          ],
+          "onsetU": 0.46,
+          "methods": {
+            "current": {
+              "meanTipErrorM": 0.194,
+              "maxTipErrorM": 0.265,
+              "centroidOffsetM": [
+                -1.396,
+                0.01,
+                -0.261
+              ],
+              "centroidOffsetLenM": 1.42,
+              "radiusErrorM": -0.074,
+              "alignDeg": 3.3,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": -0.26,
+              "score": 26,
+              "pass": false
+            },
+            "fitted": {
+              "meanTipErrorM": 0.653,
+              "maxTipErrorM": 1.083,
+              "centroidOffsetM": [
+                0,
+                0,
+                0
+              ],
+              "centroidOffsetLenM": 0.001,
+              "radiusErrorM": 0.527,
+              "alignDeg": 0,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 0,
+              "pass": false
+            },
+            "blade3pt": {
+              "meanTipErrorM": 0.021,
+              "maxTipErrorM": 0.042,
+              "centroidOffsetM": [
+                -0.002,
+                0.004,
+                -0.01
+              ],
+              "centroidOffsetLenM": 0.011,
+              "radiusErrorM": -0.002,
+              "alignDeg": 4.9,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 93.3,
+              "pass": true
+            }
+          },
+          "fittedSpec": {
+            "yawOff": -2.164,
+            "roll": 0.057,
+            "pitch": -0.009,
+            "spinDir": 1,
+            "radius": 1.21,
+            "offX": 1.367,
+            "yOff": 0.899,
+            "fwdOff": 0.442,
+            "dur": 0.32,
+            "beatU": 0.46
+          },
+          "bestMethod": "blade3pt"
+        }
+      ],
+      "dynamics": {
+        "inertiaKgM2": 0.6998,
+        "peakTipSpeedMs": 34.17,
+        "peakAngVelRadS": 26.46,
+        "peakKineticEnergyJ": 245.02,
+        "peakBrakingTorqueNm": 550.44,
+        "snapBackDetected": false,
+        "snapBackAngleDeg": 43.9,
+        "snapBackIndex": 22,
+        "speeds": [
+          8.67,
+          8.95,
+          9.07,
+          8.86,
+          8.16,
+          7.23,
+          15.21,
+          19.26,
+          23.47,
+          25.11,
+          30.6,
+          33.21,
+          33.21,
+          31.67,
+          28.84,
+          24.6,
+          19.19,
+          31.91,
+          34.17,
+          24.43,
+          6.04,
+          4.03,
+          4.15,
+          4.46,
+          4.86,
+          5.23,
+          5.42,
+          5.35,
+          5.04,
+          4.56
+        ]
+      }
+    },
+    {
+      "stage": 6,
+      "name": "Sinawali Alternating 8",
+      "beats": [
+        {
+          "beatIdx": 0,
+          "hand": "R",
+          "win": [
+            0.2,
+            0.4
+          ],
+          "onsetU": 0.22,
+          "methods": {
+            "current": {
+              "meanTipErrorM": 0.931,
+              "maxTipErrorM": 1.418,
+              "centroidOffsetM": [
+                -0.963,
+                -0.007,
+                0.134
+              ],
+              "centroidOffsetLenM": 0.972,
+              "radiusErrorM": 0.128,
+              "alignDeg": 2,
+              "spinMatch": true,
+              "groundPenM": 0.713,
+              "timingLagU": 0.053,
+              "score": 0,
+              "pass": false
+            },
+            "fitted": {
+              "meanTipErrorM": 0.63,
+              "maxTipErrorM": 0.956,
+              "centroidOffsetM": [
+                0,
+                0,
+                0
+              ],
+              "centroidOffsetLenM": 0,
+              "radiusErrorM": 0.165,
+              "alignDeg": 0,
+              "spinMatch": true,
+              "groundPenM": 0.46,
+              "timingLagU": 0.003,
+              "score": 0,
+              "pass": false
+            },
+            "blade3pt": {
+              "meanTipErrorM": 0.454,
+              "maxTipErrorM": 1.212,
+              "centroidOffsetM": [
+                -0.208,
+                0.333,
+                -0.322
+              ],
+              "centroidOffsetLenM": 0.508,
+              "radiusErrorM": 0.015,
+              "alignDeg": 38.9,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 0,
+              "pass": false
+            }
+          },
+          "fittedSpec": {
+            "yawOff": -2.478,
+            "roll": -2.668,
+            "pitch": 1.391,
+            "spinDir": -1,
+            "radius": 1.22,
+            "offX": 0.934,
+            "yOff": 0.87,
+            "fwdOff": 0.117,
+            "dur": 0.24,
+            "beatU": 0.22
+          },
+          "bestMethod": "blade3pt"
+        },
+        {
+          "beatIdx": 1,
+          "hand": "R",
+          "win": [
+            0.44,
+            0.58
+          ],
+          "onsetU": 0.44,
+          "methods": {
+            "current": {
+              "meanTipErrorM": 0.266,
+              "maxTipErrorM": 0.427,
+              "centroidOffsetM": [
+                1.119,
+                -0.102,
+                -0.105
+              ],
+              "centroidOffsetLenM": 1.128,
+              "radiusErrorM": -0.081,
+              "alignDeg": 0.2,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": -0.24,
+              "score": 24.1,
+              "pass": false
+            },
+            "fitted": {
+              "meanTipErrorM": 0.741,
+              "maxTipErrorM": 1.102,
+              "centroidOffsetM": [
+                0,
+                0,
+                0
+              ],
+              "centroidOffsetLenM": 0.001,
+              "radiusErrorM": 0.554,
+              "alignDeg": 0,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 0,
+              "pass": false
+            },
+            "blade3pt": {
+              "meanTipErrorM": 0.116,
+              "maxTipErrorM": 0.237,
+              "centroidOffsetM": [
+                0.165,
+                -0.064,
+                0.296
+              ],
+              "centroidOffsetLenM": 0.345,
+              "radiusErrorM": -0.033,
+              "alignDeg": 5.8,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 68.8,
+              "pass": false
+            }
+          },
+          "fittedSpec": {
+            "yawOff": -2.164,
+            "roll": -0.394,
+            "pitch": -0.139,
+            "spinDir": 1,
+            "radius": 1.49,
+            "offX": -1.119,
+            "yOff": 0.92,
+            "fwdOff": 0.326,
+            "dur": 0.28,
+            "beatU": 0.44
+          },
+          "bestMethod": "blade3pt"
+        }
+      ],
+      "dynamics": {
+        "inertiaKgM2": 0.6998,
+        "peakTipSpeedMs": 52.14,
+        "peakAngVelRadS": 48.05,
+        "peakKineticEnergyJ": 807.79,
+        "peakBrakingTorqueNm": 676.12,
+        "snapBackDetected": true,
+        "snapBackAngleDeg": 132.4,
+        "snapBackIndex": 22,
+        "speeds": [
+          7.54,
+          9.22,
+          9.02,
+          7.31,
+          5.55,
+          4.81,
+          23.17,
+          46.1,
+          52.14,
+          34.6,
+          18.96,
+          33.16,
+          45.75,
+          51.49,
+          45.82,
+          25.37,
+          21.15,
+          25.86,
+          26.39,
+          18.94,
+          2.99,
+          2.12,
+          2.62,
+          3,
+          3.28,
+          3.49,
+          3.65,
+          3.78,
+          3.9,
+          4.01
+        ]
+      }
+    },
+    {
+      "stage": 7,
+      "name": "Split Skewer Lunge",
+      "beats": [
+        {
+          "beatIdx": 0,
+          "hand": "R",
+          "win": [
+            0.22,
+            0.56
+          ],
+          "onsetU": 0.22,
+          "methods": {
+            "current": {
+              "meanTipErrorM": 0.51,
+              "maxTipErrorM": 0.953,
+              "centroidOffsetM": [
+                -0.407,
+                -0.136,
+                -0.485
+              ],
+              "centroidOffsetLenM": 0.648,
+              "radiusErrorM": 0.015,
+              "alignDeg": 0,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0.08,
+              "score": 4.3,
+              "pass": false
+            },
+            "fitted": {
+              "meanTipErrorM": 0.25,
+              "maxTipErrorM": 0.566,
+              "centroidOffsetM": [
+                0,
+                0,
+                0
+              ],
+              "centroidOffsetLenM": 0.001,
+              "radiusErrorM": 0.078,
+              "alignDeg": 0,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 56.9,
+              "pass": false
+            },
+            "blade3pt": {
+              "meanTipErrorM": 0.237,
+              "maxTipErrorM": 1.006,
+              "centroidOffsetM": [
+                0.353,
+                -0.021,
+                -0.526
+              ],
+              "centroidOffsetLenM": 0.634,
+              "radiusErrorM": 0.031,
+              "alignDeg": 3.7,
+              "spinMatch": false,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 0,
+              "pass": false
+            }
+          },
+          "fittedSpec": {
+            "yawOff": 2.059,
+            "roll": 0.433,
+            "pitch": 0.207,
+            "spinDir": -1,
+            "radius": 1.07,
+            "offX": 0.422,
+            "yOff": 1.268,
+            "fwdOff": 0.944,
+            "dur": 0.28,
+            "beatU": 0.22
+          },
+          "bestMethod": "fitted"
+        }
+      ],
+      "dynamics": {
+        "inertiaKgM2": 0.6998,
+        "peakTipSpeedMs": 48.01,
+        "peakAngVelRadS": 35.16,
+        "peakKineticEnergyJ": 432.49,
+        "peakBrakingTorqueNm": 438.79,
+        "snapBackDetected": false,
+        "snapBackAngleDeg": 139.2,
+        "snapBackIndex": 7,
+        "speeds": [
+          8.36,
+          8.86,
+          8.37,
+          7.14,
+          5.07,
+          2.02,
+          18.63,
+          32.68,
+          44.26,
+          48.01,
+          38.84,
+          19.45,
+          3.07,
+          9.01,
+          17.42,
+          25.84,
+          32.67,
+          35.68,
+          32.21,
+          25.44,
+          16.11,
+          4.4,
+          5.14,
+          7.1,
+          8.75,
+          9.93,
+          11.39,
+          11.72,
+          11.38,
+          10.41
+        ]
+      }
+    },
+    {
+      "stage": 8,
+      "name": "Grand Outward X-Scissors",
+      "beats": [
+        {
+          "beatIdx": 0,
+          "hand": "R",
+          "win": [
+            0.22,
+            0.44
+          ],
+          "onsetU": 0.22,
+          "methods": {
+            "current": {
+              "meanTipErrorM": 0.569,
+              "maxTipErrorM": 1.292,
+              "centroidOffsetM": [
+                0.309,
+                -0.209,
+                1.573
+              ],
+              "centroidOffsetLenM": 1.617,
+              "radiusErrorM": -0.13,
+              "alignDeg": 8.4,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0.07,
+              "score": 0,
+              "pass": false
+            },
+            "fitted": {
+              "meanTipErrorM": 0.659,
+              "maxTipErrorM": 1.577,
+              "centroidOffsetM": [
+                0,
+                0,
+                0
+              ],
+              "centroidOffsetLenM": 0,
+              "radiusErrorM": 0.509,
+              "alignDeg": 0,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 0,
+              "pass": false
+            },
+            "blade3pt": {
+              "meanTipErrorM": 0.045,
+              "maxTipErrorM": 0.073,
+              "centroidOffsetM": [
+                0.084,
+                0.003,
+                -0.128
+              ],
+              "centroidOffsetLenM": 0.153,
+              "radiusErrorM": -0.002,
+              "alignDeg": 0.7,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 89.5,
+              "pass": true
+            }
+          },
+          "fittedSpec": {
+            "yawOff": -2.164,
+            "roll": -0.044,
+            "pitch": 0.068,
+            "spinDir": 1,
+            "radius": 1.62,
+            "offX": -0.329,
+            "yOff": 1.181,
+            "fwdOff": -1.389,
+            "dur": 0.3,
+            "beatU": 0.22
+          },
+          "bestMethod": "blade3pt"
+        },
+        {
+          "beatIdx": 1,
+          "hand": "R",
+          "win": [
+            0.52,
+            0.66
+          ],
+          "onsetU": 0.52,
+          "methods": {
+            "current": {
+              "meanTipErrorM": 0.81,
+              "maxTipErrorM": 0.916,
+              "centroidOffsetM": [
+                -1.236,
+                0.037,
+                -0.161
+              ],
+              "centroidOffsetLenM": 1.248,
+              "radiusErrorM": 0.392,
+              "alignDeg": 86.1,
+              "spinMatch": false,
+              "groundPenM": 0,
+              "timingLagU": -0.3,
+              "score": 0,
+              "pass": false
+            },
+            "fitted": {
+              "meanTipErrorM": 0.487,
+              "maxTipErrorM": 0.795,
+              "centroidOffsetM": [
+                0,
+                0,
+                0
+              ],
+              "centroidOffsetLenM": 0,
+              "radiusErrorM": 0.443,
+              "alignDeg": 0,
+              "spinMatch": true,
+              "groundPenM": 0.351,
+              "timingLagU": 0,
+              "score": 3.5,
+              "pass": false
+            },
+            "blade3pt": {
+              "meanTipErrorM": 0.404,
+              "maxTipErrorM": 0.686,
+              "centroidOffsetM": [
+                0.142,
+                0.427,
+                -0.27
+              ],
+              "centroidOffsetLenM": 0.525,
+              "radiusErrorM": 0.162,
+              "alignDeg": 4.6,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 23.8,
+              "pass": false
+            }
+          },
+          "fittedSpec": {
+            "yawOff": -2.269,
+            "roll": 0.606,
+            "pitch": -1.5,
+            "spinDir": 1,
+            "radius": 0.85,
+            "offX": 1.295,
+            "yOff": 0.581,
+            "fwdOff": 0.596,
+            "dur": 0.42,
+            "beatU": 0.52
+          },
+          "bestMethod": "blade3pt"
+        }
+      ],
+      "dynamics": {
+        "inertiaKgM2": 0.6998,
+        "peakTipSpeedMs": 41.96,
+        "peakAngVelRadS": 25.6,
+        "peakKineticEnergyJ": 229.31,
+        "peakBrakingTorqueNm": 464.76,
+        "snapBackDetected": true,
+        "snapBackAngleDeg": 137.3,
+        "snapBackIndex": 19,
+        "speeds": [
+          17.17,
+          17.64,
+          16.87,
+          14.53,
+          12.73,
+          10,
+          17.26,
+          24.79,
+          31.7,
+          37.57,
+          41.96,
+          38.36,
+          32.33,
+          31.29,
+          33.38,
+          34.76,
+          30.98,
+          21.06,
+          19.83,
+          26.8,
+          27.53,
+          24,
+          16.83,
+          5.01,
+          2,
+          2.55,
+          2.96,
+          3.18,
+          3.2,
+          3.01
+        ]
+      }
+    },
+    {
+      "stage": 9,
+      "name": "Starburst Stream",
+      "beats": [
+        {
+          "beatIdx": 0,
+          "hand": "R",
+          "win": [
+            0.14,
+            0.26
+          ],
+          "onsetU": 0.14,
+          "methods": {
+            "current": {
+              "meanTipErrorM": 0.214,
+              "maxTipErrorM": 0.373,
+              "centroidOffsetM": [
+                0.047,
+                0.563,
+                -0.767
+              ],
+              "centroidOffsetLenM": 0.953,
+              "radiusErrorM": 0.015,
+              "alignDeg": 0.6,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 44.8,
+              "pass": false
+            },
+            "fitted": {
+              "meanTipErrorM": 0.29,
+              "maxTipErrorM": 0.528,
+              "centroidOffsetM": [
+                0,
+                0,
+                0
+              ],
+              "centroidOffsetLenM": 0,
+              "radiusErrorM": 0.068,
+              "alignDeg": 0,
+              "spinMatch": true,
+              "groundPenM": 0.051,
+              "timingLagU": 0,
+              "score": 53.1,
+              "pass": false
+            },
+            "blade3pt": {
+              "meanTipErrorM": 1.126,
+              "maxTipErrorM": 1.945,
+              "centroidOffsetM": [
+                -1.234,
+                0.128,
+                -0.278
+              ],
+              "centroidOffsetLenM": 1.271,
+              "radiusErrorM": -0.096,
+              "alignDeg": 32.7,
+              "spinMatch": false,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 0,
+              "pass": false
+            }
+          },
+          "fittedSpec": {
+            "yawOff": 2.234,
+            "roll": 0.306,
+            "pitch": -0.367,
+            "spinDir": -1,
+            "radius": 0.85,
+            "offX": -0.007,
+            "yOff": 0.33,
+            "fwdOff": 1.068,
+            "dur": 0.24,
+            "beatU": 0.14
+          },
+          "bestMethod": "fitted"
+        },
+        {
+          "beatIdx": 1,
+          "hand": "R",
+          "win": [
+            0.28,
+            0.42
+          ],
+          "onsetU": 0.28,
+          "methods": {
+            "current": {
+              "meanTipErrorM": 0.399,
+              "maxTipErrorM": 1.354,
+              "centroidOffsetM": [
+                -0.673,
+                -0.026,
+                1.344
+              ],
+              "centroidOffsetLenM": 1.503,
+              "radiusErrorM": -0.226,
+              "alignDeg": 0.6,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": -0.14,
+              "score": 0,
+              "pass": false
+            },
+            "fitted": {
+              "meanTipErrorM": 0.946,
+              "maxTipErrorM": 1.618,
+              "centroidOffsetM": [
+                0,
+                0,
+                0
+              ],
+              "centroidOffsetLenM": 0.001,
+              "radiusErrorM": 0.547,
+              "alignDeg": 0,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 0,
+              "pass": false
+            },
+            "blade3pt": {
+              "meanTipErrorM": 0.229,
+              "maxTipErrorM": 0.577,
+              "centroidOffsetM": [
+                -0.959,
+                -0.188,
+                -0.281
+              ],
+              "centroidOffsetLenM": 1.016,
+              "radiusErrorM": -0.032,
+              "alignDeg": 5.6,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 29.5,
+              "pass": false
+            }
+          },
+          "fittedSpec": {
+            "yawOff": -2.164,
+            "roll": -0.129,
+            "pitch": 0.116,
+            "spinDir": 1,
+            "radius": 1.73,
+            "offX": 0.667,
+            "yOff": 0.987,
+            "fwdOff": -1.172,
+            "dur": 0.25,
+            "beatU": 0.28
+          },
+          "bestMethod": "blade3pt"
+        },
+        {
+          "beatIdx": 2,
+          "hand": "R",
+          "win": [
+            0.46,
+            0.6
+          ],
+          "onsetU": 0.46,
+          "methods": {
+            "current": {
+              "meanTipErrorM": 1.817,
+              "maxTipErrorM": 2.063,
+              "centroidOffsetM": [
+                0.16,
+                0.313,
+                1.621
+              ],
+              "centroidOffsetLenM": 1.659,
+              "radiusErrorM": -0.006,
+              "alignDeg": 0.4,
+              "spinMatch": true,
+              "groundPenM": 0.169,
+              "timingLagU": -0.32,
+              "score": 0,
+              "pass": false
+            },
+            "fitted": {
+              "meanTipErrorM": 0.48,
+              "maxTipErrorM": 0.825,
+              "centroidOffsetM": [
+                0,
+                0,
+                0
+              ],
+              "centroidOffsetLenM": 0.001,
+              "radiusErrorM": 0.397,
+              "alignDeg": 0,
+              "spinMatch": true,
+              "groundPenM": 0.046,
+              "timingLagU": 0,
+              "score": 21.8,
+              "pass": false
+            },
+            "blade3pt": {
+              "meanTipErrorM": 0.62,
+              "maxTipErrorM": 1.061,
+              "centroidOffsetM": [
+                0.691,
+                0.083,
+                -0.061
+              ],
+              "centroidOffsetLenM": 0.699,
+              "radiusErrorM": 0.133,
+              "alignDeg": 2.3,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 0,
+              "pass": false
+            }
+          },
+          "fittedSpec": {
+            "yawOff": 2.304,
+            "roll": 0.695,
+            "pitch": -0.46,
+            "spinDir": -1,
+            "radius": 0.85,
+            "offX": -0.146,
+            "yOff": 0.526,
+            "fwdOff": -1.324,
+            "dur": 0.26,
+            "beatU": 0.46
+          },
+          "bestMethod": "fitted"
+        },
+        {
+          "beatIdx": 3,
+          "hand": "R",
+          "win": [
+            0.64,
+            0.76
+          ],
+          "onsetU": 0.64,
+          "methods": {
+            "current": {
+              "meanTipErrorM": 0.524,
+              "maxTipErrorM": 0.728,
+              "centroidOffsetM": [
+                -1.073,
+                0.658,
+                -0.332
+              ],
+              "centroidOffsetLenM": 1.302,
+              "radiusErrorM": 0.249,
+              "alignDeg": 0.9,
+              "spinMatch": true,
+              "groundPenM": 0.278,
+              "timingLagU": -0.5,
+              "score": 0,
+              "pass": false
+            },
+            "fitted": {
+              "meanTipErrorM": 0.448,
+              "maxTipErrorM": 0.722,
+              "centroidOffsetM": [
+                0,
+                0,
+                0
+              ],
+              "centroidOffsetLenM": 0,
+              "radiusErrorM": 0.303,
+              "alignDeg": 0,
+              "spinMatch": true,
+              "groundPenM": 0.263,
+              "timingLagU": 0,
+              "score": 17.1,
+              "pass": false
+            },
+            "blade3pt": {
+              "meanTipErrorM": 0.323,
+              "maxTipErrorM": 0.563,
+              "centroidOffsetM": [
+                0.268,
+                0.201,
+                -0.467
+              ],
+              "centroidOffsetLenM": 0.574,
+              "radiusErrorM": 0.105,
+              "alignDeg": 86.6,
+              "spinMatch": false,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 0,
+              "pass": false
+            }
+          },
+          "fittedSpec": {
+            "yawOff": -2.059,
+            "roll": 0.36,
+            "pitch": -0.551,
+            "spinDir": 1,
+            "radius": 0.85,
+            "offX": 1.054,
+            "yOff": 0.3,
+            "fwdOff": 0.716,
+            "dur": 0.42,
+            "beatU": 0.64
+          },
+          "bestMethod": "fitted"
+        }
+      ],
+      "dynamics": {
+        "inertiaKgM2": 0.6998,
+        "peakTipSpeedMs": 56.61,
+        "peakAngVelRadS": 44.2,
+        "peakKineticEnergyJ": 683.76,
+        "peakBrakingTorqueNm": 527.81,
+        "snapBackDetected": true,
+        "snapBackAngleDeg": 170.8,
+        "snapBackIndex": 7,
+        "speeds": [
+          21.11,
+          25.18,
+          14.3,
+          28.79,
+          56.61,
+          22.56,
+          22.76,
+          42.44,
+          55.48,
+          52.47,
+          27.6,
+          4.19,
+          20.26,
+          25.06,
+          19.04,
+          6.84,
+          12.56,
+          21.75,
+          26.07,
+          25.29,
+          19.43,
+          5.5,
+          16.87,
+          22.38,
+          17.89,
+          7.41,
+          9.84,
+          13.51,
+          13.36,
+          11.21
+        ]
+      }
+    },
+    {
+      "stage": 10,
+      "name": "Eclipse Dive",
+      "beats": [
+        {
+          "beatIdx": 0,
+          "hand": "R",
+          "win": [
+            0.42,
+            0.6
+          ],
+          "onsetU": 0.42,
+          "methods": {
+            "current": {
+              "meanTipErrorM": 0.294,
+              "maxTipErrorM": 0.394,
+              "centroidOffsetM": [
+                -0.287,
+                -0.402,
+                -1.035
+              ],
+              "centroidOffsetLenM": 1.147,
+              "radiusErrorM": 0.19,
+              "alignDeg": 0.8,
+              "spinMatch": true,
+              "groundPenM": 1.052,
+              "timingLagU": 0.02,
+              "score": 0,
+              "pass": false
+            },
+            "fitted": {
+              "meanTipErrorM": 0.403,
+              "maxTipErrorM": 0.652,
+              "centroidOffsetM": [
+                0,
+                0,
+                0
+              ],
+              "centroidOffsetLenM": 0.001,
+              "radiusErrorM": 0.344,
+              "alignDeg": 0,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 38.2,
+              "pass": false
+            },
+            "blade3pt": {
+              "meanTipErrorM": 0.027,
+              "maxTipErrorM": 0.06,
+              "centroidOffsetM": [
+                0.045,
+                0.285,
+                0.01
+              ],
+              "centroidOffsetLenM": 0.289,
+              "radiusErrorM": -0.018,
+              "alignDeg": 55.8,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 51.7,
+              "pass": false
+            }
+          },
+          "fittedSpec": {
+            "yawOff": -1.326,
+            "roll": -0.655,
+            "pitch": 1.473,
+            "spinDir": 1,
+            "radius": 0.9,
+            "offX": 0.328,
+            "yOff": 1.071,
+            "fwdOff": 1.448,
+            "dur": 0.42,
+            "beatU": 0.42
+          },
+          "bestMethod": "blade3pt"
+        }
+      ],
+      "dynamics": {
+        "inertiaKgM2": 0.6998,
+        "peakTipSpeedMs": 49.87,
+        "peakAngVelRadS": 199.49,
+        "peakKineticEnergyJ": 13925.75,
+        "peakBrakingTorqueNm": 4013.59,
+        "snapBackDetected": false,
+        "snapBackAngleDeg": 101.4,
+        "snapBackIndex": 7,
+        "speeds": [
+          4.31,
+          4.31,
+          3.04,
+          1.19,
+          27.97,
+          37.81,
+          33.28,
+          49.87,
+          37.89,
+          12.62,
+          7.67,
+          11.18,
+          16.27,
+          18.64,
+          16.54,
+          9.47,
+          2.92,
+          1.71,
+          2.14,
+          3.33,
+          4.49,
+          5.45,
+          6.19,
+          6.68,
+          6.94,
+          6.96,
+          6.77,
+          6.38,
+          5.8,
+          5.06
+        ]
+      }
+    },
+    {
+      "stage": 11,
+      "name": "Rising Twin-Fang",
+      "beats": [
+        {
+          "beatIdx": 0,
+          "hand": "R",
+          "win": [
+            0.22,
+            0.38
+          ],
+          "onsetU": 0.22,
+          "methods": {
+            "current": {
+              "meanTipErrorM": 1.202,
+              "maxTipErrorM": 1.657,
+              "centroidOffsetM": [
+                -0.478,
+                -0.633,
+                -0.335
+              ],
+              "centroidOffsetLenM": 0.861,
+              "radiusErrorM": 0.288,
+              "alignDeg": 0.8,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0.04,
+              "score": 0,
+              "pass": false
+            },
+            "fitted": {
+              "meanTipErrorM": 0.362,
+              "maxTipErrorM": 0.648,
+              "centroidOffsetM": [
+                0,
+                0,
+                0
+              ],
+              "centroidOffsetLenM": 0,
+              "radiusErrorM": 0.179,
+              "alignDeg": 0,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 44.1,
+              "pass": false
+            },
+            "blade3pt": {
+              "meanTipErrorM": 0.71,
+              "maxTipErrorM": 1.299,
+              "centroidOffsetM": [
+                -0.444,
+                0.386,
+                -0.489
+              ],
+              "centroidOffsetLenM": 0.765,
+              "radiusErrorM": 0.069,
+              "alignDeg": 83.9,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 0,
+              "pass": false
+            }
+          },
+          "fittedSpec": {
+            "yawOff": -2.269,
+            "roll": -0.086,
+            "pitch": -0.489,
+            "spinDir": 1,
+            "radius": 0.85,
+            "offX": 0.442,
+            "yOff": 1.846,
+            "fwdOff": 0.669,
+            "dur": 0.26,
+            "beatU": 0.22
+          },
+          "bestMethod": "fitted"
+        },
+        {
+          "beatIdx": 1,
+          "hand": "R",
+          "win": [
+            0.4,
+            0.54
+          ],
+          "onsetU": 0.4,
+          "methods": {
+            "current": {
+              "meanTipErrorM": 0.253,
+              "maxTipErrorM": 0.284,
+              "centroidOffsetM": [
+                -0.249,
+                -0.709,
+                1.323
+              ],
+              "centroidOffsetLenM": 1.521,
+              "radiusErrorM": 0.004,
+              "alignDeg": 0.3,
+              "spinMatch": true,
+              "groundPenM": 0.358,
+              "timingLagU": -0.18,
+              "score": 3.9,
+              "pass": false
+            },
+            "fitted": {
+              "meanTipErrorM": 0.609,
+              "maxTipErrorM": 0.801,
+              "centroidOffsetM": [
+                0,
+                0,
+                0
+              ],
+              "centroidOffsetLenM": 0.001,
+              "radiusErrorM": 0.478,
+              "alignDeg": 0,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 15.7,
+              "pass": false
+            },
+            "blade3pt": {
+              "meanTipErrorM": 0.033,
+              "maxTipErrorM": 0.065,
+              "centroidOffsetM": [
+                -0.047,
+                0.246,
+                0.282
+              ],
+              "centroidOffsetLenM": 0.377,
+              "radiusErrorM": -0.018,
+              "alignDeg": 16.5,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 74.5,
+              "pass": false
+            }
+          },
+          "fittedSpec": {
+            "yawOff": 1.466,
+            "roll": -0.941,
+            "pitch": -1.524,
+            "spinDir": -1,
+            "radius": 0.85,
+            "offX": 0.234,
+            "yOff": 2.033,
+            "fwdOff": -0.955,
+            "dur": 0.3,
+            "beatU": 0.4
+          },
+          "bestMethod": "blade3pt"
+        }
+      ],
+      "dynamics": {
+        "inertiaKgM2": 0.6998,
+        "peakTipSpeedMs": 48.98,
+        "peakAngVelRadS": 41.53,
+        "peakKineticEnergyJ": 603.54,
+        "peakBrakingTorqueNm": 734.03,
+        "snapBackDetected": true,
+        "snapBackAngleDeg": 97.6,
+        "snapBackIndex": 16,
+        "speeds": [
+          8.17,
+          8.4,
+          8.72,
+          8.58,
+          6.39,
+          1.84,
+          27.14,
+          43.94,
+          42.35,
+          16.9,
+          39.23,
+          48.98,
+          42.75,
+          25.28,
+          3.56,
+          1.84,
+          2.66,
+          3.56,
+          4.4,
+          5.16,
+          5.83,
+          6.39,
+          6.83,
+          7.15,
+          7.34,
+          7.38,
+          7.27,
+          7,
+          6.56,
+          5.96
+        ]
+      }
+    },
+    {
+      "stage": 12,
+      "name": "Klum Tri Pop Breaker",
+      "beats": [
+        {
+          "beatIdx": 0,
+          "hand": "R",
+          "win": [
+            0.2,
+            0.34
+          ],
+          "onsetU": 0.21,
+          "methods": {
+            "current": {
+              "meanTipErrorM": 0.849,
+              "maxTipErrorM": 1.782,
+              "centroidOffsetM": [
+                -0.953,
+                0.153,
+                -0.282
+              ],
+              "centroidOffsetLenM": 1.005,
+              "radiusErrorM": 0.095,
+              "alignDeg": 0.8,
+              "spinMatch": true,
+              "groundPenM": 0.484,
+              "timingLagU": -0.012,
+              "score": 0,
+              "pass": false
+            },
+            "fitted": {
+              "meanTipErrorM": 0.506,
+              "maxTipErrorM": 0.852,
+              "centroidOffsetM": [
+                0,
+                0,
+                0
+              ],
+              "centroidOffsetLenM": 0.001,
+              "radiusErrorM": 0.132,
+              "alignDeg": 0,
+              "spinMatch": true,
+              "groundPenM": 0.295,
+              "timingLagU": -0.002,
+              "score": 8.6,
+              "pass": false
+            },
+            "blade3pt": {
+              "meanTipErrorM": 0.356,
+              "maxTipErrorM": 1.236,
+              "centroidOffsetM": [
+                -0.109,
+                0.304,
+                -0.334
+              ],
+              "centroidOffsetLenM": 0.464,
+              "radiusErrorM": 0.054,
+              "alignDeg": 23.4,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 0,
+              "pass": false
+            }
+          },
+          "fittedSpec": {
+            "yawOff": -2.513,
+            "roll": 0.051,
+            "pitch": -1.106,
+            "spinDir": 1,
+            "radius": 1.1,
+            "offX": 0.904,
+            "yOff": 0.781,
+            "fwdOff": 0.524,
+            "dur": 0.24,
+            "beatU": 0.21
+          },
+          "bestMethod": "fitted"
+        },
+        {
+          "beatIdx": 1,
+          "hand": "R",
+          "win": [
+            0.34,
+            0.48
+          ],
+          "onsetU": 0.34,
+          "methods": {
+            "current": {
+              "meanTipErrorM": 0.231,
+              "maxTipErrorM": 0.294,
+              "centroidOffsetM": [
+                0.817,
+                0.276,
+                -0.69
+              ],
+              "centroidOffsetLenM": 1.104,
+              "radiusErrorM": -0.05,
+              "alignDeg": 0,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": -0.14,
+              "score": 37.7,
+              "pass": false
+            },
+            "fitted": {
+              "meanTipErrorM": 0.432,
+              "maxTipErrorM": 0.557,
+              "centroidOffsetM": [
+                0,
+                0,
+                0
+              ],
+              "centroidOffsetLenM": 0.001,
+              "radiusErrorM": 0.277,
+              "alignDeg": 0,
+              "spinMatch": true,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 41.8,
+              "pass": false
+            },
+            "blade3pt": {
+              "meanTipErrorM": 0.268,
+              "maxTipErrorM": 0.647,
+              "centroidOffsetM": [
+                0.615,
+                -0.216,
+                0.324
+              ],
+              "centroidOffsetLenM": 0.728,
+              "radiusErrorM": 0.022,
+              "alignDeg": 1.4,
+              "spinMatch": false,
+              "groundPenM": 0,
+              "timingLagU": 0,
+              "score": 9,
+              "pass": false
+            }
+          },
+          "fittedSpec": {
+            "yawOff": -2.199,
+            "roll": -0.154,
+            "pitch": -0.31,
+            "spinDir": 1,
+            "radius": 0.94,
+            "offX": -0.854,
+            "yOff": 0.621,
+            "fwdOff": 1.004,
+            "dur": 0.26,
+            "beatU": 0.34
+          },
+          "bestMethod": "fitted"
+        },
+        {
+          "beatIdx": 2,
+          "hand": "R",
+          "win": [
+            0.52,
+            0.64
+          ],
+          "onsetU": 0.52,
+          "methods": {
+            "current": {
+              "meanTipErrorM": 1.304,
+              "maxTipErrorM": 1.508,
+              "centroidOffsetM": [
+                -0.251,
+                0.791,
+                -1.103
+              ],
+              "centroidOffsetLenM": 1.38,
+              "radiusErrorM": 0.164,
+              "alignDeg": 72.6,
+              "spinMatch": true,
+              "groundPenM": 0.915,
+              "timingLagU": -0.32,
+              "score": 0,
+              "pass": false
+            },
+            "fitted": {
+              "meanTipErrorM": 0.558,
+              "maxTipErrorM": 0.663,
+              "centroidOffsetM": [
+                0,
+                0,
+                0
+              ],
+              "centroidOffsetLenM": 0,
+              "radiusErrorM": 0.543,
+              "alignDeg": 0,
+              "spinMatch": true,
+              "groundPenM": 0.129,
+              "timingLagU": 0,
+              "score": 16.4,
+              "pass": false
+            },
+            "blade3pt": {
+              "meanTipErrorM": 0.094,
+              "maxTipErrorM": 0.309,
+              "centroidOffsetM": [
+                -0.158,
+                -0.139,
+                -0.083
+              ],
+              "centroidOffsetLenM": 0.226,
+              "radiusErrorM": 0.089,
+              "alignDeg": 80.4,
+              "spinMatch": true,
+              "groundPenM": 0.133,
+              "timingLagU": 0,
+              "score": 12.6,
+              "pass": false
+            }
+          },
+          "fittedSpec": {
+            "yawOff": 2.234,
+            "roll": 0.38,
+            "pitch": -0.278,
+            "spinDir": -1,
+            "radius": 0.85,
+            "offX": -0.033,
+            "yOff": 0.232,
+            "fwdOff": 1.498,
+            "dur": 0.4,
+            "beatU": 0.52
+          },
+          "bestMethod": "fitted"
+        }
+      ],
+      "dynamics": {
+        "inertiaKgM2": 0.6998,
+        "peakTipSpeedMs": 50.27,
+        "peakAngVelRadS": 45.6,
+        "peakKineticEnergyJ": 727.63,
+        "peakBrakingTorqueNm": 697.31,
+        "snapBackDetected": true,
+        "snapBackAngleDeg": 173.7,
+        "snapBackIndex": 14,
+        "speeds": [
+          5.67,
+          6.98,
+          6.84,
+          5.53,
+          4.07,
+          3.74,
+          36.96,
+          50.27,
+          21.9,
+          29.4,
+          37.17,
+          32.74,
+          8.25,
+          12.3,
+          17.81,
+          16.59,
+          11.48,
+          5.08,
+          4.4,
+          5.05,
+          5.64,
+          6.19,
+          6.68,
+          7.09,
+          7.41,
+          7.62,
+          7.67,
+          7.57,
+          7.31,
+          6.9
+        ]
+      }
+    }
+  ],
+  "guideCheck": {
+    "name": "Kesa-Giri Prototype (Move #1)",
+    "feasible": true,
+    "reachShellM": [
+      0.08,
+      0.493
+    ],
+    "allReachableR": true,
+    "allReachableL": true,
+    "maxReachExcessR": 0,
+    "maxReachExcessL": 0,
+    "groundClampCount": 0,
+    "elbowFlipCount": 0,
+    "clampedJoints": [
+      "eRRx"
+    ],
+    "dynamics": {
+      "inertiaKgM2": 0.6998,
+      "peakTipSpeedMs": 15.59,
+      "peakAngVelRadS": 21.13,
+      "peakKineticEnergyJ": 156.27,
+      "peakBrakingTorqueNm": 138.43,
+      "snapBackDetected": false,
+      "snapBackAngleDeg": 16.8,
+      "snapBackIndex": 10,
+      "speeds": [
+        0.39,
+        1.16,
+        1.92,
+        2.64,
+        3.33,
+        5.08,
+        12.71,
+        15.59,
+        15.04,
+        12.95,
+        9.54,
+        3.69,
+        1.45,
+        1.25,
+        1.06,
+        0.87,
+        0.7,
+        0.54,
+        0.39,
+        0.26,
+        0.15,
+        0.07,
+        0.01
+      ]
+    },
+    "hints": []
+  },
+  "summary": {
+    "totalBeats": 23,
+    "currentPass": 0,
+    "fittedPass": 0,
+    "blade3ptPass": 4,
+    "snapBackStages": [
+      2,
+      3,
+      6,
+      8,
+      9,
+      11,
+      12
+    ]
+  }
+}

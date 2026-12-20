@@ -1,0 +1,1528 @@
+{
+  "version": 1,
+  "total": 100,
+  "counts": {
+    "particles": 80,
+    "noise": 12,
+    "brushes": 4,
+    "packed": 4
+  },
+  "assets": [
+    {
+      "id": "particles/circle_01",
+      "path": "assets/vfx_library/particles/circle_01.png",
+      "category": "particles",
+      "tags": [
+        "circle",
+        "particles"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0512,
+      "contrast": 0.0903,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/circle_02",
+      "path": "assets/vfx_library/particles/circle_02.png",
+      "category": "particles",
+      "tags": [
+        "circle",
+        "particles"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0769,
+      "contrast": 0.2122,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/circle_03",
+      "path": "assets/vfx_library/particles/circle_03.png",
+      "category": "particles",
+      "tags": [
+        "circle",
+        "particles"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.1535,
+      "contrast": 0.2684,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/circle_04",
+      "path": "assets/vfx_library/particles/circle_04.png",
+      "category": "particles",
+      "tags": [
+        "circle",
+        "particles"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0271,
+      "contrast": 0.0597,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/circle_05",
+      "path": "assets/vfx_library/particles/circle_05.png",
+      "category": "particles",
+      "tags": [
+        "circle",
+        "particles"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0694,
+      "contrast": 0.1906,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/dirt_01",
+      "path": "assets/vfx_library/particles/dirt_01.png",
+      "category": "particles",
+      "tags": [
+        "dirt",
+        "particles"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.065,
+      "contrast": 0.1978,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/dirt_02",
+      "path": "assets/vfx_library/particles/dirt_02.png",
+      "category": "particles",
+      "tags": [
+        "dirt",
+        "particles"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.063,
+      "contrast": 0.1753,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/dirt_03",
+      "path": "assets/vfx_library/particles/dirt_03.png",
+      "category": "particles",
+      "tags": [
+        "dirt",
+        "particles"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.1485,
+      "contrast": 0.2232,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/fire_01",
+      "path": "assets/vfx_library/particles/fire_01.png",
+      "category": "particles",
+      "tags": [
+        "fire",
+        "particles"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0621,
+      "contrast": 0.171,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/fire_02",
+      "path": "assets/vfx_library/particles/fire_02.png",
+      "category": "particles",
+      "tags": [
+        "fire",
+        "particles"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0445,
+      "contrast": 0.1257,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/flame_01",
+      "path": "assets/vfx_library/particles/flame_01.png",
+      "category": "particles",
+      "tags": [
+        "flame",
+        "particles"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0264,
+      "contrast": 0.0648,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/flame_02",
+      "path": "assets/vfx_library/particles/flame_02.png",
+      "category": "particles",
+      "tags": [
+        "flame",
+        "particles"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0312,
+      "contrast": 0.0657,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/flame_03",
+      "path": "assets/vfx_library/particles/flame_03.png",
+      "category": "particles",
+      "tags": [
+        "flame",
+        "particles"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0209,
+      "contrast": 0.0477,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/flame_04",
+      "path": "assets/vfx_library/particles/flame_04.png",
+      "category": "particles",
+      "tags": [
+        "flame",
+        "particles"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0254,
+      "contrast": 0.043,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/flame_05",
+      "path": "assets/vfx_library/particles/flame_05.png",
+      "category": "particles",
+      "tags": [
+        "flame",
+        "particles"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0412,
+      "contrast": 0.1872,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/flame_06",
+      "path": "assets/vfx_library/particles/flame_06.png",
+      "category": "particles",
+      "tags": [
+        "flame",
+        "particles"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0369,
+      "contrast": 0.1742,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/flare_01",
+      "path": "assets/vfx_library/particles/flare_01.png",
+      "category": "particles",
+      "tags": [
+        "flare",
+        "particles"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0094,
+      "contrast": 0.0506,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/light_01",
+      "path": "assets/vfx_library/particles/light_01.png",
+      "category": "particles",
+      "tags": [
+        "light",
+        "particles"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.127,
+      "contrast": 0.1685,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/light_02",
+      "path": "assets/vfx_library/particles/light_02.png",
+      "category": "particles",
+      "tags": [
+        "light",
+        "particles"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.1409,
+      "contrast": 0.1927,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/light_03",
+      "path": "assets/vfx_library/particles/light_03.png",
+      "category": "particles",
+      "tags": [
+        "light",
+        "particles"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.2078,
+      "contrast": 0.2307,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/magic_01",
+      "path": "assets/vfx_library/particles/magic_01.png",
+      "category": "particles",
+      "tags": [
+        "magic",
+        "particles"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0101,
+      "contrast": 0.0557,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/magic_02",
+      "path": "assets/vfx_library/particles/magic_02.png",
+      "category": "particles",
+      "tags": [
+        "magic",
+        "particles"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0157,
+      "contrast": 0.0709,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/magic_03",
+      "path": "assets/vfx_library/particles/magic_03.png",
+      "category": "particles",
+      "tags": [
+        "magic",
+        "particles"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0946,
+      "contrast": 0.2532,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/magic_04",
+      "path": "assets/vfx_library/particles/magic_04.png",
+      "category": "particles",
+      "tags": [
+        "magic",
+        "particles"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0165,
+      "contrast": 0.0574,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/magic_05",
+      "path": "assets/vfx_library/particles/magic_05.png",
+      "category": "particles",
+      "tags": [
+        "magic",
+        "particles"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0869,
+      "contrast": 0.2173,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/muzzle_01",
+      "path": "assets/vfx_library/particles/muzzle_01.png",
+      "category": "particles",
+      "tags": [
+        "muzzle",
+        "particles"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0944,
+      "contrast": 0.2506,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/muzzle_02",
+      "path": "assets/vfx_library/particles/muzzle_02.png",
+      "category": "particles",
+      "tags": [
+        "muzzle",
+        "particles"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0862,
+      "contrast": 0.2557,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/muzzle_03",
+      "path": "assets/vfx_library/particles/muzzle_03.png",
+      "category": "particles",
+      "tags": [
+        "muzzle",
+        "particles"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0821,
+      "contrast": 0.2484,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/muzzle_04",
+      "path": "assets/vfx_library/particles/muzzle_04.png",
+      "category": "particles",
+      "tags": [
+        "muzzle",
+        "particles"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0889,
+      "contrast": 0.2589,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/muzzle_05",
+      "path": "assets/vfx_library/particles/muzzle_05.png",
+      "category": "particles",
+      "tags": [
+        "muzzle",
+        "particles"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0615,
+      "contrast": 0.2136,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/scorch_01",
+      "path": "assets/vfx_library/particles/scorch_01.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "scorch"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0331,
+      "contrast": 0.1351,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/scorch_02",
+      "path": "assets/vfx_library/particles/scorch_02.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "scorch"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0394,
+      "contrast": 0.1473,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/scorch_03",
+      "path": "assets/vfx_library/particles/scorch_03.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "scorch"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0604,
+      "contrast": 0.1595,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/scratch_01",
+      "path": "assets/vfx_library/particles/scratch_01.png",
+      "category": "particles",
+      "tags": [
+        "particles"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.023,
+      "contrast": 0.1052,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/slash_01",
+      "path": "assets/vfx_library/particles/slash_01.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "slash"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0264,
+      "contrast": 0.1041,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/slash_02",
+      "path": "assets/vfx_library/particles/slash_02.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "slash"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0354,
+      "contrast": 0.1247,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/slash_03",
+      "path": "assets/vfx_library/particles/slash_03.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "slash"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0349,
+      "contrast": 0.1676,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/slash_04",
+      "path": "assets/vfx_library/particles/slash_04.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "slash"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0461,
+      "contrast": 0.1913,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/smoke_01",
+      "path": "assets/vfx_library/particles/smoke_01.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "smoke"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0433,
+      "contrast": 0.0888,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/smoke_02",
+      "path": "assets/vfx_library/particles/smoke_02.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "smoke"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0471,
+      "contrast": 0.1043,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/smoke_03",
+      "path": "assets/vfx_library/particles/smoke_03.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "smoke"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0201,
+      "contrast": 0.0702,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/smoke_04",
+      "path": "assets/vfx_library/particles/smoke_04.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "smoke"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.083,
+      "contrast": 0.1305,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/smoke_05",
+      "path": "assets/vfx_library/particles/smoke_05.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "smoke"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0446,
+      "contrast": 0.0884,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/smoke_06",
+      "path": "assets/vfx_library/particles/smoke_06.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "smoke"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0398,
+      "contrast": 0.1032,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/smoke_07",
+      "path": "assets/vfx_library/particles/smoke_07.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "smoke"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0806,
+      "contrast": 0.1315,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/smoke_08",
+      "path": "assets/vfx_library/particles/smoke_08.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "smoke"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.085,
+      "contrast": 0.1309,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/smoke_09",
+      "path": "assets/vfx_library/particles/smoke_09.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "smoke"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.1072,
+      "contrast": 0.1687,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/smoke_10",
+      "path": "assets/vfx_library/particles/smoke_10.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "smoke"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.1067,
+      "contrast": 0.1625,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/spark_01",
+      "path": "assets/vfx_library/particles/spark_01.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "spark"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0376,
+      "contrast": 0.1299,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/spark_02",
+      "path": "assets/vfx_library/particles/spark_02.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "spark"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.063,
+      "contrast": 0.1794,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/spark_03",
+      "path": "assets/vfx_library/particles/spark_03.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "spark"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0106,
+      "contrast": 0.054,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/spark_04",
+      "path": "assets/vfx_library/particles/spark_04.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "spark"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0115,
+      "contrast": 0.046,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/spark_05",
+      "path": "assets/vfx_library/particles/spark_05.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "spark"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0246,
+      "contrast": 0.1284,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/spark_06",
+      "path": "assets/vfx_library/particles/spark_06.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "spark"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0326,
+      "contrast": 0.1465,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/spark_07",
+      "path": "assets/vfx_library/particles/spark_07.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "spark"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0284,
+      "contrast": 0.1058,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/star_01",
+      "path": "assets/vfx_library/particles/star_01.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "star"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0253,
+      "contrast": 0.1032,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/star_02",
+      "path": "assets/vfx_library/particles/star_02.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "star"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0277,
+      "contrast": 0.1032,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/star_03",
+      "path": "assets/vfx_library/particles/star_03.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "star"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0047,
+      "contrast": 0.013,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/star_04",
+      "path": "assets/vfx_library/particles/star_04.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "star"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0124,
+      "contrast": 0.0659,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/star_05",
+      "path": "assets/vfx_library/particles/star_05.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "star"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0287,
+      "contrast": 0.0979,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/star_06",
+      "path": "assets/vfx_library/particles/star_06.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "star"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0403,
+      "contrast": 0.1647,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/star_07",
+      "path": "assets/vfx_library/particles/star_07.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "star"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0347,
+      "contrast": 0.1529,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/star_08",
+      "path": "assets/vfx_library/particles/star_08.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "star"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0211,
+      "contrast": 0.1167,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/star_09",
+      "path": "assets/vfx_library/particles/star_09.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "star"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0896,
+      "contrast": 0.226,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/symbol_01",
+      "path": "assets/vfx_library/particles/symbol_01.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "symbol"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0288,
+      "contrast": 0.1166,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/symbol_02",
+      "path": "assets/vfx_library/particles/symbol_02.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "symbol"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0143,
+      "contrast": 0.0828,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/trace_01",
+      "path": "assets/vfx_library/particles/trace_01.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "trace"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0071,
+      "contrast": 0.055,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/trace_02",
+      "path": "assets/vfx_library/particles/trace_02.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "trace"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0073,
+      "contrast": 0.0556,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/trace_03",
+      "path": "assets/vfx_library/particles/trace_03.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "trace"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0113,
+      "contrast": 0.0786,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/trace_04",
+      "path": "assets/vfx_library/particles/trace_04.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "trace"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0127,
+      "contrast": 0.0666,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/trace_05",
+      "path": "assets/vfx_library/particles/trace_05.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "trace"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0184,
+      "contrast": 0.0839,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/trace_06",
+      "path": "assets/vfx_library/particles/trace_06.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "trace"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0276,
+      "contrast": 0.123,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/trace_07",
+      "path": "assets/vfx_library/particles/trace_07.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "trace"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0261,
+      "contrast": 0.1202,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/twirl_01",
+      "path": "assets/vfx_library/particles/twirl_01.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "twirl"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0533,
+      "contrast": 0.1523,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/twirl_02",
+      "path": "assets/vfx_library/particles/twirl_02.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "twirl"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0285,
+      "contrast": 0.0884,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/twirl_03",
+      "path": "assets/vfx_library/particles/twirl_03.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "twirl"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0429,
+      "contrast": 0.1527,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/window_01",
+      "path": "assets/vfx_library/particles/window_01.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "window"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.3327,
+      "contrast": 0.4547,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/window_02",
+      "path": "assets/vfx_library/particles/window_02.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "window"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.3345,
+      "contrast": 0.4496,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/window_03",
+      "path": "assets/vfx_library/particles/window_03.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "window"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0702,
+      "contrast": 0.2343,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "particles/window_04",
+      "path": "assets/vfx_library/particles/window_04.png",
+      "category": "particles",
+      "tags": [
+        "particles",
+        "window"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.2997,
+      "contrast": 0.4352,
+      "license": "CC0",
+      "source": "Kenney Particle Pack"
+    },
+    {
+      "id": "noise/blue_noise_0",
+      "path": "assets/vfx_library/noise/blue_noise_0.png",
+      "category": "noise",
+      "tags": [
+        "blue",
+        "noise",
+        "tiling"
+      ],
+      "width": 256,
+      "height": 256,
+      "meanLuma": 0.5,
+      "contrast": 0.2898,
+      "license": "CC0",
+      "source": "Calinou Free Blue Noise"
+    },
+    {
+      "id": "noise/blue_noise_1",
+      "path": "assets/vfx_library/noise/blue_noise_1.png",
+      "category": "noise",
+      "tags": [
+        "blue",
+        "noise",
+        "tiling"
+      ],
+      "width": 256,
+      "height": 256,
+      "meanLuma": 0.5,
+      "contrast": 0.2898,
+      "license": "CC0",
+      "source": "Calinou Free Blue Noise"
+    },
+    {
+      "id": "noise/blue_noise_2",
+      "path": "assets/vfx_library/noise/blue_noise_2.png",
+      "category": "noise",
+      "tags": [
+        "blue",
+        "noise",
+        "tiling"
+      ],
+      "width": 256,
+      "height": 256,
+      "meanLuma": 0.5,
+      "contrast": 0.2898,
+      "license": "CC0",
+      "source": "Calinou Free Blue Noise"
+    },
+    {
+      "id": "noise/blue_noise_3",
+      "path": "assets/vfx_library/noise/blue_noise_3.png",
+      "category": "noise",
+      "tags": [
+        "blue",
+        "noise",
+        "tiling"
+      ],
+      "width": 256,
+      "height": 256,
+      "meanLuma": 0.5,
+      "contrast": 0.2898,
+      "license": "CC0",
+      "source": "Calinou Free Blue Noise"
+    },
+    {
+      "id": "noise/energy_streaks_512",
+      "path": "assets/vfx_library/noise/energy_streaks_512.png",
+      "category": "noise",
+      "tags": [
+        "noise",
+        "tiling"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.255,
+      "contrast": 0.271,
+      "license": "CC0",
+      "source": "Calinou / Procedural Seamless"
+    },
+    {
+      "id": "noise/fbm_clouds_512",
+      "path": "assets/vfx_library/noise/fbm_clouds_512.png",
+      "category": "noise",
+      "tags": [
+        "fbm",
+        "noise",
+        "tiling"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.4792,
+      "contrast": 0.1746,
+      "license": "CC0",
+      "source": "Calinou / Procedural Seamless"
+    },
+    {
+      "id": "noise/perlin_soft_512",
+      "path": "assets/vfx_library/noise/perlin_soft_512.png",
+      "category": "noise",
+      "tags": [
+        "noise",
+        "tiling"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.4884,
+      "contrast": 0.1923,
+      "license": "CC0",
+      "source": "Calinou / Procedural Seamless"
+    },
+    {
+      "id": "noise/ridged_plasma_512",
+      "path": "assets/vfx_library/noise/ridged_plasma_512.png",
+      "category": "noise",
+      "tags": [
+        "noise",
+        "ridged",
+        "tiling"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.4584,
+      "contrast": 0.1766,
+      "license": "CC0",
+      "source": "Calinou / Procedural Seamless"
+    },
+    {
+      "id": "noise/swirl_vortex_512",
+      "path": "assets/vfx_library/noise/swirl_vortex_512.png",
+      "category": "noise",
+      "tags": [
+        "noise",
+        "swirl",
+        "tiling"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.2407,
+      "contrast": 0.2582,
+      "license": "CC0",
+      "source": "Calinou / Procedural Seamless"
+    },
+    {
+      "id": "noise/turbulence_fine_512",
+      "path": "assets/vfx_library/noise/turbulence_fine_512.png",
+      "category": "noise",
+      "tags": [
+        "noise",
+        "tiling"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.4793,
+      "contrast": 0.1867,
+      "license": "CC0",
+      "source": "Calinou / Procedural Seamless"
+    },
+    {
+      "id": "noise/worley_cells_512",
+      "path": "assets/vfx_library/noise/worley_cells_512.png",
+      "category": "noise",
+      "tags": [
+        "cell",
+        "noise",
+        "tiling",
+        "worley"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.5798,
+      "contrast": 0.1832,
+      "license": "CC0",
+      "source": "Calinou / Procedural Seamless"
+    },
+    {
+      "id": "noise/worley_cracks_512",
+      "path": "assets/vfx_library/noise/worley_cracks_512.png",
+      "category": "noise",
+      "tags": [
+        "crack",
+        "noise",
+        "tiling",
+        "worley"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.1911,
+      "contrast": 0.29,
+      "license": "CC0",
+      "source": "Calinou / Procedural Seamless"
+    },
+    {
+      "id": "brushes/ink_splatter_arc_512",
+      "path": "assets/vfx_library/brushes/ink_splatter_arc_512.png",
+      "category": "brushes",
+      "tags": [
+        "brushes",
+        "ink"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0264,
+      "contrast": 0.1116,
+      "license": "CC0",
+      "source": "Procedural Sumi-e / Anime"
+    },
+    {
+      "id": "brushes/slash_anime_sharp_512",
+      "path": "assets/vfx_library/brushes/slash_anime_sharp_512.png",
+      "category": "brushes",
+      "tags": [
+        "anime",
+        "brushes",
+        "slash"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.1016,
+      "contrast": 0.2083,
+      "license": "CC0",
+      "source": "Procedural Sumi-e / Anime"
+    },
+    {
+      "id": "brushes/slash_double_edge_512",
+      "path": "assets/vfx_library/brushes/slash_double_edge_512.png",
+      "category": "brushes",
+      "tags": [
+        "brushes",
+        "slash"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0792,
+      "contrast": 0.187,
+      "license": "CC0",
+      "source": "Procedural Sumi-e / Anime"
+    },
+    {
+      "id": "brushes/slash_sumie_dry_512",
+      "path": "assets/vfx_library/brushes/slash_sumie_dry_512.png",
+      "category": "brushes",
+      "tags": [
+        "brushes",
+        "slash",
+        "sumie"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.1782,
+      "contrast": 0.2071,
+      "license": "CC0",
+      "source": "Procedural Sumi-e / Anime"
+    },
+    {
+      "id": "packed/pack_arcane_master",
+      "path": "assets/vfx_library/packed/pack_arcane_master.png",
+      "category": "packed",
+      "tags": [
+        "arcane",
+        "pack",
+        "packed"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.2082,
+      "contrast": 0.1113,
+      "license": "CC0",
+      "source": "Channel-Packed RGBA Master"
+    },
+    {
+      "id": "packed/pack_fire_master",
+      "path": "assets/vfx_library/packed/pack_fire_master.png",
+      "category": "packed",
+      "tags": [
+        "fire",
+        "pack",
+        "packed"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.2342,
+      "contrast": 0.1112,
+      "license": "CC0",
+      "source": "Channel-Packed RGBA Master"
+    },
+    {
+      "id": "packed/pack_slash_master",
+      "path": "assets/vfx_library/packed/pack_slash_master.png",
+      "category": "packed",
+      "tags": [
+        "pack",
+        "packed",
+        "slash"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.0307,
+      "contrast": 0.0777,
+      "license": "CC0",
+      "source": "Channel-Packed RGBA Master"
+    },
+    {
+      "id": "packed/pack_storm_master",
+      "path": "assets/vfx_library/packed/pack_storm_master.png",
+      "category": "packed",
+      "tags": [
+        "pack",
+        "packed",
+        "storm"
+      ],
+      "width": 512,
+      "height": 512,
+      "meanLuma": 0.1852,
+      "contrast": 0.1,
+      "license": "CC0",
+      "source": "Channel-Packed RGBA Master"
+    }
+  ]
+}

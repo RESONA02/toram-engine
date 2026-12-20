@@ -643,6 +643,7 @@
     noise:     { cat: "gen", title: "Noise",       color: "#4da3e8", hasInTex: false, hasInCol: false, hasOut: true,  defaults: { scale: 4.5, octaves: 3, seed: 2.3, contrast: 1.35 } },
     voronoi:   { cat: "gen", title: "เซลล์",       color: "#4da3e8", hasInTex: false, hasInCol: false, hasOut: true,  defaults: { cells: 6, invert: 0, edge: 0.18, seed: 3.1 } },
     gradient:  { cat: "gen", title: "ไล่ระดับ",    color: "#4da3e8", hasInTex: false, hasInCol: false, hasOut: true,  defaults: { mode: 0, inner: 0.18, outer: 0.85, power: 1.6 } },
+    lib_tex:   { cat: "gen", title: "รูปจากคลัง",  color: "#6cc490", hasInTex: false, hasInCol: false, hasOut: true,  defaults: { assetId: "brushes/slash_sumie_dry_512", channel: "luma", invert: 0, contrast: 1.0 } },
     warp:      { cat: "mod", title: "บิด UV",      color: "#e0af68", hasInTex: true,  hasInCol: false, hasOut: true,  defaults: { strength: 0.16, freq: 4.0, seed: 0.9, flow: 0.6 } },
     color:     { cat: "mod", title: "สีธาตุ",      color: "#d19a66", hasInTex: false, hasInCol: false, hasOut: true,  defaults: { hex: "#8e34f2", intensity: 1.35 } },
     layer3d:   { cat: "3d",  title: "ชั้น 3D",     color: "#7aa2f7", hasInTex: true,  hasInCol: true,  hasOut: true,  defaults: { shape: "crescent", blend: "add", radius: 1.48, widthMul: 0.82, pitch: 0.25, roll: 0.0, yawOff: 0.0, yOff: 0.0, spinDir: 1, delay: 0.0, dur: 0.42, intensity: 1.35, alpha: 1.0, hex: "#8e34f2" } },
@@ -761,7 +762,44 @@
 
   const maskCache = new Map();
   const gpuTexCache = new Map();
+  const libMaskCache = new Map();
+  const libLoading = new Set();
+  let libCatalog = [];
+  let libFilterCat = "all";
   let graphDirty = true;
+
+  function loadLibMask(assetId) {
+    if (!assetId || libMaskCache.has(assetId) || libLoading.has(assetId)) return;
+    const entry = libCatalog.find((e) => e.id === assetId);
+    const url = entry ? entry.path : `assets/vfx_library/${assetId}.png`;
+    libLoading.add(assetId);
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      const oc = document.createElement("canvas");
+      oc.width = TEX_SIZE; oc.height = TEX_SIZE;
+      const octx = oc.getContext("2d");
+      octx.drawImage(img, 0, 0, TEX_SIZE, TEX_SIZE);
+      const data = octx.getImageData(0, 0, TEX_SIZE, TEX_SIZE).data;
+      const r = new Float32Array(TEX_SIZE * TEX_SIZE);
+      const g = new Float32Array(TEX_SIZE * TEX_SIZE);
+      const b = new Float32Array(TEX_SIZE * TEX_SIZE);
+      const a = new Float32Array(TEX_SIZE * TEX_SIZE);
+      const luma = new Float32Array(TEX_SIZE * TEX_SIZE);
+      for (let i = 0; i < TEX_SIZE * TEX_SIZE; i++) {
+        const rr = data[i * 4] / 255, gg = data[i * 4 + 1] / 255, bb = data[i * 4 + 2] / 255, aa = data[i * 4 + 3] / 255;
+        r[i] = rr; g[i] = gg; b[i] = bb; a[i] = aa;
+        const lum = 0.299 * rr + 0.587 * gg + 0.114 * bb;
+        luma[i] = aa < 0.99 ? Math.max(lum * aa, aa * (lum > 0.95 ? 1 : 0.65)) : lum;
+      }
+      libMaskCache.set(assetId, { r, g, b, a, luma });
+      libLoading.delete(assetId);
+      markDirty();
+      refreshThumbs();
+    };
+    img.onerror = () => { libLoading.delete(assetId); };
+    img.src = url;
+  }
 
   // ===================== MATH & NOISE =====================
   const clamp = (v, a, b) => (v < a ? a : (v > b ? b : v));
@@ -891,6 +929,22 @@
           buf[y * TEX_SIZE + x] = clamp(Math.pow(clamp(val, 0, 1), p.power), 0, 1);
         }
       }
+    } else if (n.type === "lib_tex") {
+      const aid = p.assetId || "brushes/slash_sumie_dry_512";
+      const ch = p.channel || "luma";
+      const cached = libMaskCache.get(aid);
+      if (cached) {
+        const src = cached[ch] || cached.luma;
+        const inv = p.invert >= 0.5;
+        const con = Number.isFinite(p.contrast) ? p.contrast : 1.0;
+        for (let i = 0; i < TEX_SIZE * TEX_SIZE; i++) {
+          const val = inv ? (1.0 - src[i]) : src[i];
+          buf[i] = clamp(Math.pow(clamp(val, 0, 1), con), 0, 1);
+        }
+      } else {
+        loadLibMask(aid);
+        buf.fill(0.18);
+      }
     } else if (n.type === "warp") {
       const inc = getIncomingEdge(nodeId, "tex");
       const src = inc ? evalMask(inc.from, depth + 1) : null;
@@ -972,7 +1026,7 @@
   }
 
   function buildPalette() {
-    [["pal-gen", ["slash_arc", "brush", "noise", "voronoi", "gradient"]], ["pal-mod", ["warp", "color"]], ["pal-3d", ["layer3d"]]].forEach(([id, keys]) => {
+    [["pal-gen", ["slash_arc", "brush", "noise", "voronoi", "gradient", "lib_tex"]], ["pal-mod", ["warp", "color"]], ["pal-3d", ["layer3d"]]].forEach(([id, keys]) => {
       const w = $(id); w.innerHTML = "";
       for (const k of keys) {
         const d = NODE_DEFS[k];
@@ -1197,6 +1251,47 @@
       addProp(body, "Inner", p.inner, 0.0, 0.8, 0.02, (v) => { p.inner = v; onMut(); });
       addProp(body, "Outer", p.outer, 0.2, 1.0, 0.02, (v) => { p.outer = v; onMut(); });
       addProp(body, "Power", p.power, 0.5, 3.5, 0.05, (v) => { p.power = v; onMut(); });
+    } else if (n.type === "lib_tex") {
+      const catSel = document.createElement("select");
+      catSel.className = "ctrl-select";
+      catSel.style.cssText = "width:100%;margin-bottom:5px;";
+      for (const c of ["all", "brushes", "noise", "packed", "particles"]) {
+        const o = document.createElement("option");
+        o.value = c; o.textContent = "Cat: " + c;
+        if (c === libFilterCat) o.selected = true;
+        catSel.appendChild(o);
+      }
+      catSel.addEventListener("change", () => { libFilterCat = catSel.value; renderInspector(); });
+      body.appendChild(catSel);
+
+      const assetSel = document.createElement("select");
+      assetSel.className = "ctrl-select";
+      assetSel.style.cssText = "width:100%;margin-bottom:6px;";
+      const filtered = libFilterCat === "all" ? libCatalog : libCatalog.filter((e) => e.category === libFilterCat);
+      const list = filtered.length > 0 ? filtered : [{ id: p.assetId, category: "fallback" }];
+      for (const item of list) {
+        const o = document.createElement("option");
+        o.value = item.id; o.textContent = item.id;
+        if (item.id === p.assetId) o.selected = true;
+        assetSel.appendChild(o);
+      }
+      assetSel.addEventListener("change", () => { p.assetId = assetSel.value; loadLibMask(p.assetId); onMut(); });
+      body.appendChild(assetSel);
+
+      const chSel = document.createElement("select");
+      chSel.className = "ctrl-select";
+      chSel.style.cssText = "width:100%;margin-bottom:6px;";
+      for (const ch of ["luma", "r", "g", "b", "a"]) {
+        const o = document.createElement("option");
+        o.value = ch; o.textContent = "Channel: " + ch.toUpperCase();
+        if (ch === (p.channel || "luma")) o.selected = true;
+        chSel.appendChild(o);
+      }
+      chSel.addEventListener("change", () => { p.channel = chSel.value; onMut(); });
+      body.appendChild(chSel);
+
+      addProp(body, "Contrast", p.contrast, 0.4, 3.0, 0.05, (v) => { p.contrast = v; onMut(); });
+      addProp(body, "Invert", p.invert, 0, 1, 1, (v) => { p.invert = v; onMut(); });
     } else if (n.type === "warp") {
       addProp(body, "Strength", p.strength, 0.0, 0.5, 0.01, (v) => { p.strength = v; onMut(); });
       addProp(body, "Freq", p.freq, 1.0, 12.0, 0.2, (v) => { p.freq = v; onMut(); });
@@ -1591,6 +1686,9 @@
   };
 
   buildPalette(); buildElements();
+  fetch("assets/vfx_library/index.json").then((r) => r.json()).then((idx) => {
+    if (idx && Array.isArray(idx.assets)) { libCatalog = idx.assets; renderInspector(); }
+  }).catch(() => {});
   const qs = new URLSearchParams(window.location.search);
   if (qs.get("preset")) { activePreset = qs.get("preset"); $("preset-select").value = activePreset; graph = makePresetGraph(activePreset); const ls = getOutputLayers(); selectedNodeId = ls[0] ? ls[0].id : (graph.nodes[0]?.id || null); }
   if (qs.get("seed") !== null && Number.isFinite(Number(qs.get("seed")))) { effectSeed = Math.max(0, Math.round(Number(qs.get("seed")))); $("in-seed").value = String(effectSeed); }

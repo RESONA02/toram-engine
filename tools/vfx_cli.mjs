@@ -285,6 +285,26 @@ if (cmd === "list") {
     ? fs.readdirSync(PRESETS_DIR).filter((f) => f.endsWith(".json")).map((f) => `vfx_presets/${f}`)
     : [];
   console.log(JSON.stringify({ builtins: BUILTIN_PRESETS, elements: VALID_ELEMENTS, saved }, null, 2));
+} else if (cmd === "library") {
+  const idxPath = path.join(ROOT, "assets", "vfx_library", "index.json");
+  if (!fs.existsSync(idxPath)) {
+    console.log(JSON.stringify({ ok: false, error: "index.json not found — run python tools/build_vfx_library.py" }));
+    process.exit(1);
+  }
+  const idx = JSON.parse(fs.readFileSync(idxPath, "utf8"));
+  let items = idx.assets || [];
+  if (flags.cat) items = items.filter((e) => e.category === flags.cat);
+  if (flags.tag) {
+    const kw = String(flags.tag).toLowerCase();
+    items = items.filter((e) => e.id.toLowerCase().includes(kw) || (e.tags || []).some((t) => t.toLowerCase().includes(kw)));
+  }
+  const limit = Number.isFinite(Number(flags.limit)) ? Math.max(1, Math.round(Number(flags.limit))) : 40;
+  console.log(JSON.stringify({
+    total: idx.total,
+    counts: idx.counts,
+    matched: items.length,
+    items: items.slice(0, limit).map((e) => ({ id: e.id, path: e.path, category: e.category, tags: e.tags })),
+  }, null, 2));
 } else if (cmd === "gen") {
   const preset = BUILTIN_PRESETS.includes(flags.preset) ? flags.preset : "slash_v6";
   const seed = Number.isFinite(Number(flags.seed)) ? Math.max(0, Math.round(Number(flags.seed))) : 1337;

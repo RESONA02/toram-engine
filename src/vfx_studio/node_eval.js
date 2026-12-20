@@ -1,5 +1,5 @@
-/**
- * Toram VFX Studio — Pure Browser/Node-safe DAG Evaluator
+﻿/**
+ * Toram VFX Studio โ€” Pure Browser/Node-safe DAG Evaluator
  * Generates 256x256 RGBA channel-packed procedural textures:
  *   R = primary mask
  *   G = erosion noise
@@ -474,6 +474,7 @@ export function getParticleEmitters(graph) {
           delay: p.delay ?? d.delay,
           dur: p.dur ?? d.dur,
           alpha: p.alpha ?? d.alpha,
+          curve: p.curve ?? graph?.meta?.curve ?? "anime_snap",
         });
       }
     }
@@ -682,5 +683,131 @@ export function resolveLayerParams(graph, layerNode, elementId = "node", darknes
     burnWidth,
     rgbSplit,
     refractAmt,
+    curve: lp.curve ?? graph?.meta?.curve ?? "anime_snap",
   };
+}
+
+
+// ---------------------------------------------------------------------------
+// Round 4: lifetime curve presets + graph metadata
+// ---------------------------------------------------------------------------
+
+/**
+ * Lifetime curve presets. Each has exactly 4 keyframes: [t, scaleMul, alphaMul, erosionAdd, intensityMul].
+ * Segments are blended with smoothstep easing; t is clamped to the first/last key outside the range.
+ */
+export const CURVE_PRESETS = Object.freeze({
+  default:      Object.freeze([[0.00, 0.92, 0.00, 0.00, 1.00], [0.20, 1.00, 1.00, 0.00, 1.00], [0.65, 1.02, 1.00, 0.04, 1.00], [1.00, 1.06, 0.00, 0.20, 0.90]]),
+  anime_snap:   Object.freeze([[0.00, 0.55, 0.00, 0.00, 1.60], [0.12, 1.08, 1.00, 0.00, 1.50], [0.55, 1.00, 1.00, 0.06, 1.00], [1.00, 1.04, 0.00, 0.34, 0.70]]),
+  hitstop_hold: Object.freeze([[0.00, 0.60, 0.00, 0.00, 1.30], [0.22, 1.00, 1.00, 0.00, 1.40], [0.58, 1.02, 1.00, 0.00, 1.30], [1.00, 1.10, 0.00, 0.40, 0.60]]),
+  whip_decay:   Object.freeze([[0.00, 0.45, 0.00, 0.00, 1.80], [0.08, 1.12, 1.00, 0.00, 1.60], [0.35, 1.18, 0.70, 0.10, 1.00], [1.00, 1.26, 0.00, 0.45, 0.50]]),
+  bell_pulse:   Object.freeze([[0.00, 0.80, 0.00, 0.00, 0.70], [0.45, 1.04, 1.00, 0.00, 1.20], [0.60, 1.06, 1.00, 0.02, 1.20], [1.00, 0.96, 0.00, 0.25, 0.70]]),
+  rift_surge:   Object.freeze([[0.00, 0.70, 0.00, 0.00, 0.60], [0.40, 0.88, 0.80, 0.00, 0.90], [0.62, 1.22, 1.00, 0.02, 2.00], [1.00, 1.32, 0.00, 0.38, 0.80]]),
+});
+
+const CURVE_NAMES = Object.keys(CURVE_PRESETS);
+
+function normalizeKeys(keys, fallback) {
+  if (!Array.isArray(keys) || keys.length < 2) return fallback;
+  const out = [];
+  for (let i = 0; i < keys.length && out.length < 8; i++) {
+    const k = keys[i];
+    let a;
+    if (Array.isArray(k)) a = k;
+    else if (k && typeof k === "object") a = [k.t, k.scale ?? k.scaleMul, k.alpha ?? k.alphaMul, k.erosion ?? k.erosionAdd, k.intensity ?? k.intensityMul];
+    else return fallback;
+    const fb = fallback[Math.min(i, fallback.length - 1)];
+    const num = (v, d) => (Number.isFinite(Number(v)) && v !== null && v !== undefined ? Number(v) : d);
+    out.push([clamp(num(a[0], fb[0]), 0, 1), num(a[1], fb[1]), num(a[2], fb[2]), num(a[3], fb[3]), num(a[4], fb[4])]);
+  }
+  out.sort((p, q) => p[0] - q[0]);
+  return out;
+}
+
+/** Resolves a curve spec (string name | { preset, keys? } | undefined) to a keyframe array. */
+export function resolveCurveKeys(curveSpec) {
+  let name = "default";
+  let keys = null;
+  if (typeof curveSpec === "string") name = curveSpec;
+  else if (curveSpec && typeof curveSpec === "object") {
+    if (typeof curveSpec.preset === "string") name = curveSpec.preset;
+    keys = curveSpec.keys;
+  }
+  const base = CURVE_PRESETS[name] || CURVE_PRESETS.default;
+  return keys ? normalizeKeys(keys, base) : base;
+}
+
+/**
+ * Samples a lifetime curve into a Float32Array(samples * 4) of
+ * (scaleMul, alphaMul, erosionAdd, intensityMul) for t = i/(samples-1) in [0, 1].
+ */
+export function evalCurveTable(curveSpec, samples = 16) {
+  const n = Math.max(1, Math.min(1024, Math.floor(Number(samples)) || 16));
+  const keys = resolveCurveKeys(curveSpec);
+  const out = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    const t = n === 1 ? 0 : i / (n - 1);
+    let a = keys[0];
+    let b = keys[keys.length - 1];
+    let u = 0;
+    if (t <= keys[0][0]) b = a;
+    else if (t >= keys[keys.length - 1][0]) a = b;
+    else {
+      for (let k = 0; k < keys.length - 1; k++) {
+        if (t >= keys[k][0] && t <= keys[k + 1][0]) {
+          a = keys[k];
+          b = keys[k + 1];
+          const span = b[0] - a[0];
+          u = span > 1e-6 ? (t - a[0]) / span : 1;
+          u = u * u * (3 - 2 * u);
+          break;
+        }
+      }
+    }
+    for (let c = 0; c < 4; c++) out[i * 4 + c] = lerp(a[c + 1], b[c + 1], u);
+  }
+  return out;
+}
+
+const STAGE_ENVS_LOCAL = ["studio", "daylight", "night"];
+const DUMMY_ANIMS_LOCAL = ["idle", "slash", "spin", "dive"];
+
+/**
+ * Returns sanitized global preset metadata from `graph.meta`:
+ *   { stageEnv, dummyAnim, vfxLight:{color,intensity,radius}, groundDecal:{enabled,color,radius}, curve }
+ */
+export function getGraphMeta(graph) {
+  const m = graph?.meta || {};
+  const vl = m.vfxLight || {};
+  const gd = m.groundDecal || {};
+  const hex = (v, d) => (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : d);
+  return {
+    stageEnv: STAGE_ENVS_LOCAL.includes(m.stageEnv) ? m.stageEnv : "studio",
+    dummyAnim: DUMMY_ANIMS_LOCAL.includes(m.dummyAnim) ? m.dummyAnim : "slash",
+    vfxLight: {
+      color: hex(vl.color, "#ffffff"),
+      intensity: clamp(Number.isFinite(Number(vl.intensity)) ? Number(vl.intensity) : 1.0, 0, 8),
+      radius: clamp(Number.isFinite(Number(vl.radius)) ? Number(vl.radius) : 3.0, 0.1, 20),
+    },
+    groundDecal: {
+      enabled: !!gd.enabled,
+      color: hex(gd.color, "#000000"),
+      radius: clamp(Number.isFinite(Number(gd.radius)) ? Number(gd.radius) : 1.0, 0.1, 20),
+    },
+    curve: typeof m.curve === "string" && CURVE_PRESETS[m.curve] ? m.curve : "anime_snap",
+  };
+}
+
+/**
+ * Evaluates a whole graph into render-ready descriptors:
+ *   { layers: [{ node, id, params (with .curve) }], emitters (with .curve), impact, meta }
+ */
+export function evaluateGraph(graph, elementId = "node", darkness = 0.0) {
+  const meta = getGraphMeta(graph);
+  const layers = getOutputLayers(graph).map((node) => {
+    const params = resolveLayerParams(graph, node, elementId, darkness);
+    return { id: node.id, title: node.title || node.id, node, params, curve: params.curve };
+  });
+  const emitters = getParticleEmitters(graph);
+  return { layers, emitters, impact: getImpactSettings(graph), meta, stageEnv: meta.stageEnv, dummyAnim: meta.dummyAnim, vfxLight: meta.vfxLight, groundDecal: meta.groundDecal };
 }

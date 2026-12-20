@@ -581,6 +581,8 @@
         <option value="void_pierce">Abyssal Thrust Cone</option>
         <option value="dimensional_rift">Dimensional Space-Tear</option>
         <option value="sakuga_impact">Sakuga Impact Cleave</option>
+        <option value="solar_judgment">Solar Judgment Cleave</option>
+        <option value="eclipse_phantom">Eclipse Phantom Waltz</option>
       </select>
     </div>
 
@@ -792,6 +794,23 @@
             <option value="cel">Cel</option>
           </select>
         </div>
+        <div class="prop-row" style="grid-template-columns:88px 1fr;">
+          <span class="prop-label">Stage Env</span>
+          <select class="ctrl-select" id="sel-stage-env" style="width:100%;">
+            <option value="studio">Studio</option>
+            <option value="daylight">Daylight</option>
+            <option value="night">Night</option>
+          </select>
+        </div>
+        <div class="prop-row" style="grid-template-columns:88px 1fr;">
+          <span class="prop-label">Dummy Anim</span>
+          <select class="ctrl-select" id="sel-dummy-anim" style="width:100%;">
+            <option value="idle">Idle</option>
+            <option value="slash">Slash</option>
+            <option value="spin">Spin</option>
+            <option value="dive">Dive</option>
+          </select>
+        </div>
       </div>
 
       <div id="export-box">
@@ -834,7 +853,7 @@
   import { createParticleSystem } from "./src/vfx_studio/particles.js";
   import { createPostProcess } from "./src/vfx_studio/postprocess.js";
   import { createRefractionPass } from "./src/vfx_studio/refraction.js";
-  import { createStageRenderer } from "./src/vfx_studio/stage.js";
+  import { createStageRenderer, getDummyBladePose } from "./src/vfx_studio/stage.js";
   import {
     TEX_SIZE,
     TL_DUR,
@@ -850,6 +869,9 @@
     getOutputLayers as getOutputLayersForGraph,
     getParticleEmitters,
     getImpactSettings,
+    getGraphMeta,
+    CURVE_PRESETS,
+    evalCurveTable,
   } from "./src/vfx_studio/node_eval.js";
 
   const NODE_W = 132;
@@ -886,6 +908,26 @@
   let lightBg = false;
   let playTime = 0.22;
 
+  const STAGE_ENVS = ["studio", "daylight", "night"];
+  const DUMMY_ANIMS = ["idle", "slash", "spin", "dive"];
+  let stageEnvOverride = null;
+  let dummyAnimOverride = null;
+  function normalizeStageEnv(v) {
+    const s = String(v ?? "").toLowerCase();
+    if (s === "day") return "daylight";
+    return STAGE_ENVS.includes(s) ? s : "studio";
+  }
+  function normalizeDummyAnim(v) {
+    const s = String(v ?? "").toLowerCase();
+    return DUMMY_ANIMS.includes(s) ? s : "idle";
+  }
+  function getEffectiveStageEnv() {
+    return stageEnvOverride || getGraphMeta(graph).stageEnv;
+  }
+  function getEffectiveDummyAnim() {
+    return dummyAnimOverride || getGraphMeta(graph).dummyAnim;
+  }
+
   function getEffectiveColorGrade() {
     return colorGradeOverride || normalizeColorGrade(getImpact().colorGrade);
   }
@@ -909,6 +951,8 @@
       bloomMul,
       refractionEnabled,
       colorGradeOverride,
+      stageEnvOverride,
+      dummyAnimOverride,
       selectedNodeId,
       graph: cloneJson(graph),
     };
@@ -942,6 +986,8 @@
     bloomMul = clamp(Number(snap.bloomMul ?? 1), 0.0, 2.0);
     if (typeof snap.refractionEnabled === "boolean") refractionEnabled = snap.refractionEnabled;
     colorGradeOverride = snap.colorGradeOverride ? normalizeColorGrade(snap.colorGradeOverride) : null;
+    stageEnvOverride = snap.stageEnvOverride ? normalizeStageEnv(snap.stageEnvOverride) : null;
+    dummyAnimOverride = snap.dummyAnimOverride ? normalizeDummyAnim(snap.dummyAnimOverride) : null;
     graph = cloneJson(snap.graph);
     selectedNodeId = snap.selectedNodeId && graph.nodes.some((n) => n.id === snap.selectedNodeId)
       ? snap.selectedNodeId
@@ -986,6 +1032,8 @@
     $("btn-stage-dummy").classList.toggle("active", showDummy);
     $("btn-refract").classList.toggle("active", refractionEnabled);
     $("sel-color-grade").value = getEffectiveColorGrade();
+    $("sel-stage-env").value = getEffectiveStageEnv();
+    $("sel-dummy-anim").value = getEffectiveDummyAnim();
   }
 
   let panX = 56, panY = 10, zoom = 0.58;
@@ -1536,6 +1584,94 @@
     parent.appendChild(box);
   }
 
+  const CURVE_LABELS = { default: "Default", anime_snap: "Anime Snap", hitstop_hold: "Hitstop Hold", whip_decay: "Whip Decay", bell_pulse: "Bell Pulse", rift_surge: "Rift Surge" };
+  const CURVE_COLORS = ["#9aa3b2", "#b8733a", "#6f8fb5", "#c9b26b"];
+  const CURVE_NAMES = ["Scale", "Alpha", "Erosion", "Intensity"];
+  function drawCurvePreview(cv, spec) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = 236, H = 78;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    cv.style.width = W + "px"; cv.style.height = H + "px";
+    const c = cv.getContext("2d");
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.fillStyle = "#161619"; c.fillRect(0, 0, W, H);
+    const N = 48;
+    let tbl;
+    try { tbl = evalCurveTable(spec, N); } catch (_e) { tbl = evalCurveTable("default", N); }
+    let lo = 0, hi = 1;
+    for (let i = 0; i < tbl.length; i++) { const v = tbl[i]; if (Number.isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v; } }
+    const padX = 6, padY = 8;
+    const X = (i) => padX + (i / (N - 1)) * (W - padX * 2);
+    const Y = (v) => H - padY - ((v - lo) / Math.max(1e-3, hi - lo)) * (H - padY * 2);
+    c.lineWidth = 1;
+    c.strokeStyle = "rgba(255,255,255,0.07)";
+    c.beginPath();
+    for (let g = 0; g <= 4; g++) { const x = Math.round(X(0) + (X(N - 1) - X(0)) * g / 4) + 0.5; c.moveTo(x, padY); c.lineTo(x, H - padY); }
+    const y1 = Math.round(Y(1)) + 0.5, y0 = Math.round(Y(0)) + 0.5;
+    c.moveTo(padX, y1); c.lineTo(W - padX, y1);
+    c.moveTo(padX, y0); c.lineTo(W - padX, y0);
+    c.stroke();
+    for (let ch = 0; ch < 4; ch++) {
+      c.strokeStyle = CURVE_COLORS[ch];
+      c.lineWidth = 1.5;
+      c.lineJoin = "round";
+      c.beginPath();
+      for (let i = 0; i < N; i++) {
+        const v = tbl[i * 4 + ch];
+        const x = X(i), y = Y(Number.isFinite(v) ? v : 0);
+        if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+      }
+      c.stroke();
+    }
+    const life = (typeof cv._life === "number") ? cv._life : -1;
+    if (life >= 0 && life <= 1) {
+      const x = Math.round(X(0) + (X(N - 1) - X(0)) * life) + 0.5;
+      c.strokeStyle = "rgba(255,255,255,0.35)";
+      c.lineWidth = 1;
+      c.beginPath(); c.moveTo(x, padY - 4); c.lineTo(x, H - padY + 4); c.stroke();
+    }
+  }
+  function addCurveEditor(body, p) {
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "margin-top:8px;padding-top:8px;border-top:1px solid var(--line, rgba(255,255,255,0.08));";
+    const row = document.createElement("div");
+    row.className = "prop-row";
+    row.style.gridTemplateColumns = "88px 1fr";
+    const lab = document.createElement("span");
+    lab.className = "prop-label"; lab.textContent = "Lifetime Curve";
+    const sel = document.createElement("select");
+    sel.className = "ctrl-select"; sel.id = "i-curve"; sel.style.width = "100%";
+    const names = Object.keys(CURVE_PRESETS);
+    const cur = typeof p.curve === "string" ? p.curve : (p.curve && typeof p.curve === "object" && typeof p.curve.preset === "string" ? p.curve.preset : (getGraphMeta(graph).curve || "anime_snap"));
+    for (const nm of names) {
+      const o = document.createElement("option");
+      o.value = nm; o.textContent = CURVE_LABELS[nm] || nm;
+      sel.appendChild(o);
+    }
+    sel.value = names.includes(cur) ? cur : "anime_snap";
+    row.appendChild(lab); row.appendChild(sel);
+    const cv = document.createElement("canvas");
+    cv.id = "curve-preview";
+    cv.style.cssText = "display:block;margin-top:6px;border:1px solid rgba(255,255,255,0.08);border-radius:8px;";
+    const legend = document.createElement("div");
+    legend.style.cssText = "display:flex;gap:10px;margin-top:5px;font:400 9.5px var(--mono);color:var(--muted);";
+    CURVE_NAMES.forEach((nm, i) => {
+      const s = document.createElement("span");
+      s.innerHTML = '<i style="display:inline-block;width:8px;height:2px;margin-right:4px;vertical-align:middle;background:' + CURVE_COLORS[i] + '"></i>' + nm;
+      legend.appendChild(s);
+    });
+    sel.addEventListener("change", () => {
+      pushUndo();
+      p.curve = sel.value;
+      drawCurvePreview(cv, p.curve);
+      markDirty();
+    });
+    wrap.appendChild(row); wrap.appendChild(cv); wrap.appendChild(legend);
+    body.appendChild(wrap);
+    cv._spec = sel.value;
+    drawCurvePreview(cv, sel.value);
+  }
+
   function renderInspector() {
     const body = $("insp-body");
     body.innerHTML = "";
@@ -1665,6 +1801,7 @@
       addProp(body, "Duration", p.dur, 0.12, 1.20, 0.01, (v) => { pushUndo(true); p.dur = v; renderTimeline(); });
       addProp(body, "Intensity", p.intensity, 0.2, 4.0, 0.05, (v) => { pushUndo(true); p.intensity = v; });
       addProp(body, "Alpha", p.alpha ?? 1.0, 0.0, 1.0, 0.02, (v) => { pushUndo(true); p.alpha = v; });
+      addCurveEditor(body, p);
     } else if (n.type === "particles3d") {
       const g2 = document.createElement("div");
       g2.className = "insp-grid2";
@@ -1780,6 +1917,8 @@
     selectedNodeId = layers[0] ? layers[0].id : (graph.nodes[0]?.id || null);
     selectedEdgeIdx = -1;
     colorGradeOverride = null;
+    stageEnvOverride = null;
+    dummyAnimOverride = null;
     playTime = 0.22;
     ensureGraphAssetsLoaded();
     markDirty();
@@ -1924,6 +2063,16 @@
     refractionEnabled = !refractionEnabled;
     $("btn-refract").classList.toggle("active", refractionEnabled);
     setStatus("Refraction: " + (refractionEnabled ? "ON" : "OFF"));
+  });
+  $("sel-stage-env").addEventListener("change", (ev) => {
+    pushUndo();
+    stageEnvOverride = normalizeStageEnv(ev.target.value);
+    setStatus("Stage Env: " + stageEnvOverride);
+  });
+  $("sel-dummy-anim").addEventListener("change", (ev) => {
+    pushUndo();
+    dummyAnimOverride = normalizeDummyAnim(ev.target.value);
+    setStatus("Dummy Anim: " + dummyAnimOverride);
   });
   $("sel-color-grade").addEventListener("change", (ev) => {
     pushUndo();
@@ -2116,7 +2265,7 @@
     setStatus("Copied Toram spec");
   });
   $("btn-export-json").addEventListener("click", () => {
-    const txt = JSON.stringify({ version: 2, preset: activePreset, seed: effectSeed, element: elementId, darkness, exposure, bloomMul, refractionEnabled, colorGrade: getEffectiveColorGrade(), graph }, null, 2);
+    const txt = JSON.stringify({ version: 2, preset: activePreset, seed: effectSeed, element: elementId, darkness, exposure, bloomMul, refractionEnabled, colorGrade: getEffectiveColorGrade(), stageEnv: getEffectiveStageEnv(), dummyAnim: getEffectiveDummyAnim(), graph }, null, 2);
     $("export-out").value = txt; $("export-box").style.display = "block";
     try {
       const blob = new Blob([txt], { type: "application/json" });
@@ -2355,6 +2504,19 @@
   let lastBadgeTs = 0;
   const frameBuf = new Float32Array(FRAME_UNI_BYTES / 4);
   const layerBuf = new Float32Array(LAYER_UNI_BYTES / 4);
+  const curveCache = new Map();
+  function getCurveTable(spec) {
+    const key = typeof spec === "string" ? spec : JSON.stringify(spec ?? "default");
+    let t = curveCache.get(key);
+    if (!t) {
+      try { t = evalCurveTable(spec ?? "default", 16); } catch (_e) { t = evalCurveTable("default", 16); }
+      curveCache.set(key, t);
+    }
+    return t;
+  }
+  const stageLight = { pos: [0, 0.4, 0], color: [1, 1, 1], intensity: 0, radius: 3 };
+  const stageDecal = { color: [0, 0, 0], intensity: 0, radius: 1, progress: 0, pos: [0, 0] };
+  const stageOpts = { showGrid: true, showDummy: true, lightBg: false, envMode: "studio", animMode: "idle", t: 0, vfxLight: null, decal: null };
   const camRight = new Float32Array(3);
   const camUp = new Float32Array(3);
 
@@ -2410,6 +2572,7 @@
     const sorted = layers.slice().sort((a, b) => (a.p.blend === "alpha" ? -1 : 1) - (b.p.blend === "alpha" ? -1 : 1));
     const activeDraws = [];
     const refractItems = [];
+    let lightAct = 0;
     sorted.forEach((l, li) => {
       const r = resolveLayerParams(graph, l, elementId, darkness);
       const life = (playTime - r.delay) / Math.max(0.05, r.dur);
@@ -2420,6 +2583,7 @@
         layerUBs.push(device.createBuffer({ size: LAYER_UNI_BYTES, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }));
       }
       const ub = layerUBs[li];
+      lightAct = Math.max(lightAct, Math.sin(Math.PI * clamp(life, 0, 1)));
 
       // color0 (darkInk.rgb, hdrBoost)
       layerBuf[0] = r.darkInk[0]; layerBuf[1] = r.darkInk[1]; layerBuf[2] = r.darkInk[2]; layerBuf[3] = r.hdrBoost;
@@ -2443,6 +2607,8 @@
       layerBuf[36] = effectSeed * 0.001; layerBuf[37] = playTime; layerBuf[38] = r.uvScaleU; layerBuf[39] = r.uvScaleV;
       // params6 (vtxDisp, burnWidth, rgbSplit, refractAmt)
       layerBuf[40] = r.vtxDisp ?? 0.0; layerBuf[41] = r.burnWidth ?? 0.0; layerBuf[42] = r.rgbSplit ?? 0.0; layerBuf[43] = r.refractAmt ?? 0.0;
+      // curve[16] (scaleMul, alphaMul, erosionAdd, intensityMul) at float offset 44
+      layerBuf.set(getCurveTable(r.curve), 44);
 
       device.queue.writeBuffer(ub, 0, layerBuf);
 
@@ -2455,7 +2621,14 @@
       }
     });
 
-    const bg = lightBg ? [0.72, 0.75, 0.80, 1] : [0.022, 0.023, 0.030, 1];
+    const envName = getEffectiveStageEnv();
+    const bg = lightBg
+      ? [0.72, 0.75, 0.80, 1]
+      : (envName === "daylight" && (showGrid || showDummy))
+        ? [0.42, 0.56, 0.74, 1]
+        : (envName === "night" && (showGrid || showDummy))
+          ? [0.015, 0.022, 0.042, 1]
+          : [0.022, 0.023, 0.030, 1];
     const enc = device.createCommandEncoder();
 
     // Compute pass BEFORE render passes
@@ -2479,7 +2652,30 @@
       },
     });
     if (stageRenderer && (showGrid || showDummy)) {
-      stageRenderer.draw(rp1, viewProj, eye, { showGrid, showDummy, lightBg });
+      const meta = getGraphMeta(graph);
+      const animName = getEffectiveDummyAnim();
+      stageOpts.showGrid = showGrid; stageOpts.showDummy = showDummy; stageOpts.lightBg = lightBg;
+      stageOpts.envMode = envName; stageOpts.animMode = animName; stageOpts.t = playTime;
+      // Dynamic VFX point light follows the katana tip, pulsing with active layer envelopes
+      let tip = null;
+      try { tip = getDummyBladePose(playTime, animName)?.tip; } catch (_e) { tip = null; }
+      const lc = hexToRgb(meta.vfxLight.color);
+      stageLight.pos[0] = tip ? tip[0] : 0; stageLight.pos[1] = tip ? Math.max(-0.2, tip[1]) : 0.4; stageLight.pos[2] = tip ? tip[2] : 0;
+      stageLight.color[0] = lc[0]; stageLight.color[1] = lc[1]; stageLight.color[2] = lc[2];
+      stageLight.intensity = meta.vfxLight.intensity * lightAct;
+      stageLight.radius = meta.vfxLight.radius;
+      stageOpts.vfxLight = stageLight.intensity > 0.001 ? stageLight : null;
+      // Ground decal: starts at impact time, expands/fades over ~0.9s
+      const dprog = (playTime - impact.impactTime) / 0.9;
+      if (meta.groundDecal.enabled && dprog >= 0 && dprog <= 1) {
+        const dc = hexToRgb(meta.groundDecal.color);
+        stageDecal.color[0] = dc[0]; stageDecal.color[1] = dc[1]; stageDecal.color[2] = dc[2];
+        stageDecal.intensity = 1.0; stageDecal.radius = meta.groundDecal.radius; stageDecal.progress = dprog;
+        stageOpts.decal = stageDecal;
+      } else {
+        stageOpts.decal = null;
+      }
+      stageRenderer.draw(rp1, viewProj, eye, stageOpts);
     }
     rp1.end();
 
@@ -2631,6 +2827,8 @@
       seed: effectSeed,
       colorGrade: getEffectiveColorGrade(),
       refractionEnabled,
+      stageEnv: getEffectiveStageEnv(),
+      dummyAnim: getEffectiveDummyAnim(),
     };
   }
   function loadStateObj(obj) {
@@ -2650,6 +2848,8 @@
     if (typeof obj.refractionEnabled === "boolean") refractionEnabled = obj.refractionEnabled;
     if (obj.colorGrade !== undefined) colorGradeOverride = normalizeColorGrade(obj.colorGrade);
     else colorGradeOverride = null;
+    stageEnvOverride = obj.stageEnv !== undefined ? normalizeStageEnv(obj.stageEnv) : null;
+    dummyAnimOverride = obj.dummyAnim !== undefined ? normalizeDummyAnim(obj.dummyAnim) : null;
     syncGlobalControls();
     const layers = getOutputLayers();
     selectedNodeId = layers[0] ? layers[0].id : (graph.nodes[0]?.id || null);
@@ -2665,7 +2865,17 @@
 
   window.__VFX_STUDIO__ = {
     loadState: loadStateObj,
-    getState: () => ({ version: 2, preset: activePreset, seed: effectSeed, element: elementId, darkness, exposure, bloomMul, refractionEnabled, colorGrade: getEffectiveColorGrade(), graph }),
+    getState: () => ({ version: 2, preset: activePreset, seed: effectSeed, element: elementId, darkness, exposure, bloomMul, refractionEnabled, colorGrade: getEffectiveColorGrade(), stageEnv: getEffectiveStageEnv(), dummyAnim: getEffectiveDummyAnim(), graph }),
+    setStageEnv(env) {
+      stageEnvOverride = normalizeStageEnv(env);
+      $("sel-stage-env").value = stageEnvOverride;
+      return stageEnvOverride;
+    },
+    setDummyAnim(anim) {
+      dummyAnimOverride = normalizeDummyAnim(anim);
+      $("sel-dummy-anim").value = dummyAnimOverride;
+      return dummyAnimOverride;
+    },
     loadPreset(name) { loadPresetInternal(name); return activePreset; },
     setPreset(name) { loadPresetInternal(name); return activePreset; },
     setSeed(s) { applySeed(s); return effectSeed; },
@@ -2747,6 +2957,10 @@
   if (qs.get("grade")) {
     colorGradeOverride = normalizeColorGrade(qs.get("grade"));
   }
+  const qEnv = qs.get("env") || qs.get("stageEnv");
+  if (qEnv) stageEnvOverride = normalizeStageEnv(qEnv);
+  const qAnim = qs.get("anim") || qs.get("dummyAnim");
+  if (qAnim) dummyAnimOverride = normalizeDummyAnim(qAnim);
   syncGlobalControls();
   if (qs.get("fullscreen") === "1") $("preview-box").classList.add("fullscreen");
 

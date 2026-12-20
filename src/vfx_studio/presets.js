@@ -45,6 +45,8 @@ export const BUILTIN_PRESETS = [
   "void_pierce",
   "dimensional_rift",
   "sakuga_impact",
+  "solar_judgment",
+  "eclipse_phantom",
 ];
 
 export const NODE_DEFS = {
@@ -276,8 +278,80 @@ function deepClone(obj) {
  * Returns a fresh preset node graph for one of the 10 BUILTIN_PRESETS.
  * Every lib_tex.assetId and particles3d.spriteId is verified against assets/vfx_library/index.json.
  */
-export function makePresetGraph(name) {
+function buildPresetCore(name) {
   switch (name) {
+    case "solar_judgment":
+      // Solar Judgment Cleave — daylight stage, golden-amber burn line, hitstop-hold timing, warm light + ground scorch
+      return {
+        nodes: [
+          { id: "n1", type: "lib_tex",    x: 24,  y: 20,  title: "Sumi-e Dry",    p: { assetId: "brushes/slash_sumie_dry_512", channel: "luma", invert: 0, contrast: 1.40 } },
+          { id: "n2", type: "lib_tex",    x: 24,  y: 150, title: "Double Edge",   p: { assetId: "brushes/slash_double_edge_512", channel: "luma", invert: 0, contrast: 1.34 } },
+          { id: "n3", type: "erosion",    x: 210, y: 20,  title: "Solar Burn",    p: { scrollU: 0.40, scrollV: 0.06, erosion: 0.32, softness: 0.05, distort: 0.09, fresnel: 0.90, fresnelPow: 2.2, vtxDisp: 0.14, burnWidth: 0.11, rgbSplit: 0.006, refractAmt: 0.012 } },
+          { id: "n4", type: "color_ramp", x: 210, y: 150, title: "Amber Gold",    p: { darkHex: "#2a1204", midHex: "#d97706", brightHex: "#fbbf24", coreHex: "#fffbeb", coreBias: 0.66, hdrBoost: 2.10 } },
+          { id: "n5", type: "color_ramp", x: 210, y: 280, title: "Charred Ink",  p: { darkHex: "#0b0806", midHex: "#2a1a10", brightHex: "#7c4a1e", coreHex: "#f59e0b", coreBias: 0.74, hdrBoost: 1.10 } },
+          { id: "n6", type: "layer3d",    x: 410, y: 16,  title: "Char Wash",     p: { shape: "crescent", blend: "alpha", radius: 1.74, widthMul: 1.00, pitch: 0.26, roll: -0.18, yawOff: 0.0,  yOff: 0.04, spinDir: 1, delay: 0.0,  dur: 0.52, intensity: 1.04, alpha: 0.94, hex: "#1a0f08", uvScaleU: 1.0, uvScaleV: 1.0, groundFade: 0 } },
+          { id: "n7", type: "layer3d",    x: 410, y: 146, title: "Solar Edge",    p: { shape: "crescent", blend: "add",   radius: 1.68, widthMul: 0.66, pitch: 0.26, roll: -0.18, yawOff: 0.02, yOff: 0.04, spinDir: 1, delay: 0.02, dur: 0.44, intensity: 1.45, alpha: 1.0,  hex: "#fbbf24", uvScaleU: 1.0, uvScaleV: 1.0, groundFade: 0 } },
+          { id: "n8", type: "layer3d",    x: 410, y: 276, title: "Scorch Ring",   p: { shape: "ring",     blend: "add",   radius: 1.60, widthMul: 0.60, pitch: 1.48, roll: 0.0,   yawOff: 0.0,  yOff: 0.0,  spinDir: 1, delay: 0.10, dur: 0.50, intensity: 1.20, alpha: 0.86, hex: "#f59e0b", uvScaleU: 2.0, uvScaleV: 1.0, groundFade: 0 } },
+          { id: "n9", type: "particles3d", x: 410, y: 406, title: "Gold Embers", p: { mode: 1, count: 190, speed: 4.2, curl: 1.4, size: 0.15, stretch: 3.4, blend: "add", spriteId: "particles/spark_01", hex: "#fcd34d", hdrBoost: 2.2, radius: 1.50, yOff: 0.04, pitch: 0.26, roll: -0.18, yawOff: 0.0, delay: 0.04, dur: 0.58, alpha: 0.96 } },
+          { id: "n10", type: "impact_fx",  x: 410, y: 526, title: "Solar Impact", p: { impactTime: 0.12, shakeAmp: 0.075, flashAmt: 0.26, chromAmt: 0.006, bloomStrength: 0.70, bloomThreshold: 0.95 } },
+          { id: "out", type: "output3d",   x: 620, y: 240, p: {} },
+        ],
+        edges: [
+          { from: "n1", to: "n3", port: "tex" },
+          { from: "n3", to: "n6", port: "tex" },
+          { from: "n5", to: "n6", port: "col" },
+          { from: "n2", to: "n7", port: "tex" },
+          { from: "n4", to: "n7", port: "col" },
+          { from: "n3", to: "n8", port: "tex" },
+          { from: "n4", to: "n8", port: "col" },
+          { from: "n6", to: "out", port: "tex" },
+          { from: "n7", to: "out", port: "tex" },
+          { from: "n8", to: "out", port: "tex" },
+          { from: "n9", to: "out", port: "tex" },
+          { from: "n10", to: "out", port: "tex" },
+        ],
+      };
+
+    case "eclipse_phantom":
+      // Eclipse Phantom Waltz — night stage, obsidian/violet double crescent + grab-pass refraction + shockwave ring + cool violet light
+      return {
+        nodes: [
+          { id: "n1", type: "lib_tex",    x: 24,  y: 20,  title: "Anime Sharp",   p: { assetId: "brushes/slash_anime_sharp_512", channel: "luma", invert: 0, contrast: 1.30 } },
+          { id: "n2", type: "lib_tex",    x: 24,  y: 150, title: "Plasma Tear",   p: { assetId: "noise/ridged_plasma_512", channel: "luma", invert: 0, contrast: 1.34 } },
+          { id: "n3", type: "erosion",    x: 210, y: 20,  title: "Phantom Erode", p: { scrollU: 0.55, scrollV: 0.10, erosion: 0.30, softness: 0.06, distort: 0.12, fresnel: 1.05, fresnelPow: 2.3, vtxDisp: 0.12, burnWidth: 0.07, rgbSplit: 0.014, refractAmt: 0.050 } },
+          { id: "n4", type: "color_ramp", x: 210, y: 150, title: "Obsidian Ink", p: { darkHex: "#05030a", midHex: "#1a0b33", brightHex: "#4c1d95", coreHex: "#8b5cf6", coreBias: 0.74, hdrBoost: 1.10 } },
+          { id: "n5", type: "color_ramp", x: 210, y: 280, title: "Violet Edge",  p: { darkHex: "#0f051c", midHex: "#6d28d9", brightHex: "#a78bfa", coreHex: "#f5f3ff", coreBias: 0.66, hdrBoost: 2.30 } },
+          { id: "n6", type: "layer3d",    x: 410, y: 16,  title: "Obsidian Crescent", p: { shape: "crescent", blend: "alpha", radius: 1.70, widthMul: 0.98, pitch: 0.26, roll: -0.16, yawOff: 0.0,  yOff: 0.02, spinDir: 1,  delay: 0.0,  dur: 0.56, intensity: 1.00, alpha: 0.94, hex: "#0a0614", uvScaleU: 1.0, uvScaleV: 1.0, groundFade: 0 } },
+          { id: "n7", type: "layer3d",    x: 410, y: 146, title: "Violet Crescent",   p: { shape: "crescent", blend: "add",   radius: 1.62, widthMul: 0.64, pitch: 0.26, roll: -0.16, yawOff: 0.0,  yOff: 0.02, spinDir: 1,  delay: 0.02, dur: 0.46, intensity: 1.50, alpha: 1.0,  hex: "#8b5cf6", uvScaleU: 1.0, uvScaleV: 1.0, groundFade: 0 } },
+          { id: "n8", type: "layer3d",    x: 410, y: 276, title: "Reverse Crescent",  p: { shape: "crescent", blend: "add",   radius: 1.58, widthMul: 0.58, pitch: 0.26, roll: 0.16,  yawOff: 3.14, yOff: 0.02, spinDir: -1, delay: 0.10, dur: 0.46, intensity: 1.30, alpha: 0.94, hex: "#a78bfa", uvScaleU: 1.0, uvScaleV: 1.0, groundFade: 0 } },
+          { id: "n9", type: "layer3d",    x: 410, y: 406, title: "Refract Dome",      p: { shape: "dome",     blend: "add",   radius: 1.50, widthMul: 0.90, pitch: 0.10, roll: 0.0,   yawOff: 0.0,  yOff: -0.08, spinDir: 1, delay: 0.04, dur: 0.64, intensity: 0.80, alpha: 0.70, hex: "#7c3aed", uvScaleU: 1.2, uvScaleV: 1.0, groundFade: 1 } },
+          { id: "n10", type: "layer3d",   x: 410, y: 536, title: "Waltz Shockwave",   p: { shape: "ring",     blend: "add",   radius: 1.80, widthMul: 0.60, pitch: 1.48, roll: 0.0,   yawOff: 0.0,  yOff: 0.0,  spinDir: 1,  delay: 0.14, dur: 0.54, intensity: 1.25, alpha: 0.86, hex: "#c4b5fd", uvScaleU: 2.0, uvScaleV: 1.0, groundFade: 0 } },
+          { id: "n11", type: "particles3d", x: 410, y: 666, title: "Phantom Motes",   p: { mode: 2, count: 200, speed: 3.2, curl: 1.8, size: 0.14, stretch: 3.0, blend: "add", spriteId: "particles/spark_05", hex: "#c4b5fd", hdrBoost: 2.3, radius: 1.50, yOff: 0.02, pitch: 0.22, roll: -0.12, yawOff: 0.0, delay: 0.04, dur: 0.64, alpha: 0.94 } },
+          { id: "n12", type: "impact_fx",  x: 410, y: 786, title: "Phantom Impact",   p: { impactTime: 0.16, shakeAmp: 0.05, flashAmt: 0.16, chromAmt: 0.010, bloomStrength: 0.90, bloomThreshold: 0.90 } },
+          { id: "out", type: "output3d",   x: 620, y: 300, p: {} },
+        ],
+        edges: [
+          { from: "n1", to: "n3", port: "tex" },
+          { from: "n3", to: "n6", port: "tex" },
+          { from: "n4", to: "n6", port: "col" },
+          { from: "n1", to: "n7", port: "tex" },
+          { from: "n5", to: "n7", port: "col" },
+          { from: "n3", to: "n8", port: "tex" },
+          { from: "n5", to: "n8", port: "col" },
+          { from: "n2", to: "n9", port: "tex" },
+          { from: "n5", to: "n9", port: "col" },
+          { from: "n3", to: "n10", port: "tex" },
+          { from: "n5", to: "n10", port: "col" },
+          { from: "n6", to: "out", port: "tex" },
+          { from: "n7", to: "out", port: "tex" },
+          { from: "n8", to: "out", port: "tex" },
+          { from: "n9", to: "out", port: "tex" },
+          { from: "n10", to: "out", port: "tex" },
+          { from: "n11", to: "out", port: "tex" },
+          { from: "n12", to: "out", port: "tex" },
+        ],
+      };
+
     case "dimensional_rift":
       // Dimensional Space-Tear — screen-space refraction + super-heated cyan/magenta burn line + vertex-displaced dome/crescent + RGB split + void sparks
       return {
@@ -328,8 +402,8 @@ export function makePresetGraph(name) {
           { id: "n8", type: "layer3d",    x: 410, y: 16,  title: "Ink Cleave",    p: { shape: "crescent", blend: "alpha", radius: 1.72, widthMul: 1.02, pitch: 0.26, roll: -0.20, yawOff: 0.0,  yOff: 0.04,  spinDir: 1,  delay: 0.0,  dur: 0.50, intensity: 1.08, alpha: 0.98, hex: "#0c0c12", uvScaleU: 1.0, uvScaleV: 1.0, groundFade: 0 } },
           { id: "n9", type: "layer3d",    x: 410, y: 146, title: "Splatter Arc",  p: { shape: "crescent", blend: "alpha", radius: 1.82, widthMul: 0.90, pitch: 0.18, roll: -0.14, yawOff: 0.08, yOff: 0.02,  spinDir: 1,  delay: 0.01, dur: 0.54, intensity: 1.02, alpha: 0.90, hex: "#14141b", uvScaleU: 1.1, uvScaleV: 1.0, groundFade: 0 } },
           { id: "n10", type: "layer3d",   x: 410, y: 276, title: "Ember Edge",    p: { shape: "crescent", blend: "add",   radius: 1.66, widthMul: 0.62, pitch: 0.26, roll: -0.20, yawOff: 0.02, yOff: 0.04,  spinDir: 1,  delay: 0.02, dur: 0.42, intensity: 1.32, alpha: 0.98, hex: "#fb923c", uvScaleU: 1.0, uvScaleV: 1.0, groundFade: 0 } },
-          { id: "n11", type: "particles3d", x: 410, y: 406, title: "Ink Splatters", p: { mode: 3, count: 280, speed: 3.9, curl: 1.2, size: 0.15, stretch: 2.8, blend: "alpha", spriteId: "particles/dirt_01", hex: "#0d0d12", hdrBoost: 1.0, radius: 1.52, yOff: 0.02, pitch: 0.24, roll: -0.18, yawOff: 0.0, delay: 0.02, dur: 0.62, alpha: 0.94 } },
-          { id: "n12", type: "particles3d", x: 410, y: 526, title: "Ember Sparks",  p: { mode: 1, count: 240, speed: 4.6, curl: 1.6, size: 0.11, stretch: 3.8, blend: "add", spriteId: "particles/spark_01", hex: "#fdba74", hdrBoost: 2.05, radius: 1.48, yOff: 0.04, pitch: 0.26, roll: -0.18, yawOff: 0.0, delay: 0.02, dur: 0.56, alpha: 0.96 } },
+          { id: "n11", type: "particles3d", x: 410, y: 406, title: "Ink Splatters", p: { mode: 3, count: 170, speed: 3.9, curl: 1.2, size: 0.19, stretch: 2.8, blend: "alpha", spriteId: "particles/dirt_01", hex: "#0d0d12", hdrBoost: 1.0, radius: 1.52, yOff: 0.02, pitch: 0.24, roll: -0.18, yawOff: 0.0, delay: 0.02, dur: 0.62, alpha: 0.94 } },
+          { id: "n12", type: "particles3d", x: 410, y: 526, title: "Ember Sparks",  p: { mode: 1, count: 160, speed: 4.6, curl: 1.6, size: 0.14, stretch: 3.8, blend: "add", spriteId: "particles/spark_01", hex: "#fdba74", hdrBoost: 2.05, radius: 1.48, yOff: 0.04, pitch: 0.26, roll: -0.18, yawOff: 0.0, delay: 0.02, dur: 0.56, alpha: 0.96 } },
           { id: "n13", type: "impact_fx",   x: 410, y: 646, title: "Sakuga Frame",  p: { impactTime: 0.10, shakeAmp: 0.085, flashAmt: 0.34, chromAmt: 0.014, bloomStrength: 0.66, bloomThreshold: 0.96, impactFrameAmt: 0.92, colorGrade: "sakuga" } },
           { id: "out", type: "output3d",    x: 620, y: 260, p: {} },
         ],
@@ -615,6 +689,52 @@ export function makePresetGraph(name) {
         ],
       };
   }
+}
+
+export const STAGE_ENVS = Object.freeze(["studio", "daylight", "night"]);
+export const DUMMY_ANIMS = Object.freeze(["idle", "slash", "spin", "dive"]);
+
+const _GD_OFF = { enabled: false, color: "#000000", radius: 1.0 };
+
+/**
+ * Per-preset stage/light/decal/curve tuning. `curve` is the default lifetime curve for every layer3d/particles3d.
+ * Schema: { stageEnv, dummyAnim, vfxLight:{color,intensity,radius}, groundDecal:{enabled,color,radius}, curve }
+ */
+export const PRESET_META = Object.freeze({
+  slash_v6:         { stageEnv: "studio",   dummyAnim: "slash", vfxLight: { color: "#a855f7", intensity: 0.8, radius: 3.0 }, groundDecal: { ..._GD_OFF }, curve: "anime_snap" },
+  ink_katana:       { stageEnv: "studio",   dummyAnim: "slash", vfxLight: { color: "#e4e4e7", intensity: 0.6, radius: 3.0 }, groundDecal: { enabled: true, color: "#0c0c12", radius: 1.2 }, curve: "hitstop_hold" },
+  cyan_crescent:    { stageEnv: "studio",   dummyAnim: "slash", vfxLight: { color: "#22d3ee", intensity: 0.9, radius: 3.2 }, groundDecal: { ..._GD_OFF }, curve: "anime_snap" },
+  emerald_vortex:   { stageEnv: "studio",   dummyAnim: "spin",  vfxLight: { color: "#34d399", intensity: 0.9, radius: 3.6 }, groundDecal: { enabled: true, color: "#065f46", radius: 1.6 }, curve: "bell_pulse" },
+  storm:            { stageEnv: "studio",   dummyAnim: "spin",  vfxLight: { color: "#5eead4", intensity: 0.8, radius: 3.6 }, groundDecal: { ..._GD_OFF }, curve: "bell_pulse" },
+  inferno:          { stageEnv: "studio",   dummyAnim: "idle",  vfxLight: { color: "#fb923c", intensity: 1.2, radius: 3.8 }, groundDecal: { enabled: true, color: "#7c2d12", radius: 1.5 }, curve: "whip_decay" },
+  arcane:           { stageEnv: "studio",   dummyAnim: "idle",  vfxLight: { color: "#93c5fd", intensity: 0.8, radius: 3.4 }, groundDecal: { enabled: true, color: "#1e3a8a", radius: 1.6 }, curve: "bell_pulse" },
+  void_pierce:      { stageEnv: "studio",   dummyAnim: "dive",  vfxLight: { color: "#e879f9", intensity: 1.0, radius: 3.0 }, groundDecal: { ..._GD_OFF }, curve: "whip_decay" },
+  dimensional_rift: { stageEnv: "night",    dummyAnim: "slash", vfxLight: { color: "#22d3ee", intensity: 1.3, radius: 4.0 }, groundDecal: { enabled: true, color: "#4c1d95", radius: 1.8 }, curve: "rift_surge" },
+  sakuga_impact:    { stageEnv: "studio",   dummyAnim: "slash", vfxLight: { color: "#fb923c", intensity: 1.0, radius: 3.2 }, groundDecal: { enabled: true, color: "#0c0c12", radius: 1.2 }, curve: "anime_snap" },
+  solar_judgment:   { stageEnv: "daylight", dummyAnim: "slash", vfxLight: { color: "#fbbf24", intensity: 1.6, radius: 4.2 }, groundDecal: { enabled: true, color: "#1a0f08", radius: 2.0 }, curve: "hitstop_hold" },
+  eclipse_phantom:  { stageEnv: "night",    dummyAnim: "spin",  vfxLight: { color: "#8b5cf6", intensity: 1.5, radius: 4.4 }, groundDecal: { enabled: true, color: "#a78bfa", radius: 2.2 }, curve: "rift_surge" },
+});
+
+/**
+ * Returns a fresh preset node graph for one of the BUILTIN_PRESETS (12 total), with `graph.meta`
+ * (stageEnv, dummyAnim, vfxLight, groundDecal, curve) attached and `p.curve` set on every layer3d/particles3d.
+ * Every lib_tex.assetId and particles3d.spriteId is verified against assets/vfx_library/index.json.
+ */
+export function makePresetGraph(name) {
+  const g = buildPresetCore(name);
+  const key = Object.prototype.hasOwnProperty.call(PRESET_META, name) ? name : "slash_v6";
+  const m = PRESET_META[key];
+  g.meta = {
+    stageEnv: m.stageEnv,
+    dummyAnim: m.dummyAnim,
+    vfxLight: { ...m.vfxLight },
+    groundDecal: { ...m.groundDecal },
+    curve: m.curve,
+  };
+  for (const n of g.nodes) {
+    if (n.type === "layer3d" || n.type === "particles3d") n.p.curve = m.curve;
+  }
+  return g;
 }
 
 /**

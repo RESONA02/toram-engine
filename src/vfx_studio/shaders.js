@@ -5,7 +5,23 @@
 import { VERTEX_BUFFER_LAYOUT } from "./meshes.js";
 
 export const FRAME_UNI_BYTES = 96; // mat4x4<f32> (64) + camPos vec4<f32> (16) + timeBg vec4<f32> (16)
-export const LAYER_UNI_BYTES = 176; // 11 x vec4<f32>
+export const CURVE_SAMPLES = 16;
+export const CURVE_FLOAT_OFFSET = 44; // curve starts at float index 44 (byte 176)
+export const CURVE_BYTE_OFFSET = 176;
+export const LAYER_UNI_BYTES = 432; // 11 x vec4<f32> (176) + curve 16 x vec4<f32> (256)
+
+// Writes the neutral curve (scaleMul, alphaMul, erosionAdd, intensityMul) = (1, 1, 0, 1) x 16
+// into a Float32Array starting at float index `offset` (default CURVE_FLOAT_OFFSET).
+export function fillDefaultCurve(f32, offset = CURVE_FLOAT_OFFSET) {
+  for (let i = 0; i < CURVE_SAMPLES; i++) {
+    const k = offset + i * 4;
+    f32[k] = 1;
+    f32[k + 1] = 1;
+    f32[k + 2] = 0;
+    f32[k + 3] = 1;
+  }
+  return f32;
+}
 
 export const LAYER_WGSL = /* wgsl */ `
 struct FrameUni {
@@ -26,6 +42,7 @@ struct LayerUni {
   params4 : vec4<f32>, // blendMode, darkness, packedMode, groundFade
   params5 : vec4<f32>, // seed, playTime, uvScaleU, uvScaleV
   params6 : vec4<f32>, // vtxDisp, burnWidth, rgbSplit, refractAmt
+  curve   : array<vec4<f32>, 16>, // lifetime LUT: (scaleMul, alphaMul, erosionAdd, intensityMul), byte offset 176
 };
 
 @group(0) @binding(0) var<uniform> uFrame   : FrameUni;
@@ -39,6 +56,14 @@ struct VOut {
   @location(1)       worldPos    : vec3<f32>,
   @location(2)       worldNormal : vec3<f32>,
 };
+
+fn sampleCurve(t : f32) -> vec4<f32> {
+  let x  = clamp(t, 0.0, 1.0) * 15.0;
+  let i0 = u32(floor(x));
+  let i1 = min(i0 + 1u, 15u);
+  let fr = x - floor(x);
+  return mix(uLayer.curve[i0], uLayer.curve[i1], fr);
+}
 
 fn rotX(p : vec3<f32>, a : f32) -> vec3<f32> {
   let c = cos(a);
@@ -177,6 +202,15 @@ fn vsMain(
     n = vec3<f32>(n.x, n.y / max(0.25, hScale), n.z);
   }
 
+  // Lifetime curve: scaleMul modulates radial expansion
+  let cvV = sampleCurve(life);
+  let cScale = clamp(cvV.x, 0.0, 4.0);
+  if (shapeId > 1.5 && shapeId < 2.5) {
+    p = vec3<f32>(p.x * cScale, p.y, p.z * cScale);
+  } else {
+    p = p * cScale;
+  }
+
   // Normal-extrusion vertex displacement: dynamic impact bulge + erosion pinch
   if (abs(vtxDisp) > 0.0005) {
     let arcBell    = sin(clamp(uv.x, 0.0, 1.0) * 3.14159);
@@ -207,7 +241,8 @@ fn vsMain(
 @fragment
 fn fsMain(in : VOut) -> @location(0) vec4<f32> {
   let darkInk    = uLayer.color0.rgb;
-  let hdrBoost   = clamp(uLayer.color0.w, 0.0, 8.0);
+  let cvF        = sampleCurve(clamp(uLayer.params0.z, 0.0, 1.0));
+  let hdrBoost   = clamp(uLayer.color0.w, 0.0, 8.0) * clamp(cvF.w, 0.0, 4.0);
   let midTone    = uLayer.color1.rgb;
   let rampMode   = uLayer.color1.w;
   let brightEdge = uLayer.color2.rgb;
@@ -365,10 +400,10 @@ fn fsMain(in : VOut) -> @location(0) vec4<f32> {
   }
 
   // Lifetime envelope with crisp anime snap-in attack
-  let env = smoothstep(0.0, 0.09, snapLife) * (1.0 - smoothstep(0.68, 1.0, life));
+  let env = smoothstep(0.0, 0.09, snapLife) * (1.0 - smoothstep(0.68, 1.0, life)) * clamp(cvF.y, 0.0, 2.0);
 
   // Hard-edge stylized alpha erosion driven by life + params2.x + packed bristle breakup
-  let thresh = clamp(erosion * 0.55 + smoothstep(0.42, 1.0, life) * (0.48 + 0.35 * erosion) - 0.12, 0.0, 0.96);
+  let thresh = clamp(erosion * 0.55 + smoothstep(0.42, 1.0, life) * (0.48 + 0.35 * erosion) - 0.12 + cvF.z, 0.0, 0.96);
   let erodeSignal = maskVal * (0.35 + 0.65 * erodeNoise) + bristleEdge * 0.14;
   let eroded = smoothstep(thresh - erosionSoft, thresh + erosionSoft, erodeSignal);
 
@@ -396,7 +431,10 @@ fn fsMain(in : VOut) -> @location(0) vec4<f32> {
   let fresnel = clamp(safePow(max(0.0, 1.0 - ndotv), fresnelPow) * fresnelAmt, 0.0, 2.0);
 
   // Optional soft ground fade
-  let gFade = select(1.0, smoothstep(-0.62, -0.32, in.worldPos.y), groundFade > 0.5);
+  // Soft floor intersection fade: full ramp when groundFade is on, always a narrow soft clamp near y = -0.60
+  let floorSoft = smoothstep(-0.62, -0.35, in.worldPos.y);
+  let floorNarrow = smoothstep(-0.66, -0.58, in.worldPos.y);
+  let gFade = select(floorNarrow, floorSoft, groundFade > 0.5);
 
   let rawAlpha = (eroded * win * env + fresnel * win * env * 0.22 * (0.4 + 0.6 * eroded) + activeBurn * 0.55) * layerAlpha * gFade;
   let finalAlpha = clamp(rawAlpha, 0.0, 1.0);

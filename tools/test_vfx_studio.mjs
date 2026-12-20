@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Zero-dependency automated test suite for Toram VFX Studio.
- * Tests all 10 built-in presets, DAG evaluation, params6/impactFrameAmt/colorGrade,
+ * Tests all 12 built-in presets, DAG evaluation, params6/impactFrameAmt/colorGrade,
  * mutator determinism, and CLI subcommands (list, library, gen, validate, diff, export-toram).
  */
 import assert from "node:assert/strict";
@@ -23,6 +23,9 @@ import {
   getParticleEmitters,
   getImpactSettings,
   resolveLayerParams,
+  CURVE_PRESETS,
+  evalCurveTable,
+  evaluateGraph,
 } from "../src/vfx_studio/node_eval.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -79,8 +82,10 @@ try {
   // 1. Preset module & evaluator tests
   const VALID_COLOR_GRADES = ["neutral", "sakuga", "abyssal", "ember", "cel"];
 
-  test("BUILTIN_PRESETS has 10 presets including dimensional_rift & sakuga_impact", () => {
-    assert.equal(BUILTIN_PRESETS.length, 10);
+  test("BUILTIN_PRESETS has 12 presets including solar_judgment & eclipse_phantom", () => {
+    assert.equal(BUILTIN_PRESETS.length, 12);
+    assert.ok(BUILTIN_PRESETS.includes("solar_judgment"), "missing solar_judgment preset");
+    assert.ok(BUILTIN_PRESETS.includes("eclipse_phantom"), "missing eclipse_phantom preset");
     assert.ok(BUILTIN_PRESETS.includes("dimensional_rift"), "missing dimensional_rift preset");
     assert.ok(BUILTIN_PRESETS.includes("sakuga_impact"), "missing sakuga_impact preset");
     assert.ok(ELEMENTS.length >= 8);
@@ -178,11 +183,11 @@ try {
   });
 
   // 2. CLI subcommand tests
-  test("cli:list returns 10 builtins and elements", () => {
+  test("cli:list returns 12 builtins and elements", () => {
     const r = runCli(["list"]);
     assert.equal(r.status, 0, r.stderr || r.stdout);
     const json = JSON.parse(r.stdout);
-    assert.equal(json.builtins.length, 10);
+    assert.equal(json.builtins.length, 12);
     assert.ok(json.builtins.includes("dimensional_rift"));
     assert.ok(json.builtins.includes("sakuga_impact"));
     assert.ok(Array.isArray(json.elements) && json.elements.length >= 8);
@@ -317,6 +322,107 @@ try {
     const mfJson = JSON.parse(missingFile.stdout);
     assert.equal(mfJson.ok, false);
     assert.equal(mfJson.code, "FILE_NOT_FOUND");
+  });
+
+  // ---- Round 4: curve LUT, stage/light/decal metadata, static invariants ----
+  const ENVS = ["studio", "daylight", "night"];
+  const ANIMS = ["idle", "slash", "spin", "dive"];
+
+  test("CURVE_PRESETS exposes the 6 named lifetime curves", () => {
+    for (const n of ["default", "anime_snap", "hitstop_hold", "whip_decay", "bell_pulse", "rift_surge"]) {
+      assert.ok(CURVE_PRESETS[n], "missing curve preset " + n);
+    }
+  });
+
+  test("evalCurveTable: length 64, finite, deterministic, sane boundaries", () => {
+    for (const name of Object.keys(CURVE_PRESETS)) {
+      const a = evalCurveTable(name);
+      const b = evalCurveTable(name);
+      assert.ok(a instanceof Float32Array, name + " must return Float32Array");
+      assert.equal(a.length, 64, name + " length");
+      for (let i = 0; i < a.length; i++) {
+        assert.ok(Number.isFinite(a[i]), name + "[" + i + "] not finite");
+        assert.equal(a[i], b[i], name + " not deterministic");
+      }
+      // alphaMul / scaleMul are non-negative; intensity non-negative
+      for (let s = 0; s < 16; s++) {
+        assert.ok(a[s * 4] >= 0 && a[s * 4 + 1] >= 0 && a[s * 4 + 3] >= 0, name + " negative mul at sample " + s);
+      }
+    }
+    // boundary sanity: alpha envelope starts and ends transparent, peaks near 1 mid-life
+    for (const name of Object.keys(CURVE_PRESETS)) {
+      const c = evalCurveTable(name);
+      assert.ok(c[1] <= 0.05, name + " alpha at life=0 should be ~0");
+      assert.ok(c[15 * 4 + 1] <= 0.05, name + " alpha at life=1 should be ~0");
+      let peak = 0;
+      for (let s = 0; s < 16; s++) peak = Math.max(peak, c[s * 4 + 1]);
+      assert.ok(peak >= 0.9 && peak <= 2.5, name + " alpha peak " + peak);
+    }
+    assert.equal(evalCurveTable("anime_snap", 8).length, 32);
+    assert.deepEqual(Array.from(evalCurveTable({ preset: "bell_pulse" })), Array.from(evalCurveTable("bell_pulse")));
+  });
+
+  test("evalCurveTable: custom keys override preset", () => {
+    const keys = [[0, 0.5, 0.2, 0, 1], [0.33, 1, 1, 0, 1], [0.66, 1, 1, 0, 1], [1, 2, 0, 0.1, 1]];
+    const t = evalCurveTable({ preset: "default", keys }, 16);
+    assert.equal(t.length, 64);
+    assert.ok(Math.abs(t[0] - 0.5) < 1e-3, "first sample scale should match first key");
+    assert.ok(Math.abs(t[63 - 3] - 2) < 1e-3, "last sample scale should match last key");
+  });
+
+  for (const preset of BUILTIN_PRESETS) {
+    test("preset meta:" + preset + " stageEnv/dummyAnim/vfxLight/groundDecal/curve", () => {
+      const g = makePresetGraph(preset);
+      const ev = evaluateGraph(g, "node", 0);
+      assert.ok(ENVS.includes(ev.stageEnv), preset + " stageEnv " + ev.stageEnv);
+      assert.ok(ANIMS.includes(ev.dummyAnim), preset + " dummyAnim " + ev.dummyAnim);
+      const L = ev.vfxLight;
+      assert.ok(L && /^#[0-9a-f]{6}$/i.test(L.color), preset + " vfxLight.color");
+      assert.ok(Number.isFinite(L.intensity) && L.intensity >= 0, preset + " vfxLight.intensity");
+      assert.ok(Number.isFinite(L.radius) && L.radius > 0, preset + " vfxLight.radius");
+      const D = ev.groundDecal;
+      assert.ok(D && typeof D.enabled === "boolean", preset + " groundDecal.enabled");
+      assert.ok(/^#[0-9a-f]{6}$/i.test(D.color), preset + " groundDecal.color");
+      assert.ok(Number.isFinite(D.radius) && D.radius > 0, preset + " groundDecal.radius");
+      assert.ok(ev.layers.length > 0);
+      for (const l of ev.layers) assert.ok(l.curve !== undefined, preset + "." + l.id + " missing curve");
+    });
+  }
+
+  test("round 4 showcase presets: solar_judgment (daylight/slash) & eclipse_phantom (night/spin)", () => {
+    const s = evaluateGraph(makePresetGraph("solar_judgment"), "node", 0);
+    assert.equal(s.stageEnv, "daylight");
+    assert.equal(s.dummyAnim, "slash");
+    assert.equal(s.groundDecal.enabled, true);
+    const e = evaluateGraph(makePresetGraph("eclipse_phantom"), "node", 0);
+    assert.equal(e.stageEnv, "night");
+    assert.equal(e.dummyAnim, "spin");
+    assert.equal(e.groundDecal.enabled, true);
+    assert.equal(evaluateGraph(makePresetGraph("dimensional_rift"), "node", 0).stageEnv, "night");
+  });
+
+  test("static: zero layout:'auto' and zero UI emojis in vfx_studio.html + src/vfx_studio/*.js", () => {
+    const dir = path.join(ROOT, "src", "vfx_studio");
+    const files = [path.join(ROOT, "vfx_studio.html"), ...fs.readdirSync(dir).filter((f) => f.endsWith(".js")).map((f) => path.join(dir, f))];
+    const emojiRe = /\p{Extended_Pictographic}/u;
+    const autoRe = /layout\s*:\s*['"]auto['"]/;
+    for (const f of files) {
+      const src = fs.readFileSync(f, "utf8");
+      assert.ok(!autoRe.test(src), "layout:'auto' found in " + path.basename(f));
+      const m = src.match(emojiRe);
+      assert.ok(!m, "emoji found in " + path.basename(f) + ": " + (m && m[0]));
+    }
+  });
+
+  test("cli: --env / --anim reject invalid values and are documented", () => {
+    const bad = runCli(["render", "--preset", "slash_v6", "--env", "mars", "--out", path.join(TMP_DIR, "x.png")]);
+    assert.equal(bad.status, 1);
+    assert.equal(JSON.parse(bad.stdout).code, "INVALID_ENV");
+    const bad2 = runCli(["render", "--preset", "slash_v6", "--anim", "moonwalk", "--out", path.join(TMP_DIR, "x.png")]);
+    assert.equal(bad2.status, 1);
+    assert.equal(JSON.parse(bad2.stdout).code, "INVALID_ANIM");
+    const src = fs.readFileSync(CLI, "utf8");
+    assert.ok(src.includes("--env <studio|daylight|night>") && src.includes("--anim <idle|slash|spin|dive>"));
   });
 } finally {
   fs.rmSync(TMP_DIR, { recursive: true, force: true });

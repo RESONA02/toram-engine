@@ -5,7 +5,7 @@
 import { VERTEX_BUFFER_LAYOUT } from "./meshes.js";
 
 export const REFRACT_FRAME_UNI_BYTES = 96; // mat4x4<f32> (64) + camPos vec4<f32> (16) + timeBg vec4<f32> (16)
-export const REFRACT_LAYER_UNI_BYTES = 176; // 11 x vec4<f32> (color0..3, params0..6)
+export const REFRACT_LAYER_UNI_BYTES = 432; // 11 x vec4<f32> (color0..3, params0..6) + curve 16 x vec4<f32> (byte 176)
 export const REFRACT_SCREEN_UNI_BYTES = 16; // vec4<f32>(screenW, screenH, invW, invH)
 
 export const REFRACTION_WGSL = /* wgsl */ `
@@ -27,6 +27,7 @@ struct LayerUni {
   params4 : vec4<f32>, // blendMode, darkness, packedMode, groundFade
   params5 : vec4<f32>, // seed, playTime, uvScaleU, uvScaleV
   params6 : vec4<f32>, // vtxDisp, burnWidth, rgbSplit, refractAmt
+  curve   : array<vec4<f32>, 16>, // lifetime LUT: (scaleMul, alphaMul, erosionAdd, intensityMul), byte offset 176
 };
 
 struct RefractUni {
@@ -47,6 +48,14 @@ struct VOut {
   @location(1)       worldPos    : vec3<f32>,
   @location(2)       worldNormal : vec3<f32>,
 };
+
+fn sampleCurve(t : f32) -> vec4<f32> {
+  let x  = clamp(t, 0.0, 1.0) * 15.0;
+  let i0 = u32(floor(x));
+  let i1 = min(i0 + 1u, 15u);
+  let fr = x - floor(x);
+  return mix(uLayer.curve[i0], uLayer.curve[i1], fr);
+}
 
 fn rotX(p : vec3<f32>, a : f32) -> vec3<f32> {
   let c = cos(a);
@@ -187,6 +196,15 @@ fn vsMain(
     n = vec3<f32>(n.x, n.y / max(0.25, hScale), n.z);
   }
 
+  // Lifetime curve: scaleMul modulates radial expansion
+  let cvV = sampleCurve(life);
+  let cScale = clamp(cvV.x, 0.0, 4.0);
+  if (shapeId > 1.5 && shapeId < 2.5) {
+    p = vec3<f32>(p.x * cScale, p.y, p.z * cScale);
+  } else {
+    p = p * cScale;
+  }
+
   p = rotY(p, twist);
   p = rotX(p, pitch);
   p = rotZ(p, roll);
@@ -239,6 +257,7 @@ fn fsMain(in : VOut) -> @location(0) vec4<f32> {
   let layerAlpha = clamp(uLayer.color3.w, 0.0, 2.0);
 
   let life        = clamp(uLayer.params0.z, 0.0, 1.0);
+  let cvF         = sampleCurve(life);
   let snapLife    = safePow(life, 0.48);
   let erosion     = clamp(uLayer.params2.x, 0.0, 1.0);
   let erosionSoft = max(0.004, uLayer.params2.y);
@@ -350,9 +369,9 @@ fn fsMain(in : VOut) -> @location(0) vec4<f32> {
     win = uSweep * uFade * smoothstep(0.0, 0.45, vCore) * flicker;
   }
 
-  let env = smoothstep(0.0, 0.09, snapLife) * (1.0 - smoothstep(0.68, 1.0, life));
+  let env = smoothstep(0.0, 0.09, snapLife) * (1.0 - smoothstep(0.68, 1.0, life)) * clamp(cvF.y, 0.0, 2.0);
 
-  let thresh = clamp(erosion * 0.55 + smoothstep(0.42, 1.0, life) * (0.48 + 0.35 * erosion) - 0.12, 0.0, 0.96);
+  let thresh = clamp(erosion * 0.55 + smoothstep(0.42, 1.0, life) * (0.48 + 0.35 * erosion) - 0.12 + cvF.z, 0.0, 0.96);
   let erodeSignal = maskVal * (0.35 + 0.65 * erodeNoise) + bristleEdge * 0.14;
   let eroded = smoothstep(thresh - erosionSoft, thresh + erosionSoft, erodeSignal);
 
@@ -377,7 +396,9 @@ fn fsMain(in : VOut) -> @location(0) vec4<f32> {
   let ndotv = clamp(abs(dot(N, V)), 0.0, 1.0);
   let fresnel = clamp(safePow(max(0.0, 1.0 - ndotv), fresnelPow) * fresnelAmt, 0.0, 2.0);
 
-  let gFade = select(1.0, smoothstep(-0.62, -0.32, in.worldPos.y), groundFade > 0.5);
+  let floorSoft = smoothstep(-0.62, -0.35, in.worldPos.y);
+  let floorNarrow = smoothstep(-0.66, -0.58, in.worldPos.y);
+  let gFade = select(floorNarrow, floorSoft, groundFade > 0.5);
 
   let edgePeak = clamp(max(contourFrame, max(burnBand * 0.85, razorInner * 0.9)) + fresnel * 0.32, 0.0, 1.5);
   let rawAlpha = (eroded * 0.78 + edgePeak * 0.55) * win * env * clamp(layerAlpha, 0.15, 1.6) * gFade;
@@ -402,8 +423,21 @@ fn fsMain(in : VOut) -> @location(0) vec4<f32> {
   let screenSize = max(uRefract.screen.xy, vec2<f32>(1.0, 1.0));
   let aspectFix = vec2<f32>(clamp(screenSize.y * max(uRefract.screen.z, 1e-6), 0.25, 4.0), 1.0);
 
-  let dirVec = normScreen * 0.72 + (distSample * 0.55 + heatNoise * 0.45) * 0.85;
-  let edgeGain = 0.35 + 1.15 * edgePeak;
+  // Radial shockwave ripple: expanding front measured from layer centre in world XZ, projected to screen
+  let shockCenter = vec2<f32>(0.0, 0.0);
+  let radial2 = in.worldPos.xz - shockCenter;
+  let shockR = length(radial2) / max(0.05, uLayer.params0.x * clamp(cvF.x, 0.2, 4.0) * 1.15);
+  let shockFront = smoothstep(0.0, 1.0, snapLife) * 1.15;
+  let shockD = shockR - shockFront;
+  let shockBand = exp(-shockD * shockD * 14.0);
+  let shockRipple = sin(shockD * 26.0 - playTime * 6.0) * shockBand;
+  let shockWeight = select(0.5, 1.0, shapeId > 1.5 && shapeId < 4.5);
+  let radialDir3 = safeNormalize3(vec3<f32>(radial2.x, 0.0, radial2.y), vec3<f32>(1.0, 0.0, 0.0));
+  let radialScreen = vec2<f32>(dot(radialDir3, camRight), -dot(radialDir3, camUp));
+  let shockVec = radialScreen * shockRipple * shockWeight;
+
+  let dirVec = normScreen * 0.72 + (distSample * 0.55 + heatNoise * 0.45) * 0.85 + shockVec * 0.95;
+  let edgeGain = 0.35 + 1.15 * edgePeak + 0.45 * shockBand * shockWeight;
   let distortScale = refractAmt * 0.036 * edgeGain * env * win;
   let distortOffset = clamp(dirVec * aspectFix * distortScale, vec2<f32>(-0.08), vec2<f32>(0.08));
 
@@ -413,7 +447,7 @@ fn fsMain(in : VOut) -> @location(0) vec4<f32> {
 
   // Local RGB chromatic refraction split concentrated right along the cutting edge
   let splitDir = safeNormalize2(distortOffset, safeNormalize2(normScreen, vec2<f32>(1.0, 0.0)));
-  let splitMag = rgbSplit * (0.18 + 0.82 * clamp(edgePeak, 0.0, 1.0)) * env * win * 0.011;
+  let splitMag = rgbSplit * (0.12 + 0.88 * clamp(edgePeak + 0.5 * shockBand * shockWeight, 0.0, 1.0)) * env * win * 0.011;
   let splitOffset = clamp(splitDir * aspectFix * splitMag, vec2<f32>(-0.025), vec2<f32>(0.025));
 
   let snapUvR = clamp(centerUv + splitOffset, vec2<f32>(0.002), vec2<f32>(0.998));
@@ -428,7 +462,7 @@ fn fsMain(in : VOut) -> @location(0) vec4<f32> {
 
   // Subtle cutting-edge specular tear sheen so space-tear reads over low-contrast dark scenes
   let tearTint = mix(brightEdge, hotCore, clamp(razorInner + burnBand * 0.5, 0.0, 1.0));
-  let tearSheen = clamp(edgePeak * (refractAmt * 0.09 + rgbSplit * 0.14), 0.0, 0.35) * env * win;
+  let tearSheen = clamp(edgePeak * (refractAmt * 0.09 + rgbSplit * 0.14), 0.0, 0.35) * clamp(cvF.w, 0.0, 4.0) * env * win;
   refrCol = min(refrCol + tearTint * tearSheen, vec3<f32>(16.0));
 
   return vec4<f32>(refrCol, finalAlpha);

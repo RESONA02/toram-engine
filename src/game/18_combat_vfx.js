@@ -431,7 +431,7 @@
       slot.age = 0.0;
       slot.maxLife = duration || 0.24;
       slot.x = x; slot.y = y; slot.z = z;
-      slot.radius = radius || 1.76;
+      slot.radius = radius || 1.42;
       slot.yaw = yaw || 0.0;
       slot.roll = roll || 0.0;
       slot.pitch = pitch || 0.0;
@@ -439,7 +439,7 @@
       slot.g = color ? color[1] : 0.14;
       slot.b = color ? color[2] : 0.88;
       slot.spinDir = spinDir < 0 ? -1.0 : 1.0;
-      slot.widthMul = widthMul || 1.08;
+      slot.widthMul = widthMul || 0.82;
       slot.intensity = intensity || 1.25;
       slot.seed = seed;
       slot.shellTier = shellTier === 3 ? 3 : 2;
@@ -475,51 +475,51 @@
     // Active-swing follow uses live heroRootY (mRoot[13] = p.worldY + cp.leapY), so Stage 10 yOff = 0.71 excludes leapY.
     const SLASH_PLANE_SPECS = Object.freeze({
       1: Object.freeze([
-        Object.freeze({ hand: "R", yawOff:  2.269, roll:  0.009, pitch:  0.425, spinDir: -1, radius: 1.72, yOff: 1.12, fwdOff: 0.18, shellTier: 2, dur: 0.28, widthMul: 1.04, intensity: 1.22 }),
+        Object.freeze({ hand: "R", yawOff:  2.269, roll:  0.009, pitch:  0.425, spinDir: -1, radius: 1.32, yOff: 1.12, fwdOff: 0.18, shellTier: 2, dur: 0.28, widthMul: 0.78, intensity: 1.22 }),
       ]),
       2: Object.freeze([
-        Object.freeze({ hand: "R", yawOff: -2.234, roll:  0.029, pitch: -0.088, spinDir:  1, radius: 1.80, yOff: 1.18, fwdOff: 0.18, shellTier: 2, dur: 0.31, widthMul: 1.06, intensity: 1.22, beatU: 0.30 }),
+        Object.freeze({ hand: "R", yawOff: -2.234, roll:  0.029, pitch: -0.088, spinDir:  1, radius: 1.38, yOff: 1.18, fwdOff: 0.18, shellTier: 2, dur: 0.31, widthMul: 0.80, intensity: 1.22, beatU: 0.30 }),
       ]),
       3: Object.freeze([
-        Object.freeze({ hand: "R", yawOff:  2.234, roll: -0.029, pitch:  0.234, spinDir: -1, radius: 1.88, yOff: 1.26, fwdOff: 0.20, shellTier: 2, dur: 0.24, widthMul: 1.06, intensity: 1.22 }),
-        Object.freeze({ hand: "R", yawOff:  2.339, roll: -0.330, pitch:  0.441, spinDir: -1, radius: 1.94, yOff: 1.06, fwdOff: 0.16, shellTier: 2, dur: 0.28, widthMul: 1.08, intensity: 1.25 }),
+        Object.freeze({ hand: "R", yawOff:  2.234, roll: -0.029, pitch:  0.234, spinDir: -1, radius: 1.42, yOff: 1.26, fwdOff: 0.20, shellTier: 2, dur: 0.24, widthMul: 0.80, intensity: 1.22 }),
+        Object.freeze({ hand: "R", yawOff:  2.339, roll: -0.330, pitch:  0.441, spinDir: -1, radius: 1.48, yOff: 1.06, fwdOff: 0.16, shellTier: 2, dur: 0.28, widthMul: 0.82, intensity: 1.25 }),
       ]),
       4: Object.freeze([
-        Object.freeze({ hand: "R", yawOff: -1.606, roll: -0.642, pitch:  1.405, spinDir:  1, radius: 2.12, yOff: 1.24, fwdOff: 0.28, shellTier: 2, dur: 0.25, widthMul: 1.08, intensity: 1.25 }),
-        Object.freeze({ hand: "R", yawOff: -2.199, roll:  0.229, pitch: -0.382, spinDir:  1, radius: 2.16, yOff: 1.10, fwdOff: 0.22, shellTier: 2, dur: 0.30, widthMul: 1.10, intensity: 1.26 }),
+        Object.freeze({ hand: "R", yawOff: -1.606, roll: -0.642, pitch:  1.405, spinDir:  1, radius: 1.50, yOff: 1.24, fwdOff: 0.28, shellTier: 2, dur: 0.25, widthMul: 0.82, intensity: 1.25 }),
+        Object.freeze({ hand: "R", yawOff: -2.199, roll:  0.229, pitch: -0.382, spinDir:  1, radius: 1.54, yOff: 1.10, fwdOff: 0.22, shellTier: 2, dur: 0.30, widthMul: 0.82, intensity: 1.26 }),
       ]),
       5: Object.freeze([
-        Object.freeze({ hand: "L", yawOff: -2.234, roll:  0.115, pitch: -0.267, spinDir:  1, radius: 2.21, yOff: 1.32, fwdOff: 0.08, shellTier: 2, dur: 0.28, widthMul: 1.10, intensity: 1.25 }),
-        Object.freeze({ hand: "R", yawOff: -2.234, roll: -0.015, pitch:  0.086, spinDir:  1, radius: 2.28, yOff: 0.98, fwdOff: 0.08, shellTier: 2, dur: 0.32, widthMul: 1.12, intensity: 1.28 }),
+        Object.freeze({ hand: "L", yawOff: -2.234, roll:  0.115, pitch: -0.267, spinDir:  1, radius: 1.54, yOff: 1.32, fwdOff: 0.08, shellTier: 2, dur: 0.28, widthMul: 0.82, intensity: 1.25 }),
+        Object.freeze({ hand: "R", yawOff: -2.234, roll: -0.015, pitch:  0.086, spinDir:  1, radius: 1.58, yOff: 0.98, fwdOff: 0.08, shellTier: 2, dur: 0.32, widthMul: 0.84, intensity: 1.28 }),
       ]),
       6: Object.freeze([
-        Object.freeze({ hand: "R", yawOff:  2.164, roll: -0.431, pitch: -0.063, spinDir: -1, radius: 2.09, yOff: 1.16, fwdOff: 0.18, shellTier: 2, dur: 0.24, widthMul: 1.08, intensity: 1.24 }),
-        Object.freeze({ hand: "R", yawOff: -2.234, roll: -0.037, pitch: -0.006, spinDir:  1, radius: 2.15, yOff: 1.22, fwdOff: 0.18, shellTier: 2, dur: 0.28, widthMul: 1.08, intensity: 1.25 }),
+        Object.freeze({ hand: "R", yawOff:  2.164, roll: -0.431, pitch: -0.063, spinDir: -1, radius: 1.46, yOff: 1.16, fwdOff: 0.18, shellTier: 2, dur: 0.24, widthMul: 0.80, intensity: 1.24 }),
+        Object.freeze({ hand: "R", yawOff: -2.234, roll: -0.037, pitch: -0.006, spinDir:  1, radius: 1.50, yOff: 1.22, fwdOff: 0.18, shellTier: 2, dur: 0.28, widthMul: 0.82, intensity: 1.25 }),
       ]),
       7: Object.freeze([
-        Object.freeze({ hand: "L", yawOff:  2.269, roll: -0.291, pitch: -0.988, spinDir: -1, radius: 1.86, yOff: 0.98, fwdOff: 0.42, shellTier: 2, dur: 0.28, widthMul: 0.92, intensity: 1.26 }),
+        Object.freeze({ hand: "L", yawOff:  2.269, roll: -0.291, pitch: -0.988, spinDir: -1, radius: 1.28, yOff: 0.98, fwdOff: 0.42, shellTier: 2, dur: 0.28, widthMul: 0.76, intensity: 1.26 }),
       ]),
       8: Object.freeze([
-        Object.freeze({ hand: "L", yawOff: -2.234, roll: -0.171, pitch: -0.078, spinDir:  1, radius: 2.33, yOff: 1.14, fwdOff: 0.14, shellTier: 3, dur: 0.30, widthMul: 1.12, intensity: 1.26 }),
-        Object.freeze({ hand: "L", yawOff: -2.234, roll: -0.036, pitch:  0.330, spinDir:  1, radius: 2.52, yOff: 1.04, fwdOff: 0.22, shellTier: 3, dur: 0.42, widthMul: 1.16, intensity: 1.32 }),
+        Object.freeze({ hand: "L", yawOff: -2.234, roll: -0.171, pitch: -0.078, spinDir:  1, radius: 1.68, yOff: 1.14, fwdOff: 0.14, shellTier: 3, dur: 0.30, widthMul: 0.88, intensity: 1.26 }),
+        Object.freeze({ hand: "L", yawOff: -2.234, roll: -0.036, pitch:  0.330, spinDir:  1, radius: 1.82, yOff: 1.04, fwdOff: 0.22, shellTier: 3, dur: 0.42, widthMul: 0.92, intensity: 1.32 }),
       ]),
       9: Object.freeze([
-        Object.freeze({ hand: "R", yawOff:  2.234, roll:  0.106, pitch:  0.104, spinDir: -1, radius: 2.12, yOff: 1.18, fwdOff: 0.18, shellTier: 2, dur: 0.24, widthMul: 1.06, intensity: 1.22 }),
-        Object.freeze({ hand: "R", yawOff: -2.234, roll:  0.005, pitch:  0.137, spinDir:  1, radius: 2.21, yOff: 1.28, fwdOff: 0.16, shellTier: 2, dur: 0.25, widthMul: 1.08, intensity: 1.24 }),
-        Object.freeze({ hand: "R", yawOff: -2.443, roll:  0.611, pitch:  0.625, spinDir:  1, radius: 2.28, yOff: 1.16, fwdOff: 0.16, shellTier: 2, dur: 0.26, widthMul: 1.08, intensity: 1.26 }),
-        Object.freeze({ hand: "R", yawOff: -2.164, roll: -0.427, pitch:  0.030, spinDir:  1, radius: 2.49, yOff: 0.98, fwdOff: 0.20, shellTier: 3, dur: 0.42, widthMul: 1.16, intensity: 1.34 }),
+        Object.freeze({ hand: "R", yawOff:  2.234, roll:  0.106, pitch:  0.104, spinDir: -1, radius: 1.52, yOff: 1.18, fwdOff: 0.18, shellTier: 2, dur: 0.24, widthMul: 0.82, intensity: 1.22 }),
+        Object.freeze({ hand: "R", yawOff: -2.234, roll:  0.005, pitch:  0.137, spinDir:  1, radius: 1.58, yOff: 1.28, fwdOff: 0.16, shellTier: 2, dur: 0.25, widthMul: 0.84, intensity: 1.24 }),
+        Object.freeze({ hand: "R", yawOff: -2.443, roll:  0.611, pitch:  0.625, spinDir:  1, radius: 1.65, yOff: 1.16, fwdOff: 0.16, shellTier: 2, dur: 0.26, widthMul: 0.86, intensity: 1.26 }),
+        Object.freeze({ hand: "R", yawOff: -2.164, roll: -0.427, pitch:  0.030, spinDir:  1, radius: 1.80, yOff: 0.98, fwdOff: 0.20, shellTier: 3, dur: 0.42, widthMul: 0.90, intensity: 1.34 }),
       ]),
       10: Object.freeze([
-        Object.freeze({ hand: "R", yawOff: -1.326, roll: -0.524, pitch:  1.518, spinDir:  1, radius: 2.43, yOff: 0.71, fwdOff: 0.26, shellTier: 3, dur: 0.42, widthMul: 1.16, intensity: 1.34 }),
+        Object.freeze({ hand: "R", yawOff: -1.326, roll: -0.524, pitch:  1.518, spinDir:  1, radius: 1.76, yOff: 0.71, fwdOff: 0.26, shellTier: 3, dur: 0.42, widthMul: 0.90, intensity: 1.34 }),
       ]),
       11: Object.freeze([
-        Object.freeze({ hand: "L", yawOff:  2.164, roll: -0.401, pitch: -0.961, spinDir: -1, radius: 2.04, yOff: 1.12, fwdOff: 0.24, shellTier: 2, dur: 0.26, widthMul: 1.06, intensity: 1.24 }),
-        Object.freeze({ hand: "L", yawOff:  2.339, roll: -0.315, pitch: -1.022, spinDir: -1, radius: 2.15, yOff: 1.28, fwdOff: 0.26, shellTier: 2, dur: 0.30, widthMul: 1.10, intensity: 1.28 }),
+        Object.freeze({ hand: "L", yawOff:  2.164, roll: -0.401, pitch: -0.961, spinDir: -1, radius: 1.44, yOff: 1.12, fwdOff: 0.24, shellTier: 2, dur: 0.26, widthMul: 0.80, intensity: 1.24 }),
+        Object.freeze({ hand: "L", yawOff:  2.339, roll: -0.315, pitch: -1.022, spinDir: -1, radius: 1.52, yOff: 1.28, fwdOff: 0.26, shellTier: 2, dur: 0.30, widthMul: 0.82, intensity: 1.28 }),
       ]),
       12: Object.freeze([
-        Object.freeze({ hand: "R", yawOff:  2.129, roll: -0.510, pitch: -0.065, spinDir: -1, radius: 2.07, yOff: 1.18, fwdOff: 0.18, shellTier: 2, dur: 0.24, widthMul: 1.06, intensity: 1.22 }),
-        Object.freeze({ hand: "R", yawOff: -2.234, roll:  0.022, pitch: -0.020, spinDir:  1, radius: 2.15, yOff: 1.26, fwdOff: 0.18, shellTier: 2, dur: 0.26, widthMul: 1.08, intensity: 1.24 }),
-        Object.freeze({ hand: "R", yawOff:  2.304, roll:  0.054, pitch:  0.612, spinDir: -1, radius: 2.43, yOff: 1.08, fwdOff: 0.36, shellTier: 3, dur: 0.40, widthMul: 1.14, intensity: 1.32 }),
+        Object.freeze({ hand: "R", yawOff:  2.129, roll: -0.510, pitch: -0.065, spinDir: -1, radius: 1.46, yOff: 1.18, fwdOff: 0.18, shellTier: 2, dur: 0.24, widthMul: 0.80, intensity: 1.22 }),
+        Object.freeze({ hand: "R", yawOff: -2.234, roll:  0.022, pitch: -0.020, spinDir:  1, radius: 1.52, yOff: 1.26, fwdOff: 0.18, shellTier: 2, dur: 0.26, widthMul: 0.82, intensity: 1.24 }),
+        Object.freeze({ hand: "R", yawOff:  2.304, roll:  0.054, pitch:  0.612, spinDir: -1, radius: 1.76, yOff: 1.08, fwdOff: 0.36, shellTier: 3, dur: 0.40, widthMul: 0.90, intensity: 1.32 }),
       ]),
     });
 
@@ -646,9 +646,9 @@
       const tune = (typeof window !== "undefined") ? window.__SLASH_VFX_TUNING__ : null;
       const durMul = (tune && Number.isFinite(tune.durationMul) && tune.durationMul > 0.05) ? tune.durationMul : 1.0;
       const baseSeed = 0.5 + Math.random() * 14.0;
-      const baseRad = radius || 1.76;
+      const baseRad = radius || 1.42;
       const baseInt = intensity || 1.25;
-      const baseWidth = widthMul || 1.08;
+      const baseWidth = widthMul || 0.82;
       const baseDur = (duration || 0.24) * durMul;
       const tier = shellTier === 3 ? 3 : 2;
       const violetCol = color || PAL_DARK_VIOLET;
@@ -670,7 +670,7 @@
       }
       // 3-shell heavy/art/finisher tier: wide outer whip
       if (tier === 3) {
-        const slot3 = pushCrescentShell(x, y - 0.03, z, yaw - 0.10 * slot.spinDir, (roll || 0) - 0.14, (pitch || 0) - 0.09, baseRad * 1.09, violetCol, spinDir, baseDur * 0.86, baseWidth * 1.05, baseInt * 0.28, baseSeed + 107.4, 2);
+        const slot3 = pushCrescentShell(x, y - 0.03, z, yaw - 0.10 * slot.spinDir, (roll || 0) - 0.14, (pitch || 0) - 0.09, baseRad * 1.05, violetCol, spinDir, baseDur * 0.86, baseWidth * 1.05, baseInt * 0.28, baseSeed + 107.4, 2);
         if (followMeta && followMeta.stage > 0) {
           slot3.followStage = followMeta.stage;
           slot3.offX = followMeta.offX;
@@ -1728,11 +1728,11 @@
                   sYaw + (sp.yawOff || 0.0),
                   sp.roll || 0.0,
                   sp.pitch || 0.0,
-                  sp.radius || 1.99,
+                  sp.radius || 1.48,
                   PAL_DARK_VIOLET,
                   sp.spinDir || 1.0,
                   syncedDur,
-                  sp.widthMul || 1.08,
+                  sp.widthMul || 0.82,
                   sp.intensity || 1.25,
                   sp.shellTier || 2,
                   { stage: p.attackStage, offX, offY, offZ }
@@ -2111,8 +2111,8 @@
             const px = p.x + Math.sin(pyaw) * (csp.fwdOff || 0.0);
             const py = heroRootYNow + (csp.yOff || 1.12);
             const pz = p.z + Math.cos(pyaw) * (csp.fwdOff || 0.0);
-            const pRad = (csp.radius || 1.99) * _stRadMul;
-            const pW = (csp.widthMul || 1.08) * _stWidthMul;
+            const pRad = (csp.radius || 1.48) * _stRadMul;
+            const pW = (csp.widthMul || 0.82) * _stWidthMul;
             const pInt = (csp.intensity || 1.25) * _stIntMul;
             const pDir = csp.spinDir < 0 ? -1.0 : 1.0;
             const pSeed = 2.4;

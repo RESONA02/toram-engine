@@ -163,7 +163,7 @@ fn fsMain(in : CrescentVertOut) -> @location(0) vec4<f32> {
 
   let rRaw = length(vec2<f32>(orbX, orbY));
   let rOuter = 0.88 + 0.06 * sin((u - 0.16) * 3.51858);
-  let rInner = mix(0.14, 0.36, clamp(1.0 / in.widthScale - 0.45, -0.35, 0.65))
+  let rInner = mix(0.14, 0.46, clamp(1.0 / in.widthScale - 0.45, -0.35, 0.95))
              + 0.16 * pow(max(1e-5, abs(u - peakU)), 1.25);
   // Explicit unclipped inBand mask — prevents outer edge bleed/leak!
   let vRaw = (rRaw - rInner) / max(rOuter - rInner, 0.26);

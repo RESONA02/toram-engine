@@ -3066,6 +3066,76 @@
       setSwordHidden(hidden) { window.__HIDE_SWORD__ = !!hidden; },
       isSwordHidden() { return !!window.__HIDE_SWORD__; },
       getHeavyAnimDebug() { return _heavyAnimDebug; },
+      sampleClipBladeArc(stage, hand, u0, u1, outArr, count, outMeta) {
+        const clip = window.__KEYFRAME_CLIPS__ && window.__KEYFRAME_CLIPS__[stage];
+        const pNow = (engine.inputCam && engine.inputCam.playerPos) ? engine.inputCam.playerPos : null;
+        if (!clip || !pNow || typeof window.evalKeyframeClip !== "function" || !outArr) return 0;
+        const n = Math.max(2, Math.min(24, count || 16));
+        const savedPose = Object.assign({}, curPose);
+        const savedSpin = squashState.spinOffset;
+        const savedTip = [swordTipWorld[0], swordTipWorld[1], swordTipWorld[2]];
+        const savedTipL = [swordTipWorldL[0], swordTipWorldL[1], swordTipWorldL[2]];
+        const scratchOp = {};
+        let leapSum = 0.0;
+        for (let i = 0; i < n; i++) {
+          const frac = i / (n - 1);
+          const u = u0 + (u1 - u0) * frac;
+          window.evalKeyframeClip(clip, u, scratchOp);
+          curPose.hipX = scratchOp.hipX || 0;
+          curPose.hipZ = scratchOp.hipZ || 0;
+          curPose.hipY = restHipY + (scratchOp.hipY || 0);
+          curPose.hipRx = scratchOp.hipRx || 0;
+          curPose.hipRy = scratchOp.hipRy || 0;
+          curPose.hipRz = 0;
+          curPose.chRx = scratchOp.chRx || 0;
+          curPose.chRy = scratchOp.chRy || 0;
+          curPose.chRz = 0;
+          curPose.nkRy = -(curPose.hipRy + curPose.chRy) * 0.25;
+          curPose.hdRy = -(curPose.hipRy + curPose.chRy) * 0.55;
+          curPose.aRRx = scratchOp.aRRx || 0;
+          curPose.aRRy = scratchOp.aRRy || 0;
+          curPose.aRRz = scratchOp.aRRz || 0;
+          curPose.eRRx = scratchOp.eRRx || -0.15;
+          curPose.swordPitch = scratchOp.swordPitch || DEFAULT_SWORD_PITCH;
+          curPose.swordRoll = scratchOp.swordRoll || 0;
+          curPose.swordPitchL = Number.isFinite(scratchOp.swordPitchL) ? scratchOp.swordPitchL : curPose.swordPitch * 0.96;
+          curPose.swordRollL = Number.isFinite(scratchOp.swordRollL) ? scratchOp.swordRollL : -curPose.swordRoll;
+          curPose.flipPitch = scratchOp.flip || 0;
+          curPose.leapY = (scratchOp.leapY && scratchOp.leapY > 0) ? scratchOp.leapY : 0;
+          squashState.spinOffset = scratchOp.spin || 0;
+          leapSum += curPose.leapY;
+          if (Number.isFinite(scratchOp.aLRx) && Number.isFinite(scratchOp.eLRx)) {
+            curPose.aLRx = scratchOp.aLRx;
+            curPose.aLRy = scratchOp.aLRy || 0;
+            curPose.aLRz = scratchOp.aLRz || 0;
+            curPose.eLRx = scratchOp.eLRx;
+          } else {
+            solveTwoHandLeftArm(curPose.aRRx, curPose.aRRy, curPose.aRRz, curPose.eRRx, curPose.hRRx, 1.0, leftArmCoupled);
+            curPose.aLRx = leftArmCoupled.armX;
+            curPose.aLRy = leftArmCoupled.armY;
+            curPose.aLRz = leftArmCoupled.armZ;
+            curPose.eLRx = leftArmCoupled.elbowX;
+          }
+          computeRigMatrices(pNow, curPose.hipY);
+          const tip = hand === "L" ? swordTipWorldL : swordTipWorld;
+          outArr[i * 3] = tip[0];
+          outArr[i * 3 + 1] = tip[1];
+          outArr[i * 3 + 2] = tip[2];
+        }
+        if (outMeta) {
+          outMeta.avgLeapY = leapSum / n;
+          outMeta.baseX = pNow.x;
+          outMeta.baseY = pNow.worldY + outMeta.avgLeapY;
+          outMeta.baseZ = pNow.z;
+          outMeta.yaw = pNow.facingYaw || 0;
+        }
+        Object.assign(curPose, savedPose);
+        squashState.spinOffset = savedSpin;
+        swordTipWorld[0] = savedTip[0]; swordTipWorld[1] = savedTip[1]; swordTipWorld[2] = savedTip[2];
+        swordTipWorldL[0] = savedTipL[0]; swordTipWorldL[1] = savedTipL[1]; swordTipWorldL[2] = savedTipL[2];
+        computeRigMatrices(pNow, curPose.hipY);
+        return n;
+      },
     };
   }
 

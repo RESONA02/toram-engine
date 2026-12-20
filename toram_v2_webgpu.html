@@ -22892,6 +22892,76 @@ function generateWeaponNormalMaps(size = 256) {
       setSwordHidden(hidden) { window.__HIDE_SWORD__ = !!hidden; },
       isSwordHidden() { return !!window.__HIDE_SWORD__; },
       getHeavyAnimDebug() { return _heavyAnimDebug; },
+      sampleClipBladeArc(stage, hand, u0, u1, outArr, count, outMeta) {
+        const clip = window.__KEYFRAME_CLIPS__ && window.__KEYFRAME_CLIPS__[stage];
+        const pNow = (engine.inputCam && engine.inputCam.playerPos) ? engine.inputCam.playerPos : null;
+        if (!clip || !pNow || typeof window.evalKeyframeClip !== "function" || !outArr) return 0;
+        const n = Math.max(2, Math.min(24, count || 16));
+        const savedPose = Object.assign({}, curPose);
+        const savedSpin = squashState.spinOffset;
+        const savedTip = [swordTipWorld[0], swordTipWorld[1], swordTipWorld[2]];
+        const savedTipL = [swordTipWorldL[0], swordTipWorldL[1], swordTipWorldL[2]];
+        const scratchOp = {};
+        let leapSum = 0.0;
+        for (let i = 0; i < n; i++) {
+          const frac = i / (n - 1);
+          const u = u0 + (u1 - u0) * frac;
+          window.evalKeyframeClip(clip, u, scratchOp);
+          curPose.hipX = scratchOp.hipX || 0;
+          curPose.hipZ = scratchOp.hipZ || 0;
+          curPose.hipY = restHipY + (scratchOp.hipY || 0);
+          curPose.hipRx = scratchOp.hipRx || 0;
+          curPose.hipRy = scratchOp.hipRy || 0;
+          curPose.hipRz = 0;
+          curPose.chRx = scratchOp.chRx || 0;
+          curPose.chRy = scratchOp.chRy || 0;
+          curPose.chRz = 0;
+          curPose.nkRy = -(curPose.hipRy + curPose.chRy) * 0.25;
+          curPose.hdRy = -(curPose.hipRy + curPose.chRy) * 0.55;
+          curPose.aRRx = scratchOp.aRRx || 0;
+          curPose.aRRy = scratchOp.aRRy || 0;
+          curPose.aRRz = scratchOp.aRRz || 0;
+          curPose.eRRx = scratchOp.eRRx || -0.15;
+          curPose.swordPitch = scratchOp.swordPitch || DEFAULT_SWORD_PITCH;
+          curPose.swordRoll = scratchOp.swordRoll || 0;
+          curPose.swordPitchL = Number.isFinite(scratchOp.swordPitchL) ? scratchOp.swordPitchL : curPose.swordPitch * 0.96;
+          curPose.swordRollL = Number.isFinite(scratchOp.swordRollL) ? scratchOp.swordRollL : -curPose.swordRoll;
+          curPose.flipPitch = scratchOp.flip || 0;
+          curPose.leapY = (scratchOp.leapY && scratchOp.leapY > 0) ? scratchOp.leapY : 0;
+          squashState.spinOffset = scratchOp.spin || 0;
+          leapSum += curPose.leapY;
+          if (Number.isFinite(scratchOp.aLRx) && Number.isFinite(scratchOp.eLRx)) {
+            curPose.aLRx = scratchOp.aLRx;
+            curPose.aLRy = scratchOp.aLRy || 0;
+            curPose.aLRz = scratchOp.aLRz || 0;
+            curPose.eLRx = scratchOp.eLRx;
+          } else {
+            solveTwoHandLeftArm(curPose.aRRx, curPose.aRRy, curPose.aRRz, curPose.eRRx, curPose.hRRx, 1.0, leftArmCoupled);
+            curPose.aLRx = leftArmCoupled.armX;
+            curPose.aLRy = leftArmCoupled.armY;
+            curPose.aLRz = leftArmCoupled.armZ;
+            curPose.eLRx = leftArmCoupled.elbowX;
+          }
+          computeRigMatrices(pNow, curPose.hipY);
+          const tip = hand === "L" ? swordTipWorldL : swordTipWorld;
+          outArr[i * 3] = tip[0];
+          outArr[i * 3 + 1] = tip[1];
+          outArr[i * 3 + 2] = tip[2];
+        }
+        if (outMeta) {
+          outMeta.avgLeapY = leapSum / n;
+          outMeta.baseX = pNow.x;
+          outMeta.baseY = pNow.worldY + outMeta.avgLeapY;
+          outMeta.baseZ = pNow.z;
+          outMeta.yaw = pNow.facingYaw || 0;
+        }
+        Object.assign(curPose, savedPose);
+        squashState.spinOffset = savedSpin;
+        swordTipWorld[0] = savedTip[0]; swordTipWorld[1] = savedTip[1]; swordTipWorld[2] = savedTip[2];
+        swordTipWorldL[0] = savedTipL[0]; swordTipWorldL[1] = savedTipL[1]; swordTipWorldL[2] = savedTipL[2];
+        computeRigMatrices(pNow, curPose.hipY);
+        return n;
+      },
     };
   }
 
@@ -30161,6 +30231,23 @@ function generateWeaponNormalMaps(size = 256) {
       '</div>'
     )).join("");
 
+    const SLASH_SLIDERS = [
+      { key: "yawOff", label: "Yaw Off",  min: -3.14, max: 3.14, step: 0.01 },
+      { key: "roll",   label: "Roll",     min: -1.57, max: 1.57, step: 0.01 },
+      { key: "pitch",  label: "Pitch",    min: -1.57, max: 1.57, step: 0.01 },
+      { key: "yOff",   label: "Y Off",    min:  0.20, max: 2.20, step: 0.01 },
+      { key: "fwdOff", label: "Fwd Off",  min: -0.50, max: 1.20, step: 0.01 },
+      { key: "radius", label: "Radius",   min:  1.00, max: 3.50, step: 0.02 },
+      { key: "beatU",  label: "Beat U",   min:  0.00, max: 0.95, step: 0.01 },
+      { key: "dur",    label: "Dur (s)",  min:  0.12, max: 0.60, step: 0.01 },
+    ];
+    const slashSlidersHtml = SLASH_SLIDERS.map((s) => (
+      '<div style="margin-bottom:5px;">' +
+      '<div style="display:flex;justify-content:space-between;color:#a1a1aa;font-size:11px;"><span>' + s.label + '</span><span id="pe-slv-' + s.key + '" style="font-family:ui-monospace,monospace;color:#e4e4e7;">0.00</span></div>' +
+      '<input id="pe-sls-' + s.key + '" type="range" min="' + s.min + '" max="' + s.max + '" step="' + s.step + '" value="0" style="width:100%;height:14px;accent-color:#b8733a;" />' +
+      '</div>'
+    )).join("");
+
     const peBtnSt = "background:#16161a;color:#d4d4d8;border:1px solid rgba(255,255,255,0.12);border-radius:6px;padding:4px 0;font-size:11px;cursor:pointer;transition:background 0.15s ease,border-color 0.15s ease;";
 
     panel.innerHTML = [
@@ -30168,11 +30255,21 @@ function generateWeaponNormalMaps(size = 256) {
       '<strong style="font-size:12px;font-weight:600;color:#f4f4f5;">Pose Editor (12 Moves)</strong>',
       '<button id="pe-close" type="button" style="background:transparent;color:#a1a1aa;border:none;font-size:13px;cursor:pointer;padding:2px 4px;">Close</button>',
       '</div>',
-      '<div style="margin-bottom:8px;">',
+      '<div style="margin-bottom:6px;">',
       '<select id="pe-stage-select" style="width:100%;background:#16161a;color:#f4f4f5;border:1px solid rgba(255,255,255,0.16);border-radius:6px;padding:5px 8px;font-size:11px;cursor:pointer;">',
       stageOptionsHtml.join(""),
       '</select>',
       '</div>',
+      '<div style="display:flex;gap:5px;margin-bottom:8px;">',
+      '<button id="pe-tabbtn-pose" type="button" style="flex:1;' + peBtnSt + '">Pose</button>',
+      '<button id="pe-tabbtn-slash" type="button" style="flex:1;' + peBtnSt + '">Slash</button>',
+      '</div>',
+      '<div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;">',
+      '<button id="pe-freeze" type="button" style="background:rgba(184,115,58,0.22);color:#f4f4f5;border:1px solid #b8733a;border-radius:6px;padding:4px 9px;font-size:11px;font-weight:500;cursor:pointer;">Freeze</button>',
+      '<input id="pe-time" type="range" min="0" max="1" step="0.01" value="0" style="flex:1;accent-color:#b8733a;" />',
+      '<span id="pe-time-v" style="width:32px;text-align:right;font-family:ui-monospace,monospace;color:#e4e4e7;">0.00</span>',
+      '</div>',
+      '<div id="pe-tab-pose">',
       '<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-bottom:8px;">',
       '<button class="pe-kf" data-kf="0" type="button" style="padding:3px 0;border-radius:5px;border:1px solid rgba(255,255,255,0.12);cursor:pointer;font-size:10px;">F1</button>',
       '<button class="pe-kf" data-kf="1" type="button" style="padding:3px 0;border-radius:5px;border:1px solid rgba(255,255,255,0.12);cursor:pointer;font-size:10px;">F2</button>',
@@ -30187,11 +30284,6 @@ function generateWeaponNormalMaps(size = 256) {
       '<button class="pe-kf" data-kf="10" type="button" style="padding:3px 0;border-radius:5px;border:1px solid rgba(255,255,255,0.12);cursor:pointer;font-size:10px;">F11</button>',
       '<button class="pe-kf" data-kf="11" type="button" style="padding:3px 0;border-radius:5px;border:1px solid rgba(255,255,255,0.12);cursor:pointer;font-size:10px;">F12</button>',
       '</div>',
-      '<div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;">',
-      '<button id="pe-freeze" type="button" style="background:rgba(184,115,58,0.22);color:#f4f4f5;border:1px solid #b8733a;border-radius:6px;padding:4px 9px;font-size:11px;font-weight:500;cursor:pointer;">Freeze</button>',
-      '<input id="pe-time" type="range" min="0" max="1" step="0.01" value="0" style="flex:1;accent-color:#b8733a;" />',
-      '<span id="pe-time-v" style="width:32px;text-align:right;font-family:ui-monospace,monospace;color:#e4e4e7;">0.00</span>',
-      '</div>',
       slidersHtml,
       '<div style="display:flex;gap:5px;margin-top:8px;margin-bottom:5px;">',
       '<button id="pe-undo" type="button" style="flex:1;' + peBtnSt + '">Undo</button>',
@@ -30202,16 +30294,37 @@ function generateWeaponNormalMaps(size = 256) {
       '<button id="pe-copy" type="button" style="flex:1;' + peBtnSt + 'padding:5px 0;">Copy JSON</button>',
       '<button id="pe-dl" type="button" style="flex:1;' + peBtnSt + 'padding:5px 0;">Export .json</button>',
       '</div>',
-      '<div id="pe-json-box" style="display:none;margin:6px 0;">',
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">',
-      '<span style="font-size:10px;color:#a1a1aa;">JSON (Ctrl+C / Select All)</span>',
-      '<button id="pe-json-close" type="button" style="background:none;border:none;color:#a1a1aa;font-size:10px;cursor:pointer;">Hide</button>',
-      '</div>',
-      '<textarea id="pe-json-out" readonly style="width:100%;height:110px;box-sizing:border-box;background:#121214;color:#e4e4e7;border:1px solid rgba(255,255,255,0.14);border-radius:6px;padding:6px;font-family:monospace;font-size:10px;resize:vertical;"></textarea>',
-      '</div>',
       '<div style="display:flex;gap:5px;">',
       '<button id="pe-reset-kf" type="button" style="flex:1;background:rgba(185,68,68,0.16);color:#f4d0d0;border:1px solid rgba(185,68,68,0.38);border-radius:6px;padding:4px 0;cursor:pointer;">Reset KF</button>',
       '<button id="pe-reset-all" type="button" style="flex:1;background:rgba(185,68,68,0.24);color:#fde2e2;border:1px solid rgba(185,68,68,0.48);border-radius:6px;padding:4px 0;cursor:pointer;">Reset All</button>',
+      '</div>',
+      '</div>',
+      '<div id="pe-tab-slash" style="display:none;">',
+      '<div style="display:flex;align-items:center;gap:4px;margin-bottom:6px;">',
+      '<div id="pe-sl-beats" style="display:flex;flex:1;gap:4px;"></div>',
+      '<button id="pe-sl-hand" type="button" style="width:44px;' + peBtnSt + '">Hand: R</button>',
+      '</div>',
+      '<div style="display:flex;gap:5px;margin-bottom:8px;">',
+      '<button id="pe-sl-arc" type="button" style="flex:1;' + peBtnSt + '">Blade Arc: ON</button>',
+      '<button id="pe-sl-pin" type="button" style="flex:1;' + peBtnSt + '">Pin Preview: ON</button>',
+      '</div>',
+      slashSlidersHtml,
+      '<div style="display:flex;gap:5px;margin-top:8px;margin-bottom:5px;">',
+      '<button id="pe-sl-sample" type="button" style="flex:1;' + peBtnSt + 'padding:5px 0;">Sample Arc</button>',
+      '<button id="pe-sl-autofit" type="button" style="flex:1;background:rgba(184,115,58,0.22);color:#f4f4f5;border:1px solid #b8733a;border-radius:6px;padding:5px 0;font-size:11px;font-weight:500;cursor:pointer;">Auto-Fit Blade</button>',
+      '</div>',
+      '<div style="display:flex;gap:5px;margin-bottom:5px;">',
+      '<button id="pe-sl-copy" type="button" style="flex:1;' + peBtnSt + 'padding:5px 0;">Copy Spec</button>',
+      '<button id="pe-sl-reset-beat" type="button" style="flex:1;background:rgba(185,68,68,0.16);color:#f4d0d0;border:1px solid rgba(185,68,68,0.38);border-radius:6px;padding:4px 0;font-size:11px;cursor:pointer;">Reset Beat</button>',
+      '<button id="pe-sl-reset-all" type="button" style="flex:1;background:rgba(185,68,68,0.24);color:#fde2e2;border:1px solid rgba(185,68,68,0.48);border-radius:6px;padding:4px 0;font-size:11px;cursor:pointer;">Reset All</button>',
+      '</div>',
+      '</div>',
+      '<div id="pe-json-box" style="display:none;margin:6px 0;">',
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">',
+      '<span style="font-size:10px;color:#a1a1aa;">Output (Ctrl+C / Select All)</span>',
+      '<button id="pe-json-close" type="button" style="background:none;border:none;color:#a1a1aa;font-size:10px;cursor:pointer;">Hide</button>',
+      '</div>',
+      '<textarea id="pe-json-out" readonly style="width:100%;height:110px;box-sizing:border-box;background:#121214;color:#e4e4e7;border:1px solid rgba(255,255,255,0.14);border-radius:6px;padding:6px;font-family:monospace;font-size:10px;resize:vertical;"></textarea>',
       '</div>',
       '<div id="pe-status" style="margin-top:6px;font-size:10.5px;color:#d6945c;min-height:14px;"></div>',
     ].join("");
@@ -30221,11 +30334,26 @@ function generateWeaponNormalMaps(size = 256) {
     document.body.appendChild(panel);
 
     let open = false;
+    let curTab = "pose";
     let curStage = 1;
     let curKf = 0;
+    let curBeat = 0;
     let frozen = false;
     let curTime = 0.0;
     const stageSelect = panel.querySelector("#pe-stage-select");
+    const tabBtnPose = panel.querySelector("#pe-tabbtn-pose");
+    const tabBtnSlash = panel.querySelector("#pe-tabbtn-slash");
+    const tabPanePose = panel.querySelector("#pe-tab-pose");
+    const tabPaneSlash = panel.querySelector("#pe-tab-slash");
+    const slBeatsWrap = panel.querySelector("#pe-sl-beats");
+    const btnSlHand = panel.querySelector("#pe-sl-hand");
+    const btnSlArc = panel.querySelector("#pe-sl-arc");
+    const btnSlPin = panel.querySelector("#pe-sl-pin");
+    const btnSlSample = panel.querySelector("#pe-sl-sample");
+    const btnSlAutoFit = panel.querySelector("#pe-sl-autofit");
+    const btnSlCopy = panel.querySelector("#pe-sl-copy");
+    const btnSlResetBeat = panel.querySelector("#pe-sl-reset-beat");
+    const btnSlResetAll = panel.querySelector("#pe-sl-reset-all");
     const kfBtns = Array.from(panel.querySelectorAll(".pe-kf"));
     const btnClose = panel.querySelector("#pe-close");
     const btnFreeze = panel.querySelector("#pe-freeze");
@@ -30260,7 +30388,139 @@ function generateWeaponNormalMaps(size = 256) {
       if (ov.active && window.evalKeyframeClip && window.__KEYFRAME_CLIPS__[curStage]) {
         window.evalKeyframeClip(window.__KEYFRAME_CLIPS__[curStage], curTime, ov.pose);
       }
+      const calSt = window.__SLASH_CALIBRATOR_STATE__;
+      if (calSt) {
+        calSt.previewActive = open && frozen && curTab === "slash";
+        calSt.stage = curStage;
+        calSt.beatIdx = curBeat;
+        calSt.t = curTime;
+      }
       if (typeof engine.wakePowerGovernor === "function") engine.wakePowerGovernor();
+    }
+    function getEffectiveBeatU(stage, beatIdx, sp) {
+      if (sp && sp.beatU !== null && Number.isFinite(sp.beatU)) return sp.beatU;
+      const mv = window.ATTACK_MOVES && window.ATTACK_MOVES[stage];
+      if (!mv) return 0.25;
+      if (beatIdx === 0) return mv.windupEnd;
+      const hu = (mv.hits && mv.hits[beatIdx]) ? mv.hits[beatIdx].u : mv.windupEnd + 0.14;
+      return Math.max(mv.windupEnd, hu - 0.06);
+    }
+    function sampleCurrentBladeArc(metaOut) {
+      const cal = window.__SLASH_CALIBRATOR__;
+      const calSt = window.__SLASH_CALIBRATOR_STATE__;
+      if (!cal || !calSt || !hero || typeof hero.sampleClipBladeArc !== "function") return 0;
+      const specs = cal.getSpecs(curStage);
+      const sp = specs && specs[curBeat];
+      if (!sp) { calSt.arcCount = 0; return 0; }
+      const mv = window.ATTACK_MOVES && window.ATTACK_MOVES[curStage];
+      const u0 = getEffectiveBeatU(curStage, curBeat, sp);
+      const spanU = Math.min(0.45, Math.max(0.16, (sp.dur || 0.26) / Math.max(0.1, mv ? mv.dur : 0.6)));
+      const u1 = Math.min(0.98, u0 + spanU);
+      const n = hero.sampleClipBladeArc(curStage, sp.hand === "L" ? "L" : "R", u0, u1, calSt.arcPoints, 16, metaOut);
+      calSt.arcCount = n;
+      if (typeof engine.wakePowerGovernor === "function") engine.wakePowerGovernor();
+      return n;
+    }
+    function autoFitSlashToBlade() {
+      const cal = window.__SLASH_CALIBRATOR__;
+      const calSt = window.__SLASH_CALIBRATOR_STATE__;
+      if (!cal || !calSt) return false;
+      const meta = { avgLeapY: 0, baseX: 0, baseY: 0, baseZ: 0, yaw: 0 };
+      const n = sampleCurrentBladeArc(meta);
+      if (n < 3) return false;
+      const ap = calSt.arcPoints;
+      const sy = Math.sin(meta.yaw), cy = Math.cos(meta.yaw);
+      const local = [];
+      let cx = 0, cyS = 0, cz = 0;
+      for (let i = 0; i < n; i++) {
+        const wx = ap[i * 3] - meta.baseX;
+        const wy = ap[i * 3 + 1] - meta.baseY;
+        const wz = ap[i * 3 + 2] - meta.baseZ;
+        // Inverse Y rotation by hero facingYaw into hero-local frame
+        const lx =  wx * cy - wz * sy;
+        const lz =  wx * sy + wz * cy;
+        local.push([lx, wy, lz]);
+        cx += lx; cyS += wy; cz += lz;
+      }
+      cx /= n; cyS /= n; cz /= n;
+      const mid = Math.floor(n / 2);
+      const p0 = local[0], pm = local[mid], p1 = local[n - 1];
+      const v1x = pm[0] - p0[0], v1y = pm[1] - p0[1], v1z = pm[2] - p0[2];
+      const v2x = p1[0] - p0[0], v2y = p1[1] - p0[1], v2z = p1[2] - p0[2];
+      let nx = v1y * v2z - v1z * v2y;
+      let ny = v1z * v2x - v1x * v2z;
+      let nz = v1x * v2y - v1y * v2x;
+      const nLen = Math.hypot(nx, ny, nz);
+      if (nLen < 1e-4) return false;
+      nx /= nLen; ny /= nLen; nz /= nLen;
+      const spinDir = ny >= 0 ? 1 : -1;
+      if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
+      const pitch = Math.asin(Math.max(-0.98, Math.min(0.98, nz)));
+      const roll = Math.atan2(-nx, Math.max(1e-4, ny));
+      // Average radius from hero-center chest pivot to blade tip
+      let rSum = 0;
+      for (let i = 0; i < n; i++) {
+        rSum += Math.hypot(local[i][0], local[i][1] - cyS, local[i][2]);
+      }
+      const radius = Math.max(1.2, Math.min(3.2, (rSum / n) * 1.12));
+      const midYaw = Math.atan2(pm[0], pm[2]);
+      cal.updateSpec(curStage, curBeat, {
+        yawOff: Math.max(-3.14, Math.min(3.14, midYaw)),
+        roll: Math.max(-1.57, Math.min(1.57, roll)),
+        pitch: Math.max(-1.57, Math.min(1.57, pitch)),
+        spinDir,
+        radius,
+        yOff: Math.max(0.20, Math.min(2.20, cyS)),
+        fwdOff: Math.max(-0.50, Math.min(1.20, cz * 0.35)),
+      });
+      return true;
+    }
+    function syncSlashUI() {
+      const cal = window.__SLASH_CALIBRATOR__;
+      const calSt = window.__SLASH_CALIBRATOR_STATE__;
+      const onPose = curTab === "pose";
+      tabPanePose.style.display = onPose ? "block" : "none";
+      tabPaneSlash.style.display = onPose ? "none" : "block";
+      tabBtnPose.style.background = onPose ? "rgba(184,115,58,0.28)" : "#16161a";
+      tabBtnPose.style.borderColor = onPose ? "#b8733a" : "rgba(255,255,255,0.12)";
+      tabBtnPose.style.color = onPose ? "#f4f4f5" : "#a1a1aa";
+      tabBtnSlash.style.background = !onPose ? "rgba(184,115,58,0.28)" : "#16161a";
+      tabBtnSlash.style.borderColor = !onPose ? "#b8733a" : "rgba(255,255,255,0.12)";
+      tabBtnSlash.style.color = !onPose ? "#f4f4f5" : "#a1a1aa";
+      if (!cal || !calSt) return;
+      const specs = cal.getSpecs(curStage) || [];
+      if (curBeat >= specs.length) curBeat = Math.max(0, specs.length - 1);
+      slBeatsWrap.innerHTML = "";
+      for (let i = 0; i < specs.length; i++) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = "B" + (i + 1);
+        const active = i === curBeat;
+        b.style.cssText = "flex:1;padding:4px 0;font-size:10.5px;border-radius:6px;cursor:pointer;border:1px solid " + (active ? "#b8733a" : "rgba(255,255,255,0.12)") + ";background:" + (active ? "rgba(184,115,58,0.28)" : "#16161a") + ";color:" + (active ? "#f4f4f5" : "#a1a1aa") + ";";
+        b.addEventListener("click", () => {
+          curBeat = i;
+          const spNow = specs[i];
+          if (spNow) curTime = Math.min(0.98, getEffectiveBeatU(curStage, i, spNow) + 0.08);
+          sampleCurrentBladeArc();
+          syncUI();
+        });
+        slBeatsWrap.appendChild(b);
+      }
+      const sp = specs[curBeat];
+      if (sp) {
+        btnSlHand.textContent = sp.hand === "L" ? "L" : "R";
+        for (const s of SLASH_SLIDERS) {
+          const sl = panel.querySelector("#pe-sls-" + s.key);
+          const lb = panel.querySelector("#pe-slv-" + s.key);
+          const v = s.key === "beatU" ? getEffectiveBeatU(curStage, curBeat, sp) : (Number.isFinite(sp[s.key]) ? sp[s.key] : 0);
+          sl.value = String(v);
+          lb.textContent = v.toFixed(2);
+        }
+      }
+      btnSlArc.textContent = calSt.showBladeArc ? "Blade Arc: ON" : "Blade Arc: OFF";
+      btnSlArc.style.borderColor = calSt.showBladeArc ? "#b8733a" : "rgba(255,255,255,0.12)";
+      btnSlPin.textContent = calSt.forceVisible ? "Pin Preview: ON" : "Pin Preview: OFF";
+      btnSlPin.style.borderColor = calSt.forceVisible ? "#b8733a" : "rgba(255,255,255,0.12)";
     }
     function syncUI() {
       const frames = window.__KEYFRAME_CLIPS__[curStage] || window.__KEYFRAME_CLIPS__[1];
@@ -30289,6 +30549,7 @@ function generateWeaponNormalMaps(size = 256) {
       btnFreeze.style.background = frozen ? "rgba(184,115,58,0.34)" : "#16161a";
       btnFreeze.style.borderColor = frozen ? "#b8733a" : "rgba(255,255,255,0.16)";
       syncHistoryBtns();
+      syncSlashUI();
       applyOverride();
     }
 
@@ -30312,13 +30573,115 @@ function generateWeaponNormalMaps(size = 256) {
     if (stageSelect) {
       stageSelect.addEventListener("change", () => {
         curStage = parseInt(stageSelect.value, 10) || 1;
+        curBeat = 0;
         const frames = window.__KEYFRAME_CLIPS__[curStage] || window.__KEYFRAME_CLIPS__[1];
         if (curKf >= frames.length) curKf = frames.length - 1;
         curTime = frames[curKf].t;
         frozen = true;
+        if (curTab === "slash") {
+          const specs = window.__SLASH_CALIBRATOR__ && window.__SLASH_CALIBRATOR__.getSpecs(curStage);
+          if (specs && specs[0]) curTime = Math.min(0.98, getEffectiveBeatU(curStage, 0, specs[0]) + 0.08);
+          sampleCurrentBladeArc();
+        }
         syncUI();
       });
     }
+    tabBtnPose.addEventListener("click", () => {
+      curTab = "pose";
+      syncUI();
+    });
+    tabBtnSlash.addEventListener("click", () => {
+      curTab = "slash";
+      frozen = true;
+      const specs = window.__SLASH_CALIBRATOR__ && window.__SLASH_CALIBRATOR__.getSpecs(curStage);
+      if (specs && specs[curBeat] && curTime < 0.05) {
+        curTime = Math.min(0.98, getEffectiveBeatU(curStage, curBeat, specs[curBeat]) + 0.08);
+      }
+      sampleCurrentBladeArc();
+      syncUI();
+    });
+    btnSlHand.addEventListener("click", () => {
+      const cal = window.__SLASH_CALIBRATOR__;
+      const specs = cal && cal.getSpecs(curStage);
+      if (!specs || !specs[curBeat]) return;
+      cal.updateSpec(curStage, curBeat, { hand: specs[curBeat].hand === "L" ? "R" : "L" });
+      sampleCurrentBladeArc();
+      syncUI();
+    });
+    btnSlArc.addEventListener("click", () => {
+      const calSt = window.__SLASH_CALIBRATOR_STATE__;
+      if (!calSt) return;
+      calSt.showBladeArc = !calSt.showBladeArc;
+      if (calSt.showBladeArc) sampleCurrentBladeArc();
+      syncUI();
+    });
+    btnSlPin.addEventListener("click", () => {
+      const calSt = window.__SLASH_CALIBRATOR_STATE__;
+      if (!calSt) return;
+      calSt.forceVisible = !calSt.forceVisible;
+      syncUI();
+    });
+    for (const s of SLASH_SLIDERS) {
+      const sl = panel.querySelector("#pe-sls-" + s.key);
+      const lb = panel.querySelector("#pe-slv-" + s.key);
+      sl.addEventListener("input", () => {
+        const val = parseFloat(sl.value);
+        lb.textContent = val.toFixed(2);
+        const cal = window.__SLASH_CALIBRATOR__;
+        if (cal) {
+          const patch = {};
+          patch[s.key] = val;
+          cal.updateSpec(curStage, curBeat, patch);
+        }
+        frozen = true;
+        applyOverride();
+      });
+    }
+    btnSlSample.addEventListener("click", () => {
+      const n = sampleCurrentBladeArc();
+      setStatus(n > 0 ? ("Sampled " + n + " blade points") : "Sample unavailable");
+      applyOverride();
+    });
+    btnSlAutoFit.addEventListener("click", () => {
+      const ok = autoFitSlashToBlade();
+      syncUI();
+      setStatus(ok ? "Auto-fitted & saved" : "Auto-fit failed");
+    });
+    btnSlCopy.addEventListener("click", () => {
+      const cal = window.__SLASH_CALIBRATOR__;
+      if (!cal) return;
+      const txt = cal.formatSpecsCode();
+      showJsonBox(txt);
+      let ok = false;
+      try {
+        if (typeof document.execCommand === "function") ok = document.execCommand("copy");
+      } catch (_e) {}
+      if (ok) { setStatus("Copied SLASH_PLANE_SPECS"); return; }
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        navigator.clipboard.writeText(txt).then(
+          () => setStatus("Copied SLASH_PLANE_SPECS"),
+          () => setStatus("Press Ctrl+C in box below")
+        );
+      } else {
+        setStatus("Press Ctrl+C in box below");
+      }
+    });
+    btnSlResetBeat.addEventListener("click", () => {
+      const cal = window.__SLASH_CALIBRATOR__;
+      if (!cal) return;
+      cal.resetBeat(curStage, curBeat);
+      sampleCurrentBladeArc();
+      syncUI();
+      setStatus("Reset S" + curStage + " B" + (curBeat + 1));
+    });
+    btnSlResetAll.addEventListener("click", () => {
+      const cal = window.__SLASH_CALIBRATOR__;
+      if (!cal) return;
+      cal.resetAll();
+      sampleCurrentBladeArc();
+      syncUI();
+      setStatus("Reset all slash specs");
+    });
     for (const b of kfBtns) {
       b.addEventListener("click", () => {
         const frames = window.__KEYFRAME_CLIPS__[curStage];
@@ -30446,6 +30809,7 @@ function generateWeaponNormalMaps(size = 256) {
         curTime = frames[curKf].t;
       } else {
         ov.active = false;
+        if (window.__SLASH_CALIBRATOR_STATE__) window.__SLASH_CALIBRATOR_STATE__.previewActive = false;
       }
       syncUI();
     }
@@ -33149,6 +33513,7 @@ window.__TORAM_GET_MONSTERS__ = () => monsters;
         r: 0.08, g: 0.90, b: 1.00,
         spinDir: 1.0, widthMul: 1.0, intensity: 1.0, seed: 1.7,
         shellTier: 2,
+        followStage: 0, offX: 0, offY: 0, offZ: 0,
       });
     }
     const crescentInkData = new Float32Array(MAX_CRESCENTS * CRESCENT_INST_F);
@@ -33335,6 +33700,10 @@ window.__TORAM_GET_MONSTERS__ = () => monsters;
       slot.intensity = intensity || 1.25;
       slot.seed = seed;
       slot.shellTier = shellTier === 3 ? 3 : 2;
+      slot.followStage = 0;
+      slot.offX = 0;
+      slot.offY = 0;
+      slot.offZ = 0;
       return slot;
     }
 
@@ -33360,8 +33729,7 @@ window.__TORAM_GET_MONSTERS__ = () => monsters;
 
     // FK-calibrated per-move/per-beat swing plane specs validated by tools/calibrate_slash_planes.mjs
     // Rotation matches slash_crescent.wgsl: rotY(planeTwist) -> rotX(pitch) -> rotZ(roll) -> rotY(yaw + yawOff).
-    // Stage 10 Eclipse Dive leapY (1.03m at windupEnd -> 0.0m at impact, avg 0.31m) is baked into yOff = 1.02
-    // because p.worldY excludes cp.leapY.
+    // Active-swing follow uses live heroRootY (mRoot[13] = p.worldY + cp.leapY), so Stage 10 yOff = 0.71 excludes leapY.
     const SLASH_PLANE_SPECS = Object.freeze({
       1: Object.freeze([
         Object.freeze({ hand: "R", yawOff:  2.269, roll:  0.009, pitch:  0.425, spinDir: -1, radius: 1.86, yOff: 1.12, fwdOff: 0.18, shellTier: 2, dur: 0.24, widthMul: 1.04, intensity: 1.22 }),
@@ -33399,7 +33767,7 @@ window.__TORAM_GET_MONSTERS__ = () => monsters;
         Object.freeze({ hand: "R", yawOff: -2.164, roll: -0.427, pitch:  0.030, spinDir:  1, radius: 2.49, yOff: 0.98, fwdOff: 0.20, shellTier: 3, dur: 0.42, widthMul: 1.16, intensity: 1.34 }),
       ]),
       10: Object.freeze([
-        Object.freeze({ hand: "R", yawOff: -1.326, roll: -0.524, pitch:  1.518, spinDir:  1, radius: 2.43, yOff: 1.02, fwdOff: 0.34, shellTier: 3, dur: 0.42, widthMul: 1.16, intensity: 1.34 }),
+        Object.freeze({ hand: "R", yawOff: -1.326, roll: -0.524, pitch:  1.518, spinDir:  1, radius: 2.43, yOff: 0.71, fwdOff: 0.34, shellTier: 3, dur: 0.42, widthMul: 1.16, intensity: 1.34 }),
       ]),
       11: Object.freeze([
         Object.freeze({ hand: "L", yawOff:  2.164, roll: -0.401, pitch: -0.961, spinDir: -1, radius: 2.04, yOff: 1.12, fwdOff: 0.24, shellTier: 2, dur: 0.26, widthMul: 1.06, intensity: 1.24 }),
@@ -33412,7 +33780,126 @@ window.__TORAM_GET_MONSTERS__ = () => monsters;
       ]),
     });
 
-    function spawnCrescentSlash(x, y, z, yaw, roll, pitch, radius, color, spinDir, duration, widthMul, intensity, shellTier) {
+    // Runtime mutable overrides + localStorage persistence for in-game Slash Plane Calibrator
+    const SLASH_SPEC_LS_KEY = "toram_v2_slash_specs_v1";
+    const SLASH_NUM_KEYS = ["yawOff", "roll", "pitch", "spinDir", "radius", "yOff", "fwdOff", "shellTier", "dur", "widthMul", "intensity"];
+    function cloneDefaultSlashSpecs() {
+      const out = {};
+      for (const k of Object.keys(SLASH_PLANE_SPECS)) {
+        out[k] = SLASH_PLANE_SPECS[k].map((sp) => Object.assign({ beatU: null }, sp));
+      }
+      return out;
+    }
+    function mergeSavedSlashSpec(dst, src) {
+      if (!src || typeof src !== "object") return;
+      if (src.hand === "L" || src.hand === "R") dst.hand = src.hand;
+      if (src.beatU === null) dst.beatU = null;
+      else if (Number.isFinite(src.beatU)) dst.beatU = clamp(src.beatU, 0.0, 0.95);
+      for (let i = 0; i < SLASH_NUM_KEYS.length; i++) {
+        const key = SLASH_NUM_KEYS[i];
+        if (Number.isFinite(src[key])) dst[key] = src[key];
+      }
+    }
+    const _runtimeSlashSpecs = cloneDefaultSlashSpecs();
+    try {
+      if (typeof localStorage !== "undefined") {
+        const raw = localStorage.getItem(SLASH_SPEC_LS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            for (const st of Object.keys(_runtimeSlashSpecs)) {
+              const savedArr = parsed[st];
+              if (!Array.isArray(savedArr)) continue;
+              const dstArr = _runtimeSlashSpecs[st];
+              for (let bi = 0; bi < dstArr.length && bi < savedArr.length; bi++) {
+                mergeSavedSlashSpec(dstArr[bi], savedArr[bi]);
+              }
+            }
+          }
+        }
+      }
+    } catch (_e) {}
+    function saveSlashSpecsToLS() {
+      try {
+        if (typeof localStorage !== "undefined") {
+          localStorage.setItem(SLASH_SPEC_LS_KEY, JSON.stringify(_runtimeSlashSpecs));
+          return true;
+        }
+      } catch (_e) {}
+      return false;
+    }
+    function getSlashSpecs(stage) {
+      return _runtimeSlashSpecs[stage] || SLASH_PLANE_SPECS[stage] || null;
+    }
+    function formatSlashSpecsCode() {
+      const lines = ["const SLASH_PLANE_SPECS = Object.freeze({"];
+      const stages = Object.keys(_runtimeSlashSpecs).map(Number).sort((a, b) => a - b);
+      for (const st of stages) {
+        lines.push("  " + st + ": Object.freeze([");
+        for (const sp of _runtimeSlashSpecs[st]) {
+          const parts = [
+            'hand: "' + (sp.hand === "L" ? "L" : "R") + '"',
+            "yawOff: " + sp.yawOff.toFixed(3),
+            "roll: " + sp.roll.toFixed(3),
+            "pitch: " + sp.pitch.toFixed(3),
+            "spinDir: " + (sp.spinDir < 0 ? -1 : 1),
+            "radius: " + sp.radius.toFixed(2),
+            "yOff: " + sp.yOff.toFixed(2),
+            "fwdOff: " + sp.fwdOff.toFixed(2),
+            "shellTier: " + (sp.shellTier === 3 ? 3 : 2),
+            "dur: " + sp.dur.toFixed(2),
+            "widthMul: " + sp.widthMul.toFixed(2),
+            "intensity: " + sp.intensity.toFixed(2),
+          ];
+          if (sp.beatU !== null && Number.isFinite(sp.beatU)) parts.push("beatU: " + sp.beatU.toFixed(2));
+          lines.push("    Object.freeze({ " + parts.join(", ") + " }),");
+        }
+        lines.push("  ]),");
+      }
+      lines.push("});");
+      return lines.join("\n");
+    }
+    const _slashCalState = {
+      previewActive: false,
+      showBladeArc: true,
+      forceVisible: true,
+      stage: 1,
+      beatIdx: 0,
+      t: 0.0,
+      arcPoints: new Float32Array(24 * 3),
+      arcCount: 0,
+    };
+    if (typeof window !== "undefined") {
+      window.__SLASH_CALIBRATOR_STATE__ = _slashCalState;
+      window.__SLASH_CALIBRATOR__ = {
+        state: _slashCalState,
+        storageKey: SLASH_SPEC_LS_KEY,
+        getSpecs(stage) { return getSlashSpecs(stage); },
+        getAllSpecs() { return _runtimeSlashSpecs; },
+        updateSpec(stage, beatIdx, patch) {
+          const arr = _runtimeSlashSpecs[stage];
+          if (!arr || !arr[beatIdx]) return false;
+          mergeSavedSlashSpec(arr[beatIdx], patch);
+          return saveSlashSpecsToLS();
+        },
+        resetBeat(stage, beatIdx) {
+          const def = SLASH_PLANE_SPECS[stage] && SLASH_PLANE_SPECS[stage][beatIdx];
+          const arr = _runtimeSlashSpecs[stage];
+          if (!def || !arr || !arr[beatIdx]) return false;
+          arr[beatIdx] = Object.assign({ beatU: null }, def);
+          return saveSlashSpecsToLS();
+        },
+        resetAll() {
+          const fresh = cloneDefaultSlashSpecs();
+          for (const st of Object.keys(fresh)) _runtimeSlashSpecs[st] = fresh[st];
+          try { if (typeof localStorage !== "undefined") localStorage.removeItem(SLASH_SPEC_LS_KEY); } catch (_e) {}
+          return true;
+        },
+        formatSpecsCode: formatSlashSpecsCode,
+      };
+    }
+
+    function spawnCrescentSlash(x, y, z, yaw, roll, pitch, radius, color, spinDir, duration, widthMul, intensity, shellTier, followMeta) {
       const tune = (typeof window !== "undefined") ? window.__SLASH_VFX_TUNING__ : null;
       const durMul = (tune && Number.isFinite(tune.durationMul) && tune.durationMul > 0.05) ? tune.durationMul : 1.0;
       const baseSeed = 0.5 + Math.random() * 14.0;
@@ -33424,11 +33911,29 @@ window.__TORAM_GET_MONSTERS__ = () => monsters;
       const violetCol = color || PAL_DARK_VIOLET;
       // Primary shell (carries pinpoint rim embers & outer dark needles)
       const slot = pushCrescentShell(x, y, z, yaw, roll, pitch, baseRad, violetCol, spinDir, baseDur, baseWidth, baseInt, baseSeed, tier);
+      if (followMeta && followMeta.stage > 0) {
+        slot.followStage = followMeta.stage;
+        slot.offX = followMeta.offX;
+        slot.offY = followMeta.offY;
+        slot.offZ = followMeta.offZ;
+      }
       // 2-shell baseline: tilted inner wake (seed + 103.1 suppresses duplicate embers/needles)
-      pushCrescentShell(x, y + 0.04, z, yaw + 0.14 * slot.spinDir, (roll || 0) + 0.18, (pitch || 0) + 0.12, baseRad * 0.84, violetCol, spinDir, baseDur * 0.92, baseWidth * 0.96, baseInt * 0.46, baseSeed + 103.1, 2);
+      const slot2 = pushCrescentShell(x, y + 0.04, z, yaw + 0.14 * slot.spinDir, (roll || 0) + 0.18, (pitch || 0) + 0.12, baseRad * 0.84, violetCol, spinDir, baseDur * 0.92, baseWidth * 0.96, baseInt * 0.46, baseSeed + 103.1, 2);
+      if (followMeta && followMeta.stage > 0) {
+        slot2.followStage = followMeta.stage;
+        slot2.offX = followMeta.offX;
+        slot2.offY = followMeta.offY + 0.04;
+        slot2.offZ = followMeta.offZ;
+      }
       // 3-shell heavy/art/finisher tier: wide outer whip
       if (tier === 3) {
-        pushCrescentShell(x, y - 0.03, z, yaw - 0.10 * slot.spinDir, (roll || 0) - 0.14, (pitch || 0) - 0.09, baseRad * 1.09, violetCol, spinDir, baseDur * 0.86, baseWidth * 1.05, baseInt * 0.28, baseSeed + 107.4, 2);
+        const slot3 = pushCrescentShell(x, y - 0.03, z, yaw - 0.10 * slot.spinDir, (roll || 0) - 0.14, (pitch || 0) - 0.09, baseRad * 1.09, violetCol, spinDir, baseDur * 0.86, baseWidth * 1.05, baseInt * 0.28, baseSeed + 107.4, 2);
+        if (followMeta && followMeta.stage > 0) {
+          slot3.followStage = followMeta.stage;
+          slot3.offX = followMeta.offX;
+          slot3.offY = followMeta.offY - 0.03;
+          slot3.offZ = followMeta.offZ;
+        }
       }
 
       // Subtle violet rim sparks flying tangentially off the bright crescent edge
@@ -34453,24 +34958,30 @@ window.__TORAM_GET_MONSTERS__ = () => monsters;
         const hits = moveDef.hits;
         const slashTune = (typeof window !== "undefined") ? window.__SLASH_VFX_TUNING__ : null;
         if (!slashTune || slashTune.enabled !== false) {
-          const specs = SLASH_PLANE_SPECS[p.attackStage];
+          const specs = getSlashSpecs(p.attackStage);
           if (specs) {
             const sYaw = p.targetYaw !== undefined ? p.targetYaw : p.facingYaw;
             const sFwdX = Math.sin(sYaw);
             const sFwdZ = Math.cos(sYaw);
+            const heroRootY = (heroSys && heroSys.rig && heroSys.rig.mRoot) ? heroSys.rig.mRoot[13] : p.worldY;
             for (let si = 0; si < hits.length && si < specs.length; si++) {
               const sBit = 1 << si;
               if ((slashFiredMask & sBit) !== 0) continue;
-              const beatU = (si === 0) ? moveDef.windupEnd : Math.max(moveDef.windupEnd, hits[si].u - 0.06);
+              const sp = specs[si];
+              const beatU = (sp.beatU !== null && Number.isFinite(sp.beatU))
+                ? sp.beatU
+                : ((si === 0) ? moveDef.windupEnd : Math.max(moveDef.windupEnd, hits[si].u - 0.06));
               if ((heavyAnim && atkU >= beatU) || (!heavyAnim && newAttack && si === 0)) {
                 slashFiredMask |= sBit;
-                const sp = specs[si];
                 const baseDur = (moveDef.followEnd - moveDef.windupEnd) * moveDef.dur;
                 const syncedDur = sp.dur || clamp(baseDur, 0.22, 0.46);
+                const offX = sFwdX * (sp.fwdOff || 0.18);
+                const offY = sp.yOff || 1.12;
+                const offZ = sFwdZ * (sp.fwdOff || 0.18);
                 spawnCrescentSlash(
-                  p.x + sFwdX * (sp.fwdOff || 0.18),
-                  p.worldY + (sp.yOff || 1.12),
-                  p.z + sFwdZ * (sp.fwdOff || 0.18),
+                  p.x + offX,
+                  heroRootY + offY,
+                  p.z + offZ,
                   sYaw + (sp.yawOff || 0.0),
                   sp.roll || 0.0,
                   sp.pitch || 0.0,
@@ -34480,7 +34991,8 @@ window.__TORAM_GET_MONSTERS__ = () => monsters;
                   syncedDur,
                   sp.widthMul || 1.08,
                   sp.intensity || 1.25,
-                  sp.shellTier || 2
+                  sp.shellTier || 2,
+                  { stage: p.attackStage, offX, offY, offZ }
                 );
               }
             }
@@ -34744,16 +35256,29 @@ window.__TORAM_GET_MONSTERS__ = () => monsters;
       const _stIntMul = (_st && Number.isFinite(_st.intensityMul)) ? _st.intensityMul : 1.0;
       const _stUnderWash = _stEnabled && !(_st && _st.underWashEnabled === false);
       const _stTopInk = _stEnabled && !(_st && _st.topInkEnabled === false);
+      const crescentDt = ((p.hitstopTimer || 0) > 0) ? (dt * 0.06) : dt;
+      const heroRootYNow = (heroSys && heroSys.rig && heroSys.rig.mRoot) ? heroSys.rig.mRoot[13] : p.worldY;
+      const curMoveForFollow = (p.attackTimer > 0 && window.ATTACK_MOVES) ? window.ATTACK_MOVES[p.attackStage] : null;
       crescentInkCount = 0;
       crescentAddCount = 0;
       crescentTopInkCount = 0;
       for (let i = 0; i < MAX_CRESCENTS; i++) {
         const c = crescentPool[i];
         if (!c.active) continue;
-        c.age += dt;
+        c.age += crescentDt;
         if (c.age >= c.maxLife) {
           c.active = false;
+          c.followStage = 0;
           continue;
+        }
+        if (c.followStage > 0) {
+          if (curMoveForFollow && p.attackStage === c.followStage && atkU <= curMoveForFollow.followEnd) {
+            c.x = p.x + c.offX;
+            c.y = heroRootYNow + c.offY;
+            c.z = p.z + c.offZ;
+          } else {
+            c.followStage = 0;
+          }
         }
         if (!_stEnabled) continue;
         const life = clamp(c.age / c.maxLife, 0.0, 1.0);
@@ -34823,6 +35348,88 @@ window.__TORAM_GET_MONSTERS__ = () => monsters;
           crescentTopInkData[to + 14] = effWidth;
           crescentTopInkData[to + 15] = effInt;
           crescentTopInkCount++;
+        }
+      }
+      // Live Calibrator preview crescent (zero pool mutation)
+      if (_slashCalState.previewActive && window.__POSE_EDITOR_OVERRIDE__ && window.__POSE_EDITOR_OVERRIDE__.active && _stEnabled) {
+        const cSpecs = getSlashSpecs(_slashCalState.stage);
+        const csp = cSpecs && cSpecs[_slashCalState.beatIdx];
+        const cmv = window.ATTACK_MOVES && window.ATTACK_MOVES[_slashCalState.stage];
+        if (csp && crescentAddCount < MAX_CRESCENTS) {
+          const defBeatU = (_slashCalState.beatIdx === 0)
+            ? (cmv ? cmv.windupEnd : 0.25)
+            : Math.max(cmv ? cmv.windupEnd : 0.25, ((cmv && cmv.hits && cmv.hits[_slashCalState.beatIdx]) ? cmv.hits[_slashCalState.beatIdx].u : 0.45) - 0.06);
+          const effBeatU = (csp.beatU !== null && Number.isFinite(csp.beatU)) ? csp.beatU : defBeatU;
+          const spanU = Math.max(0.05, (csp.dur || 0.28) / Math.max(0.1, cmv ? cmv.dur : 0.6));
+          const previewLife = clamp((_slashCalState.t - effBeatU) / spanU, 0.0, 1.0);
+          if (_slashCalState.forceVisible || (_slashCalState.t >= effBeatU && previewLife < 1.0)) {
+            const showLife = _slashCalState.forceVisible ? clamp(previewLife, 0.18, 0.55) : previewLife;
+            const pyaw = p.facingYaw;
+            const px = p.x + Math.sin(pyaw) * (csp.fwdOff || 0.0);
+            const py = heroRootYNow + (csp.yOff || 1.12);
+            const pz = p.z + Math.cos(pyaw) * (csp.fwdOff || 0.0);
+            const pRad = (csp.radius || 1.99) * _stRadMul;
+            const pW = (csp.widthMul || 1.08) * _stWidthMul;
+            const pInt = (csp.intensity || 1.25) * _stIntMul;
+            const pDir = csp.spinDir < 0 ? -1.0 : 1.0;
+            const pSeed = 2.4;
+            if (_stUnderWash && crescentInkCount < MAX_CRESCENTS) {
+              const io = crescentInkCount * CRESCENT_INST_F;
+              crescentInkData[io] = px; crescentInkData[io + 1] = py; crescentInkData[io + 2] = pz;
+              crescentInkData[io + 3] = pRad * 1.02; crescentInkData[io + 4] = pyaw + (csp.yawOff || 0);
+              crescentInkData[io + 5] = csp.roll || 0; crescentInkData[io + 6] = csp.pitch || 0;
+              crescentInkData[io + 7] = showLife; crescentInkData[io + 8] = PAL_DARK_VIOLET[0];
+              crescentInkData[io + 9] = PAL_DARK_VIOLET[1]; crescentInkData[io + 10] = PAL_DARK_VIOLET[2];
+              crescentInkData[io + 11] = 2.0; crescentInkData[io + 12] = pDir;
+              crescentInkData[io + 13] = pSeed; crescentInkData[io + 14] = pW * 1.04;
+              crescentInkData[io + 15] = pInt;
+              crescentInkCount++;
+            }
+            const ao = crescentAddCount * CRESCENT_INST_F;
+            crescentAddData[ao] = px; crescentAddData[ao + 1] = py; crescentAddData[ao + 2] = pz;
+            crescentAddData[ao + 3] = pRad; crescentAddData[ao + 4] = pyaw + (csp.yawOff || 0);
+            crescentAddData[ao + 5] = csp.roll || 0; crescentAddData[ao + 6] = csp.pitch || 0;
+            crescentAddData[ao + 7] = showLife; crescentAddData[ao + 8] = PAL_DARK_VIOLET[0];
+            crescentAddData[ao + 9] = PAL_DARK_VIOLET[1]; crescentAddData[ao + 10] = PAL_DARK_VIOLET[2];
+            crescentAddData[ao + 11] = 0.0; crescentAddData[ao + 12] = pDir;
+            crescentAddData[ao + 13] = pSeed; crescentAddData[ao + 14] = pW;
+            crescentAddData[ao + 15] = pInt;
+            crescentAddCount++;
+            if (_stTopInk && crescentTopInkCount < MAX_CRESCENTS) {
+              const to = crescentTopInkCount * CRESCENT_INST_F;
+              crescentTopInkData[to] = px; crescentTopInkData[to + 1] = py; crescentTopInkData[to + 2] = pz;
+              crescentTopInkData[to + 3] = pRad; crescentTopInkData[to + 4] = pyaw + (csp.yawOff || 0);
+              crescentTopInkData[to + 5] = csp.roll || 0; crescentTopInkData[to + 6] = csp.pitch || 0;
+              crescentTopInkData[to + 7] = showLife; crescentTopInkData[to + 8] = PAL_DARK_VIOLET[0];
+              crescentTopInkData[to + 9] = PAL_DARK_VIOLET[1]; crescentTopInkData[to + 10] = PAL_DARK_VIOLET[2];
+              crescentTopInkData[to + 11] = 3.0; crescentTopInkData[to + 12] = pDir;
+              crescentTopInkData[to + 13] = pSeed; crescentTopInkData[to + 14] = pW;
+              crescentTopInkData[to + 15] = pInt;
+              crescentTopInkCount++;
+            }
+          }
+        }
+        // 3D Blade-Tip Arc Overlay dots in additive particle buffer (uses existing kind = 1.0 spark dots)
+        if (_slashCalState.showBladeArc && _slashCalState.arcCount > 0) {
+          const ap = _slashCalState.arcPoints;
+          const cnt = Math.min(24, _slashCalState.arcCount);
+          for (let ai = 0; ai < cnt && addCount < MAX_ADDITIVE; ai++) {
+            const frac = cnt > 1 ? ai / (cnt - 1) : 0.5;
+            const o = addCount * FLOATS_PER_INST;
+            addInstData[o]     = ap[ai * 3];
+            addInstData[o + 1] = ap[ai * 3 + 1];
+            addInstData[o + 2] = ap[ai * 3 + 2];
+            addInstData[o + 3] = 0.085;
+            addInstData[o + 4] = 0.0;
+            addInstData[o + 5] = 1.0;
+            addInstData[o + 6] = 0.0;
+            addInstData[o + 7] = 1.0;
+            addInstData[o + 8] = 0.25 + 0.75 * frac;
+            addInstData[o + 9] = 0.92;
+            addInstData[o + 10] = 1.0 - 0.55 * frac;
+            addInstData[o + 11] = 0.95;
+            addCount++;
+          }
         }
       }
       if (crescentInkCount > 0 && crescentAlphaPipe) {

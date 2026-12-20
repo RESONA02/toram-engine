@@ -256,6 +256,7 @@
         r: 0.08, g: 0.90, b: 1.00,
         spinDir: 1.0, widthMul: 1.0, intensity: 1.0, seed: 1.7,
         shellTier: 2,
+        followStage: 0, offX: 0, offY: 0, offZ: 0,
       });
     }
     const crescentInkData = new Float32Array(MAX_CRESCENTS * CRESCENT_INST_F);
@@ -442,6 +443,10 @@
       slot.intensity = intensity || 1.25;
       slot.seed = seed;
       slot.shellTier = shellTier === 3 ? 3 : 2;
+      slot.followStage = 0;
+      slot.offX = 0;
+      slot.offY = 0;
+      slot.offZ = 0;
       return slot;
     }
 
@@ -467,8 +472,7 @@
 
     // FK-calibrated per-move/per-beat swing plane specs validated by tools/calibrate_slash_planes.mjs
     // Rotation matches slash_crescent.wgsl: rotY(planeTwist) -> rotX(pitch) -> rotZ(roll) -> rotY(yaw + yawOff).
-    // Stage 10 Eclipse Dive leapY (1.03m at windupEnd -> 0.0m at impact, avg 0.31m) is baked into yOff = 1.02
-    // because p.worldY excludes cp.leapY.
+    // Active-swing follow uses live heroRootY (mRoot[13] = p.worldY + cp.leapY), so Stage 10 yOff = 0.71 excludes leapY.
     const SLASH_PLANE_SPECS = Object.freeze({
       1: Object.freeze([
         Object.freeze({ hand: "R", yawOff:  2.269, roll:  0.009, pitch:  0.425, spinDir: -1, radius: 1.86, yOff: 1.12, fwdOff: 0.18, shellTier: 2, dur: 0.24, widthMul: 1.04, intensity: 1.22 }),
@@ -506,7 +510,7 @@
         Object.freeze({ hand: "R", yawOff: -2.164, roll: -0.427, pitch:  0.030, spinDir:  1, radius: 2.49, yOff: 0.98, fwdOff: 0.20, shellTier: 3, dur: 0.42, widthMul: 1.16, intensity: 1.34 }),
       ]),
       10: Object.freeze([
-        Object.freeze({ hand: "R", yawOff: -1.326, roll: -0.524, pitch:  1.518, spinDir:  1, radius: 2.43, yOff: 1.02, fwdOff: 0.34, shellTier: 3, dur: 0.42, widthMul: 1.16, intensity: 1.34 }),
+        Object.freeze({ hand: "R", yawOff: -1.326, roll: -0.524, pitch:  1.518, spinDir:  1, radius: 2.43, yOff: 0.71, fwdOff: 0.34, shellTier: 3, dur: 0.42, widthMul: 1.16, intensity: 1.34 }),
       ]),
       11: Object.freeze([
         Object.freeze({ hand: "L", yawOff:  2.164, roll: -0.401, pitch: -0.961, spinDir: -1, radius: 2.04, yOff: 1.12, fwdOff: 0.24, shellTier: 2, dur: 0.26, widthMul: 1.06, intensity: 1.24 }),
@@ -519,7 +523,126 @@
       ]),
     });
 
-    function spawnCrescentSlash(x, y, z, yaw, roll, pitch, radius, color, spinDir, duration, widthMul, intensity, shellTier) {
+    // Runtime mutable overrides + localStorage persistence for in-game Slash Plane Calibrator
+    const SLASH_SPEC_LS_KEY = "toram_v2_slash_specs_v1";
+    const SLASH_NUM_KEYS = ["yawOff", "roll", "pitch", "spinDir", "radius", "yOff", "fwdOff", "shellTier", "dur", "widthMul", "intensity"];
+    function cloneDefaultSlashSpecs() {
+      const out = {};
+      for (const k of Object.keys(SLASH_PLANE_SPECS)) {
+        out[k] = SLASH_PLANE_SPECS[k].map((sp) => Object.assign({ beatU: null }, sp));
+      }
+      return out;
+    }
+    function mergeSavedSlashSpec(dst, src) {
+      if (!src || typeof src !== "object") return;
+      if (src.hand === "L" || src.hand === "R") dst.hand = src.hand;
+      if (src.beatU === null) dst.beatU = null;
+      else if (Number.isFinite(src.beatU)) dst.beatU = clamp(src.beatU, 0.0, 0.95);
+      for (let i = 0; i < SLASH_NUM_KEYS.length; i++) {
+        const key = SLASH_NUM_KEYS[i];
+        if (Number.isFinite(src[key])) dst[key] = src[key];
+      }
+    }
+    const _runtimeSlashSpecs = cloneDefaultSlashSpecs();
+    try {
+      if (typeof localStorage !== "undefined") {
+        const raw = localStorage.getItem(SLASH_SPEC_LS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            for (const st of Object.keys(_runtimeSlashSpecs)) {
+              const savedArr = parsed[st];
+              if (!Array.isArray(savedArr)) continue;
+              const dstArr = _runtimeSlashSpecs[st];
+              for (let bi = 0; bi < dstArr.length && bi < savedArr.length; bi++) {
+                mergeSavedSlashSpec(dstArr[bi], savedArr[bi]);
+              }
+            }
+          }
+        }
+      }
+    } catch (_e) {}
+    function saveSlashSpecsToLS() {
+      try {
+        if (typeof localStorage !== "undefined") {
+          localStorage.setItem(SLASH_SPEC_LS_KEY, JSON.stringify(_runtimeSlashSpecs));
+          return true;
+        }
+      } catch (_e) {}
+      return false;
+    }
+    function getSlashSpecs(stage) {
+      return _runtimeSlashSpecs[stage] || SLASH_PLANE_SPECS[stage] || null;
+    }
+    function formatSlashSpecsCode() {
+      const lines = ["const SLASH_PLANE_SPECS = Object.freeze({"];
+      const stages = Object.keys(_runtimeSlashSpecs).map(Number).sort((a, b) => a - b);
+      for (const st of stages) {
+        lines.push("  " + st + ": Object.freeze([");
+        for (const sp of _runtimeSlashSpecs[st]) {
+          const parts = [
+            'hand: "' + (sp.hand === "L" ? "L" : "R") + '"',
+            "yawOff: " + sp.yawOff.toFixed(3),
+            "roll: " + sp.roll.toFixed(3),
+            "pitch: " + sp.pitch.toFixed(3),
+            "spinDir: " + (sp.spinDir < 0 ? -1 : 1),
+            "radius: " + sp.radius.toFixed(2),
+            "yOff: " + sp.yOff.toFixed(2),
+            "fwdOff: " + sp.fwdOff.toFixed(2),
+            "shellTier: " + (sp.shellTier === 3 ? 3 : 2),
+            "dur: " + sp.dur.toFixed(2),
+            "widthMul: " + sp.widthMul.toFixed(2),
+            "intensity: " + sp.intensity.toFixed(2),
+          ];
+          if (sp.beatU !== null && Number.isFinite(sp.beatU)) parts.push("beatU: " + sp.beatU.toFixed(2));
+          lines.push("    Object.freeze({ " + parts.join(", ") + " }),");
+        }
+        lines.push("  ]),");
+      }
+      lines.push("});");
+      return lines.join("\n");
+    }
+    const _slashCalState = {
+      previewActive: false,
+      showBladeArc: true,
+      forceVisible: true,
+      stage: 1,
+      beatIdx: 0,
+      t: 0.0,
+      arcPoints: new Float32Array(24 * 3),
+      arcCount: 0,
+    };
+    if (typeof window !== "undefined") {
+      window.__SLASH_CALIBRATOR_STATE__ = _slashCalState;
+      window.__SLASH_CALIBRATOR__ = {
+        state: _slashCalState,
+        storageKey: SLASH_SPEC_LS_KEY,
+        getSpecs(stage) { return getSlashSpecs(stage); },
+        getAllSpecs() { return _runtimeSlashSpecs; },
+        updateSpec(stage, beatIdx, patch) {
+          const arr = _runtimeSlashSpecs[stage];
+          if (!arr || !arr[beatIdx]) return false;
+          mergeSavedSlashSpec(arr[beatIdx], patch);
+          return saveSlashSpecsToLS();
+        },
+        resetBeat(stage, beatIdx) {
+          const def = SLASH_PLANE_SPECS[stage] && SLASH_PLANE_SPECS[stage][beatIdx];
+          const arr = _runtimeSlashSpecs[stage];
+          if (!def || !arr || !arr[beatIdx]) return false;
+          arr[beatIdx] = Object.assign({ beatU: null }, def);
+          return saveSlashSpecsToLS();
+        },
+        resetAll() {
+          const fresh = cloneDefaultSlashSpecs();
+          for (const st of Object.keys(fresh)) _runtimeSlashSpecs[st] = fresh[st];
+          try { if (typeof localStorage !== "undefined") localStorage.removeItem(SLASH_SPEC_LS_KEY); } catch (_e) {}
+          return true;
+        },
+        formatSpecsCode: formatSlashSpecsCode,
+      };
+    }
+
+    function spawnCrescentSlash(x, y, z, yaw, roll, pitch, radius, color, spinDir, duration, widthMul, intensity, shellTier, followMeta) {
       const tune = (typeof window !== "undefined") ? window.__SLASH_VFX_TUNING__ : null;
       const durMul = (tune && Number.isFinite(tune.durationMul) && tune.durationMul > 0.05) ? tune.durationMul : 1.0;
       const baseSeed = 0.5 + Math.random() * 14.0;
@@ -531,11 +654,29 @@
       const violetCol = color || PAL_DARK_VIOLET;
       // Primary shell (carries pinpoint rim embers & outer dark needles)
       const slot = pushCrescentShell(x, y, z, yaw, roll, pitch, baseRad, violetCol, spinDir, baseDur, baseWidth, baseInt, baseSeed, tier);
+      if (followMeta && followMeta.stage > 0) {
+        slot.followStage = followMeta.stage;
+        slot.offX = followMeta.offX;
+        slot.offY = followMeta.offY;
+        slot.offZ = followMeta.offZ;
+      }
       // 2-shell baseline: tilted inner wake (seed + 103.1 suppresses duplicate embers/needles)
-      pushCrescentShell(x, y + 0.04, z, yaw + 0.14 * slot.spinDir, (roll || 0) + 0.18, (pitch || 0) + 0.12, baseRad * 0.84, violetCol, spinDir, baseDur * 0.92, baseWidth * 0.96, baseInt * 0.46, baseSeed + 103.1, 2);
+      const slot2 = pushCrescentShell(x, y + 0.04, z, yaw + 0.14 * slot.spinDir, (roll || 0) + 0.18, (pitch || 0) + 0.12, baseRad * 0.84, violetCol, spinDir, baseDur * 0.92, baseWidth * 0.96, baseInt * 0.46, baseSeed + 103.1, 2);
+      if (followMeta && followMeta.stage > 0) {
+        slot2.followStage = followMeta.stage;
+        slot2.offX = followMeta.offX;
+        slot2.offY = followMeta.offY + 0.04;
+        slot2.offZ = followMeta.offZ;
+      }
       // 3-shell heavy/art/finisher tier: wide outer whip
       if (tier === 3) {
-        pushCrescentShell(x, y - 0.03, z, yaw - 0.10 * slot.spinDir, (roll || 0) - 0.14, (pitch || 0) - 0.09, baseRad * 1.09, violetCol, spinDir, baseDur * 0.86, baseWidth * 1.05, baseInt * 0.28, baseSeed + 107.4, 2);
+        const slot3 = pushCrescentShell(x, y - 0.03, z, yaw - 0.10 * slot.spinDir, (roll || 0) - 0.14, (pitch || 0) - 0.09, baseRad * 1.09, violetCol, spinDir, baseDur * 0.86, baseWidth * 1.05, baseInt * 0.28, baseSeed + 107.4, 2);
+        if (followMeta && followMeta.stage > 0) {
+          slot3.followStage = followMeta.stage;
+          slot3.offX = followMeta.offX;
+          slot3.offY = followMeta.offY - 0.03;
+          slot3.offZ = followMeta.offZ;
+        }
       }
 
       // Subtle violet rim sparks flying tangentially off the bright crescent edge
@@ -1560,24 +1701,30 @@
         const hits = moveDef.hits;
         const slashTune = (typeof window !== "undefined") ? window.__SLASH_VFX_TUNING__ : null;
         if (!slashTune || slashTune.enabled !== false) {
-          const specs = SLASH_PLANE_SPECS[p.attackStage];
+          const specs = getSlashSpecs(p.attackStage);
           if (specs) {
             const sYaw = p.targetYaw !== undefined ? p.targetYaw : p.facingYaw;
             const sFwdX = Math.sin(sYaw);
             const sFwdZ = Math.cos(sYaw);
+            const heroRootY = (heroSys && heroSys.rig && heroSys.rig.mRoot) ? heroSys.rig.mRoot[13] : p.worldY;
             for (let si = 0; si < hits.length && si < specs.length; si++) {
               const sBit = 1 << si;
               if ((slashFiredMask & sBit) !== 0) continue;
-              const beatU = (si === 0) ? moveDef.windupEnd : Math.max(moveDef.windupEnd, hits[si].u - 0.06);
+              const sp = specs[si];
+              const beatU = (sp.beatU !== null && Number.isFinite(sp.beatU))
+                ? sp.beatU
+                : ((si === 0) ? moveDef.windupEnd : Math.max(moveDef.windupEnd, hits[si].u - 0.06));
               if ((heavyAnim && atkU >= beatU) || (!heavyAnim && newAttack && si === 0)) {
                 slashFiredMask |= sBit;
-                const sp = specs[si];
                 const baseDur = (moveDef.followEnd - moveDef.windupEnd) * moveDef.dur;
                 const syncedDur = sp.dur || clamp(baseDur, 0.22, 0.46);
+                const offX = sFwdX * (sp.fwdOff || 0.18);
+                const offY = sp.yOff || 1.12;
+                const offZ = sFwdZ * (sp.fwdOff || 0.18);
                 spawnCrescentSlash(
-                  p.x + sFwdX * (sp.fwdOff || 0.18),
-                  p.worldY + (sp.yOff || 1.12),
-                  p.z + sFwdZ * (sp.fwdOff || 0.18),
+                  p.x + offX,
+                  heroRootY + offY,
+                  p.z + offZ,
                   sYaw + (sp.yawOff || 0.0),
                   sp.roll || 0.0,
                   sp.pitch || 0.0,
@@ -1587,7 +1734,8 @@
                   syncedDur,
                   sp.widthMul || 1.08,
                   sp.intensity || 1.25,
-                  sp.shellTier || 2
+                  sp.shellTier || 2,
+                  { stage: p.attackStage, offX, offY, offZ }
                 );
               }
             }
@@ -1851,16 +1999,29 @@
       const _stIntMul = (_st && Number.isFinite(_st.intensityMul)) ? _st.intensityMul : 1.0;
       const _stUnderWash = _stEnabled && !(_st && _st.underWashEnabled === false);
       const _stTopInk = _stEnabled && !(_st && _st.topInkEnabled === false);
+      const crescentDt = ((p.hitstopTimer || 0) > 0) ? (dt * 0.06) : dt;
+      const heroRootYNow = (heroSys && heroSys.rig && heroSys.rig.mRoot) ? heroSys.rig.mRoot[13] : p.worldY;
+      const curMoveForFollow = (p.attackTimer > 0 && window.ATTACK_MOVES) ? window.ATTACK_MOVES[p.attackStage] : null;
       crescentInkCount = 0;
       crescentAddCount = 0;
       crescentTopInkCount = 0;
       for (let i = 0; i < MAX_CRESCENTS; i++) {
         const c = crescentPool[i];
         if (!c.active) continue;
-        c.age += dt;
+        c.age += crescentDt;
         if (c.age >= c.maxLife) {
           c.active = false;
+          c.followStage = 0;
           continue;
+        }
+        if (c.followStage > 0) {
+          if (curMoveForFollow && p.attackStage === c.followStage && atkU <= curMoveForFollow.followEnd) {
+            c.x = p.x + c.offX;
+            c.y = heroRootYNow + c.offY;
+            c.z = p.z + c.offZ;
+          } else {
+            c.followStage = 0;
+          }
         }
         if (!_stEnabled) continue;
         const life = clamp(c.age / c.maxLife, 0.0, 1.0);
@@ -1930,6 +2091,88 @@
           crescentTopInkData[to + 14] = effWidth;
           crescentTopInkData[to + 15] = effInt;
           crescentTopInkCount++;
+        }
+      }
+      // Live Calibrator preview crescent (zero pool mutation)
+      if (_slashCalState.previewActive && window.__POSE_EDITOR_OVERRIDE__ && window.__POSE_EDITOR_OVERRIDE__.active && _stEnabled) {
+        const cSpecs = getSlashSpecs(_slashCalState.stage);
+        const csp = cSpecs && cSpecs[_slashCalState.beatIdx];
+        const cmv = window.ATTACK_MOVES && window.ATTACK_MOVES[_slashCalState.stage];
+        if (csp && crescentAddCount < MAX_CRESCENTS) {
+          const defBeatU = (_slashCalState.beatIdx === 0)
+            ? (cmv ? cmv.windupEnd : 0.25)
+            : Math.max(cmv ? cmv.windupEnd : 0.25, ((cmv && cmv.hits && cmv.hits[_slashCalState.beatIdx]) ? cmv.hits[_slashCalState.beatIdx].u : 0.45) - 0.06);
+          const effBeatU = (csp.beatU !== null && Number.isFinite(csp.beatU)) ? csp.beatU : defBeatU;
+          const spanU = Math.max(0.05, (csp.dur || 0.28) / Math.max(0.1, cmv ? cmv.dur : 0.6));
+          const previewLife = clamp((_slashCalState.t - effBeatU) / spanU, 0.0, 1.0);
+          if (_slashCalState.forceVisible || (_slashCalState.t >= effBeatU && previewLife < 1.0)) {
+            const showLife = _slashCalState.forceVisible ? clamp(previewLife, 0.18, 0.55) : previewLife;
+            const pyaw = p.facingYaw;
+            const px = p.x + Math.sin(pyaw) * (csp.fwdOff || 0.0);
+            const py = heroRootYNow + (csp.yOff || 1.12);
+            const pz = p.z + Math.cos(pyaw) * (csp.fwdOff || 0.0);
+            const pRad = (csp.radius || 1.99) * _stRadMul;
+            const pW = (csp.widthMul || 1.08) * _stWidthMul;
+            const pInt = (csp.intensity || 1.25) * _stIntMul;
+            const pDir = csp.spinDir < 0 ? -1.0 : 1.0;
+            const pSeed = 2.4;
+            if (_stUnderWash && crescentInkCount < MAX_CRESCENTS) {
+              const io = crescentInkCount * CRESCENT_INST_F;
+              crescentInkData[io] = px; crescentInkData[io + 1] = py; crescentInkData[io + 2] = pz;
+              crescentInkData[io + 3] = pRad * 1.02; crescentInkData[io + 4] = pyaw + (csp.yawOff || 0);
+              crescentInkData[io + 5] = csp.roll || 0; crescentInkData[io + 6] = csp.pitch || 0;
+              crescentInkData[io + 7] = showLife; crescentInkData[io + 8] = PAL_DARK_VIOLET[0];
+              crescentInkData[io + 9] = PAL_DARK_VIOLET[1]; crescentInkData[io + 10] = PAL_DARK_VIOLET[2];
+              crescentInkData[io + 11] = 2.0; crescentInkData[io + 12] = pDir;
+              crescentInkData[io + 13] = pSeed; crescentInkData[io + 14] = pW * 1.04;
+              crescentInkData[io + 15] = pInt;
+              crescentInkCount++;
+            }
+            const ao = crescentAddCount * CRESCENT_INST_F;
+            crescentAddData[ao] = px; crescentAddData[ao + 1] = py; crescentAddData[ao + 2] = pz;
+            crescentAddData[ao + 3] = pRad; crescentAddData[ao + 4] = pyaw + (csp.yawOff || 0);
+            crescentAddData[ao + 5] = csp.roll || 0; crescentAddData[ao + 6] = csp.pitch || 0;
+            crescentAddData[ao + 7] = showLife; crescentAddData[ao + 8] = PAL_DARK_VIOLET[0];
+            crescentAddData[ao + 9] = PAL_DARK_VIOLET[1]; crescentAddData[ao + 10] = PAL_DARK_VIOLET[2];
+            crescentAddData[ao + 11] = 0.0; crescentAddData[ao + 12] = pDir;
+            crescentAddData[ao + 13] = pSeed; crescentAddData[ao + 14] = pW;
+            crescentAddData[ao + 15] = pInt;
+            crescentAddCount++;
+            if (_stTopInk && crescentTopInkCount < MAX_CRESCENTS) {
+              const to = crescentTopInkCount * CRESCENT_INST_F;
+              crescentTopInkData[to] = px; crescentTopInkData[to + 1] = py; crescentTopInkData[to + 2] = pz;
+              crescentTopInkData[to + 3] = pRad; crescentTopInkData[to + 4] = pyaw + (csp.yawOff || 0);
+              crescentTopInkData[to + 5] = csp.roll || 0; crescentTopInkData[to + 6] = csp.pitch || 0;
+              crescentTopInkData[to + 7] = showLife; crescentTopInkData[to + 8] = PAL_DARK_VIOLET[0];
+              crescentTopInkData[to + 9] = PAL_DARK_VIOLET[1]; crescentTopInkData[to + 10] = PAL_DARK_VIOLET[2];
+              crescentTopInkData[to + 11] = 3.0; crescentTopInkData[to + 12] = pDir;
+              crescentTopInkData[to + 13] = pSeed; crescentTopInkData[to + 14] = pW;
+              crescentTopInkData[to + 15] = pInt;
+              crescentTopInkCount++;
+            }
+          }
+        }
+        // 3D Blade-Tip Arc Overlay dots in additive particle buffer (uses existing kind = 1.0 spark dots)
+        if (_slashCalState.showBladeArc && _slashCalState.arcCount > 0) {
+          const ap = _slashCalState.arcPoints;
+          const cnt = Math.min(24, _slashCalState.arcCount);
+          for (let ai = 0; ai < cnt && addCount < MAX_ADDITIVE; ai++) {
+            const frac = cnt > 1 ? ai / (cnt - 1) : 0.5;
+            const o = addCount * FLOATS_PER_INST;
+            addInstData[o]     = ap[ai * 3];
+            addInstData[o + 1] = ap[ai * 3 + 1];
+            addInstData[o + 2] = ap[ai * 3 + 2];
+            addInstData[o + 3] = 0.085;
+            addInstData[o + 4] = 0.0;
+            addInstData[o + 5] = 1.0;
+            addInstData[o + 6] = 0.0;
+            addInstData[o + 7] = 1.0;
+            addInstData[o + 8] = 0.25 + 0.75 * frac;
+            addInstData[o + 9] = 0.92;
+            addInstData[o + 10] = 1.0 - 0.55 * frac;
+            addInstData[o + 11] = 0.95;
+            addCount++;
+          }
         }
       }
       if (crescentInkCount > 0 && crescentAlphaPipe) {

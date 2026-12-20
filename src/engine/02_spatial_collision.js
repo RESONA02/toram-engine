@@ -62,7 +62,9 @@
   window.__WALKABLE_STONES__ = [];
 
   window.getWalkableSurfaceY = function getWalkableSurfaceY(x, z, jumpY) {
-    const baseY = getTerrainHeight(x, z);
+    const baseY = (typeof window.getTerrainMeshHeight === "function")
+      ? window.getTerrainMeshHeight(x, z)
+      : getTerrainHeight(x, z);
     const stones = window.__WALKABLE_STONES__;
     if (!stones || stones.length === 0) return baseY;
     let bestY = baseY;

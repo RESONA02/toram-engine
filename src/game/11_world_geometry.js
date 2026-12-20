@@ -10,12 +10,14 @@
     const cols = segs + 1;
     const vertCount = cols * cols;
     const verts = new Float32Array(vertCount * 6); // pos(3) + norm(3)
+    const heightGrid = new Float32Array(vertCount);
 
     for (let iz = 0; iz <= segs; iz++) {
       const vz = -half + (iz / segs) * (half * 2.0);
       for (let ix = 0; ix <= segs; ix++) {
         const vx = -half + (ix / segs) * (half * 2.0);
         const vy = getTerrainHeight(vx, vz) + yBias;
+        heightGrid[iz * cols + ix] = vy;
         const gx = getTerrainHeight(vx + 0.5, vz) - getTerrainHeight(vx - 0.5, vz);
         const gz = getTerrainHeight(vx, vz + 0.5) - getTerrainHeight(vx, vz - 0.5);
         const nLen = Math.hypot(-gx, 1.0, -gz) || 1.0;
@@ -92,6 +94,25 @@
       usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST,
     });
     device.queue.writeBuffer(ibo, 0, indices);
+
+    // Exact barycentric height on the rendered terrain triangles ((a,c,b) / (b,c,d)) — eliminates coarse-grid foot sinking
+    const invSpan = segs / (half * 2.0);
+    window.getTerrainMeshHeight = function getTerrainMeshHeight(x, z) {
+      const u = (x + half) * invSpan;
+      const v = (z + half) * invSpan;
+      const ix = Math.max(0, Math.min(segs - 1, Math.floor(u)));
+      const iz = Math.max(0, Math.min(segs - 1, Math.floor(v)));
+      const fx = Math.max(0.0, Math.min(1.0, u - ix));
+      const fz = Math.max(0.0, Math.min(1.0, v - iz));
+      const idx = iz * cols + ix;
+      const a = heightGrid[idx];
+      const b = heightGrid[idx + 1];
+      const c = heightGrid[idx + cols];
+      const d = heightGrid[idx + cols + 1];
+      return (fx + fz <= 1.0)
+        ? a + (b - a) * fx + (c - a) * fz
+        : d + (c - d) * (1.0 - fx) + (b - d) * (1.0 - fz);
+    };
 
     return { vbo, ibo, indexCount, chunks };
   }

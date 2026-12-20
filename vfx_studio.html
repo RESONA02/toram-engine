@@ -92,8 +92,10 @@
     .btn.active { background: var(--accent-soft); border-color: var(--accent); color: #e8f1ff; }
     .btn.danger { background: rgba(224, 108, 117, 0.12); border-color: rgba(224, 108, 117, 0.32); color: #f0b6bc; }
     .btn.danger:hover { background: rgba(224, 108, 117, 0.22); }
+    .btn:disabled { opacity: 0.36; cursor: not-allowed; pointer-events: none; }
     .btn-icon { width: 24px; height: 24px; padding: 0; }
     .btn-icon svg { width: 13px; height: 13px; }
+    .tb-sep { width: 1px; height: 16px; background: var(--border-strong); margin: 0 2px; flex-shrink: 0; }
 
     /* Main 3-Column Dock */
     .workspace {
@@ -465,6 +467,7 @@
     .sb-left, .sb-right { display: flex; align-items: center; gap: 10px; }
     .sb-ok { color: var(--ok); }
     .sb-status { color: #8cb8ff; }
+    .sb-status.err { color: var(--danger); }
 
     .err-banner {
       display: none;
@@ -478,6 +481,81 @@
       font: 400 11px var(--mono);
       z-index: 200;
     }
+
+    .recovery-banner {
+      display: none;
+      position: fixed;
+      top: 46px; left: 50%; transform: translateX(-50%);
+      align-items: center; gap: 10px;
+      padding: 8px 12px;
+      background: #231b16;
+      border: 1px solid rgba(224, 175, 104, 0.45);
+      border-radius: 8px;
+      color: #f2dec0;
+      font: 400 11px var(--mono);
+      z-index: 220;
+    }
+    .recovery-banner.show { display: flex; }
+    .recovery-banner svg { width: 14px; height: 14px; color: var(--warn); flex-shrink: 0; }
+
+    .gpu-fallback {
+      display: none;
+      position: absolute;
+      inset: 0;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: #141418;
+      z-index: 12;
+    }
+    .gpu-fallback.show { display: flex; }
+    .gpu-fallback-card {
+      max-width: 380px;
+      padding: 18px 20px;
+      background: var(--panel);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .gpu-fallback-hdr {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 13px; font-weight: 600; color: var(--text);
+    }
+    .gpu-fallback-hdr svg { width: 16px; height: 16px; color: var(--warn); flex-shrink: 0; }
+    .gpu-fallback-msg {
+      font: 400 11px/1.5 var(--sans);
+      color: var(--muted);
+    }
+    .gpu-fallback-detail {
+      font: 400 10px/1.4 var(--mono);
+      color: #d6b6ba;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 9px;
+      word-break: break-word;
+    }
+
+    .drop-overlay {
+      display: none;
+      position: fixed;
+      inset: 10px;
+      border: 1.5px dashed var(--accent);
+      border-radius: 12px;
+      background: rgba(20, 22, 28, 0.82);
+      z-index: 300;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .drop-overlay.show { display: flex; }
+    .drop-overlay svg { width: 28px; height: 28px; color: var(--accent); }
+    .drop-overlay-title { font-size: 13px; font-weight: 600; color: var(--text); }
+    .drop-overlay-sub { font: 400 10.5px var(--mono); color: var(--muted); }
   </style>
 </head>
 <body>
@@ -513,6 +591,24 @@
     </div>
 
     <div class="tb-group">
+      <button class="btn btn-icon" id="btn-undo" title="Undo (Ctrl+Z)" type="button" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>
+        </svg>
+      </button>
+      <button class="btn btn-icon" id="btn-redo" title="Redo (Ctrl+Y / Ctrl+Shift+Z)" type="button" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>
+        </svg>
+      </button>
+      <span class="tb-sep"></span>
+      <input type="file" id="import-file" accept=".json,application/json" style="display:none;" />
+      <button class="btn" id="btn-import-json" type="button" title="Import JSON preset">
+        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        <span>Import</span>
+      </button>
       <button class="btn primary" id="btn-copy-spec" type="button">Copy Spec</button>
       <button class="btn" id="btn-export-json" type="button">Export JSON</button>
     </div>
@@ -570,12 +666,38 @@
             <button class="btn active" id="btn-play" type="button">Pause</button>
             <button class="btn" id="btn-replay" type="button">Replay</button>
             <button class="btn active" id="btn-loop" type="button">Loop</button>
+            <span class="tb-sep"></span>
+            <button class="btn btn-icon active" id="btn-stage-grid" title="Toggle Floor Grid" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>
+              </svg>
+            </button>
+            <button class="btn btn-icon active" id="btn-stage-dummy" title="Toggle 1.7m Hero Dummy" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="5.5" r="2.2"/><path d="M12 8.5v6.5M8.5 11l3.5-1.5 3.5 1.5M9.5 21l2.5-6 2.5 6"/>
+              </svg>
+            </button>
             <button class="btn btn-icon" id="btn-bg" title="Toggle Dark/Light Background" type="button">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>
             </button>
             <button class="btn btn-icon" id="btn-fs-2" title="Fullscreen Viewport" type="button">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
             </button>
+          </div>
+          <div class="gpu-fallback" id="gpu-fallback">
+            <div class="gpu-fallback-card">
+              <div class="gpu-fallback-hdr">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+                <span>WebGPU Unavailable</span>
+              </div>
+              <div class="gpu-fallback-msg">The 3D HDR viewport requires a WebGPU-capable browser and GPU adapter. The node graph, inspector, and JSON export remain available.</div>
+              <div class="gpu-fallback-detail" id="gpu-fallback-detail">Initializing...</div>
+              <div style="display:flex;justify-content:flex-end;margin-top:4px;">
+                <button class="btn primary" id="btn-gpu-retry" type="button">Retry WebGPU</button>
+              </div>
+            </div>
           </div>
           <div class="swatch-rail" id="swatch-rail"></div>
         </div>
@@ -603,8 +725,11 @@
             <div id="nodes-layer"></div>
           </div>
           <div class="graph-tools">
-            <button class="btn btn-icon" id="btn-layout" title="Auto Layout Nodes" type="button">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+            <button class="btn btn-icon" id="btn-layout" title="Auto Layout (Topological)" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/><path d="M9 6h6M12 6v12h3"/></svg>
+            </button>
+            <button class="btn btn-icon" id="btn-fit-view" title="Fit Graph to View" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
             </button>
             <button class="btn btn-icon" id="btn-reset-view" title="Reset Graph View" type="button">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
@@ -634,6 +759,16 @@
           <input type="range" id="sl-darkness" min="0" max="1" step="0.02" value="0" />
           <span class="prop-val" id="val-darkness">0.00</span>
         </div>
+        <div class="prop-row">
+          <span class="prop-label">Exposure</span>
+          <input type="range" id="sl-exposure" min="0.5" max="1.8" step="0.02" value="1" />
+          <span class="prop-val" id="val-exposure">1.00</span>
+        </div>
+        <div class="prop-row">
+          <span class="prop-label">Bloom</span>
+          <input type="range" id="sl-bloom-mul" min="0" max="2" step="0.02" value="1" />
+          <span class="prop-val" id="val-bloom-mul">1.00</span>
+        </div>
       </div>
 
       <div id="export-box">
@@ -650,17 +785,32 @@
     </div>
     <div class="sb-status" id="status-msg"></div>
     <div class="sb-right">
-      <span>Orbit: Drag | Zoom: Wheel | Space: Play | Del: Delete | Ctrl+D: Dup</span>
+      <span>Orbit: Drag | Ctrl+Z/Y: Undo/Redo | Space: Play | Del: Delete | Ctrl+D: Dup</span>
     </div>
   </footer>
 </div>
 <div class="err-banner" id="err-banner"></div>
+<div class="recovery-banner" id="recovery-banner">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+  </svg>
+  <span id="recovery-msg">WebGPU device was lost.</span>
+  <button class="btn primary" id="btn-gpu-recover" type="button">Reconnect GPU</button>
+</div>
+<div class="drop-overlay" id="drop-overlay">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+  </svg>
+  <div class="drop-overlay-title">Drop JSON preset to import</div>
+  <div class="drop-overlay-sub">Schema-validated Toram VFX Studio file</div>
+</div>
 
 <script type="module">
   import { buildAllMeshes } from "./src/vfx_studio/meshes.js";
   import { FRAME_UNI_BYTES, LAYER_UNI_BYTES, createLayerPipelines } from "./src/vfx_studio/shaders.js";
   import { createParticleSystem } from "./src/vfx_studio/particles.js";
   import { createPostProcess } from "./src/vfx_studio/postprocess.js";
+  import { createStageRenderer } from "./src/vfx_studio/stage.js";
   import {
     TEX_SIZE,
     TL_DUR,
@@ -692,10 +842,106 @@
   let effectSeed = 1337;
   let elementId = "node";
   let darkness = 0.0;
+  let exposure = 1.0;
+  let bloomMul = 1.0;
+  let showGrid = true;
+  let showDummy = true;
   let loopMode = true;
   let playing = true;
   let lightBg = false;
   let playTime = 0.22;
+
+  // 40-step immutable Undo / Redo snapshot stack
+  const UNDO_LIMIT = 40;
+  const undoStack = [];
+  const redoStack = [];
+  let lastSliderUndoTs = 0;
+
+  function cloneJson(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+  function captureSnapshot() {
+    return {
+      preset: activePreset,
+      seed: effectSeed,
+      element: elementId,
+      darkness,
+      exposure,
+      bloomMul,
+      selectedNodeId,
+      graph: cloneJson(graph),
+    };
+  }
+  function updateUndoRedoButtons() {
+    const bu = $("btn-undo"), br = $("btn-redo");
+    if (bu) bu.disabled = undoStack.length === 0;
+    if (br) br.disabled = redoStack.length === 0;
+  }
+  function pushUndo(coalesceSlider = false) {
+    if (coalesceSlider) {
+      const now = performance.now();
+      if (now - lastSliderUndoTs < 450 && undoStack.length > 0) {
+        lastSliderUndoTs = now;
+        return;
+      }
+      lastSliderUndoTs = now;
+    }
+    undoStack.push(captureSnapshot());
+    if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+    redoStack.length = 0;
+    updateUndoRedoButtons();
+  }
+  function restoreSnapshot(snap) {
+    if (!snap) return;
+    activePreset = snap.preset || activePreset;
+    effectSeed = snap.seed ?? effectSeed;
+    elementId = snap.element || elementId;
+    darkness = clamp(Number(snap.darkness ?? 0), 0, 1);
+    exposure = clamp(Number(snap.exposure ?? 1), 0.5, 1.8);
+    bloomMul = clamp(Number(snap.bloomMul ?? 1), 0.0, 2.0);
+    graph = cloneJson(snap.graph);
+    selectedNodeId = snap.selectedNodeId && graph.nodes.some((n) => n.id === snap.selectedNodeId)
+      ? snap.selectedNodeId
+      : (getOutputLayers()[0]?.id || graph.nodes[0]?.id || null);
+    selectedEdgeIdx = -1;
+    syncGlobalControls();
+    ensureGraphAssetsLoaded();
+    markDirty();
+    buildElements();
+    renderGraph();
+    renderInspector();
+    renderTimeline();
+  }
+  function undo() {
+    if (!undoStack.length) return;
+    redoStack.push(captureSnapshot());
+    if (redoStack.length > UNDO_LIMIT) redoStack.shift();
+    const prev = undoStack.pop();
+    restoreSnapshot(prev);
+    updateUndoRedoButtons();
+    setStatus("Undo");
+  }
+  function redo() {
+    if (!redoStack.length) return;
+    undoStack.push(captureSnapshot());
+    if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+    const next = redoStack.pop();
+    restoreSnapshot(next);
+    updateUndoRedoButtons();
+    setStatus("Redo");
+  }
+  function syncGlobalControls() {
+    $("preset-select").value = activePreset;
+    $("in-seed").value = String(effectSeed);
+    $("sl-darkness").value = String(darkness);
+    $("val-darkness").textContent = darkness.toFixed(2);
+    $("sl-exposure").value = String(exposure);
+    $("val-exposure").textContent = exposure.toFixed(2);
+    $("sl-bloom-mul").value = String(bloomMul);
+    $("val-bloom-mul").textContent = bloomMul.toFixed(2);
+    $("btn-stage-grid").classList.toggle("active", showGrid);
+    $("btn-stage-dummy").classList.toggle("active", showDummy);
+  }
 
   let panX = 56, panY = 10, zoom = 0.58;
   let dragNode = null, dragPan = null, dragWire = null;
@@ -907,10 +1153,11 @@
   }
 
   // ===================== UI BUILDERS =====================
-  function setStatus(msg) {
+  function setStatus(msg, isError = false) {
     const el = $("status-msg");
     el.textContent = msg;
-    setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 2200);
+    el.classList.toggle("err", Boolean(isError));
+    setTimeout(() => { if (el.textContent === msg) { el.textContent = ""; el.classList.remove("err"); } }, isError ? 4200 : 2200);
   }
 
   function buildPalette() {
@@ -1008,6 +1255,7 @@
   function addNode(type) {
     const d = NODE_DEFS[type];
     if (!d) return;
+    pushUndo();
     const id = "n" + (nextId++);
     const n = {
       id,
@@ -1105,7 +1353,7 @@
       card.addEventListener("pointerdown", (ev) => {
         if (ev.target.classList.contains("port")) return;
         ev.stopPropagation(); selectedNodeId = n.id; selectedEdgeIdx = -1;
-        dragNode = { id: n.id, sx: ev.clientX, sy: ev.clientY, ox: n.x, oy: n.y };
+        dragNode = { id: n.id, sx: ev.clientX, sy: ev.clientY, ox: n.x, oy: n.y, moved: false };
         renderGraphSelection(); renderWires(); renderInspector(); renderTimeline(); renderOutliner();
       });
       layer.appendChild(card);
@@ -1117,6 +1365,7 @@
     ev.stopPropagation();
     if (!dragWire || dragWire.from === toId) { dragWire = null; renderWires(); return; }
     if (!graph.edges.some((e) => e.from === dragWire.from && e.to === toId && e.port === port)) {
+      pushUndo();
       if (toId !== "out") graph.edges = graph.edges.filter((e) => !(e.to === toId && e.port === port));
       graph.edges.push({ from: dragWire.from, to: toId, port });
     }
@@ -1134,8 +1383,14 @@
   window.addEventListener("pointermove", (ev) => {
     if (dragNode) {
       const n = getNode(dragNode.id); if (!n) return;
-      n.x = Math.round(dragNode.ox + (ev.clientX - dragNode.sx) / zoom);
-      n.y = Math.round(dragNode.oy + (ev.clientY - dragNode.sy) / zoom);
+      const nx = Math.round(dragNode.ox + (ev.clientX - dragNode.sx) / zoom);
+      const ny = Math.round(dragNode.oy + (ev.clientY - dragNode.sy) / zoom);
+      if (!dragNode.moved && (nx !== n.x || ny !== n.y)) {
+        pushUndo();
+        dragNode.moved = true;
+      }
+      n.x = nx;
+      n.y = ny;
       const el = document.querySelector(`.node-card[data-id="${n.id}"]`);
       if (el) { el.style.left = n.x + "px"; el.style.top = n.y + "px"; }
       renderWires();
@@ -1247,7 +1502,7 @@
     }
     $("insp-title").textContent = n.title || (NODE_DEFS[n.type]?.title || n.type);
     const p = n.p;
-    const onMut = () => { markDirty(); refreshThumbs(); renderTimeline(); };
+    const onMut = (coalesce = true) => { pushUndo(coalesce); markDirty(); refreshThumbs(); renderTimeline(); };
 
     if (n.type === "slash_arc") {
       addProp(body, "Thickness", p.thickness, 0.06, 0.48, 0.01, (v) => { p.thickness = v; onMut(); });
@@ -1347,20 +1602,20 @@
       </select>`;
       g2.querySelector("#i-shape").value = p.shape;
       g2.querySelector("#i-blend").value = p.blend;
-      g2.querySelector("#i-shape").addEventListener("change", (ev) => { p.shape = ev.target.value; renderGraph(); });
-      g2.querySelector("#i-blend").addEventListener("change", (ev) => { p.blend = ev.target.value; renderGraph(); });
+      g2.querySelector("#i-shape").addEventListener("change", (ev) => { pushUndo(); p.shape = ev.target.value; renderGraph(); });
+      g2.querySelector("#i-blend").addEventListener("change", (ev) => { pushUndo(); p.blend = ev.target.value; renderGraph(); });
       body.appendChild(g2);
       addColorProp(body, "Tint", p.hex, (v) => { p.hex = v; onMut(); });
-      addProp(body, "Radius", p.radius, 0.5, 3.0, 0.02, (v) => { p.radius = v; });
-      addProp(body, "Width Mul", p.widthMul, 0.3, 1.5, 0.02, (v) => { p.widthMul = v; });
-      addProp(body, "Pitch", p.pitch, -1.57, 1.57, 0.02, (v) => { p.pitch = v; });
-      addProp(body, "Roll", p.roll, -1.57, 1.57, 0.02, (v) => { p.roll = v; });
-      addProp(body, "Yaw Off", p.yawOff, -3.14, 3.14, 0.02, (v) => { p.yawOff = v; });
-      addProp(body, "Y Off", p.yOff ?? 0, -1.0, 1.0, 0.02, (v) => { p.yOff = v; });
-      addProp(body, "Delay (s)", p.delay, 0.0, 0.90, 0.01, (v) => { p.delay = v; renderTimeline(); });
-      addProp(body, "Duration", p.dur, 0.12, 1.20, 0.01, (v) => { p.dur = v; renderTimeline(); });
-      addProp(body, "Intensity", p.intensity, 0.2, 4.0, 0.05, (v) => { p.intensity = v; });
-      addProp(body, "Alpha", p.alpha ?? 1.0, 0.0, 1.0, 0.02, (v) => { p.alpha = v; });
+      addProp(body, "Radius", p.radius, 0.5, 3.0, 0.02, (v) => { pushUndo(true); p.radius = v; });
+      addProp(body, "Width Mul", p.widthMul, 0.3, 1.5, 0.02, (v) => { pushUndo(true); p.widthMul = v; });
+      addProp(body, "Pitch", p.pitch, -1.57, 1.57, 0.02, (v) => { pushUndo(true); p.pitch = v; });
+      addProp(body, "Roll", p.roll, -1.57, 1.57, 0.02, (v) => { pushUndo(true); p.roll = v; });
+      addProp(body, "Yaw Off", p.yawOff, -3.14, 3.14, 0.02, (v) => { pushUndo(true); p.yawOff = v; });
+      addProp(body, "Y Off", p.yOff ?? 0, -1.0, 1.0, 0.02, (v) => { pushUndo(true); p.yOff = v; });
+      addProp(body, "Delay (s)", p.delay, 0.0, 0.90, 0.01, (v) => { pushUndo(true); p.delay = v; renderTimeline(); });
+      addProp(body, "Duration", p.dur, 0.12, 1.20, 0.01, (v) => { pushUndo(true); p.dur = v; renderTimeline(); });
+      addProp(body, "Intensity", p.intensity, 0.2, 4.0, 0.05, (v) => { pushUndo(true); p.intensity = v; });
+      addProp(body, "Alpha", p.alpha ?? 1.0, 0.0, 1.0, 0.02, (v) => { pushUndo(true); p.alpha = v; });
     } else if (n.type === "particles3d") {
       const g2 = document.createElement("div");
       g2.className = "insp-grid2";
@@ -1376,33 +1631,33 @@
       </select>`;
       g2.querySelector("#i-pmode").value = p.mode || "burst";
       g2.querySelector("#i-pblend").value = p.blend || "add";
-      g2.querySelector("#i-pmode").addEventListener("change", (ev) => { p.mode = ev.target.value; renderGraph(); });
-      g2.querySelector("#i-pblend").addEventListener("change", (ev) => { p.blend = ev.target.value; renderGraph(); });
+      g2.querySelector("#i-pmode").addEventListener("change", (ev) => { pushUndo(); p.mode = ev.target.value; renderGraph(); });
+      g2.querySelector("#i-pblend").addEventListener("change", (ev) => { pushUndo(); p.blend = ev.target.value; renderGraph(); });
       body.appendChild(g2);
 
       addAssetPicker(body, p.spriteId, "particles", (id) => {
         p.spriteId = id;
         loadLibAsset(id);
-        onMut();
+        onMut(false);
       });
 
       addColorProp(body, "Color", p.hex, (v) => { p.hex = v; onMut(); });
-      addProp(body, "Count", p.count ?? 240, 16, 2048, 16, (v) => { p.count = Math.round(v); renderTimeline(); }, 0);
-      addProp(body, "Speed", p.speed ?? 2.8, 0.2, 8.0, 0.1, (v) => { p.speed = v; });
-      addProp(body, "Curl", p.curl ?? 1.4, 0.0, 5.0, 0.1, (v) => { p.curl = v; });
-      addProp(body, "Size", p.size ?? 0.08, 0.01, 0.35, 0.005, (v) => { p.size = v; }, 3);
-      addProp(body, "Stretch", p.stretch ?? 1.6, 0.2, 6.0, 0.1, (v) => { p.stretch = v; });
-      addProp(body, "HDR Boost", p.hdrBoost ?? 2.2, 0.4, 5.0, 0.05, (v) => { p.hdrBoost = v; });
-      addProp(body, "Radius", p.radius ?? 1.2, 0.1, 3.0, 0.05, (v) => { p.radius = v; });
-      addProp(body, "Delay (s)", p.delay ?? 0.0, 0.0, 0.90, 0.01, (v) => { p.delay = v; renderTimeline(); });
-      addProp(body, "Duration", p.dur ?? 0.70, 0.12, 1.20, 0.01, (v) => { p.dur = v; renderTimeline(); });
+      addProp(body, "Count", p.count ?? 240, 16, 2048, 16, (v) => { pushUndo(true); p.count = Math.round(v); renderTimeline(); }, 0);
+      addProp(body, "Speed", p.speed ?? 2.8, 0.2, 8.0, 0.1, (v) => { pushUndo(true); p.speed = v; });
+      addProp(body, "Curl", p.curl ?? 1.4, 0.0, 5.0, 0.1, (v) => { pushUndo(true); p.curl = v; });
+      addProp(body, "Size", p.size ?? 0.08, 0.01, 0.35, 0.005, (v) => { pushUndo(true); p.size = v; }, 3);
+      addProp(body, "Stretch", p.stretch ?? 1.6, 0.2, 6.0, 0.1, (v) => { pushUndo(true); p.stretch = v; });
+      addProp(body, "HDR Boost", p.hdrBoost ?? 2.2, 0.4, 5.0, 0.05, (v) => { pushUndo(true); p.hdrBoost = v; });
+      addProp(body, "Radius", p.radius ?? 1.2, 0.1, 3.0, 0.05, (v) => { pushUndo(true); p.radius = v; });
+      addProp(body, "Delay (s)", p.delay ?? 0.0, 0.0, 0.90, 0.01, (v) => { pushUndo(true); p.delay = v; renderTimeline(); });
+      addProp(body, "Duration", p.dur ?? 0.70, 0.12, 1.20, 0.01, (v) => { pushUndo(true); p.dur = v; renderTimeline(); });
     } else if (n.type === "impact_fx") {
-      addProp(body, "Impact Time", p.impactTime ?? 0.18, 0.0, 1.15, 0.01, (v) => { p.impactTime = v; });
-      addProp(body, "Shake Amp", p.shakeAmp ?? 0.12, 0.0, 0.6, 0.01, (v) => { p.shakeAmp = v; });
-      addProp(body, "Flash Amt", p.flashAmt ?? 0.35, 0.0, 1.5, 0.02, (v) => { p.flashAmt = v; });
-      addProp(body, "Chrom Aberr", p.chromAmt ?? 0.012, 0.0, 0.06, 0.001, (v) => { p.chromAmt = v; }, 3);
-      addProp(body, "Bloom Str", p.bloomStrength ?? 0.72, 0.0, 2.0, 0.02, (v) => { p.bloomStrength = v; });
-      addProp(body, "Bloom Thresh", p.bloomThreshold ?? 0.90, 0.1, 2.5, 0.02, (v) => { p.bloomThreshold = v; });
+      addProp(body, "Impact Time", p.impactTime ?? 0.18, 0.0, 1.15, 0.01, (v) => { pushUndo(true); p.impactTime = v; });
+      addProp(body, "Shake Amp", p.shakeAmp ?? 0.12, 0.0, 0.6, 0.01, (v) => { pushUndo(true); p.shakeAmp = v; });
+      addProp(body, "Flash Amt", p.flashAmt ?? 0.35, 0.0, 1.5, 0.02, (v) => { pushUndo(true); p.flashAmt = v; });
+      addProp(body, "Chrom Aberr", p.chromAmt ?? 0.012, 0.0, 0.06, 0.001, (v) => { pushUndo(true); p.chromAmt = v; }, 3);
+      addProp(body, "Bloom Str", p.bloomStrength ?? 0.72, 0.0, 2.0, 0.02, (v) => { pushUndo(true); p.bloomStrength = v; });
+      addProp(body, "Bloom Thresh", p.bloomThreshold ?? 0.90, 0.1, 2.5, 0.02, (v) => { pushUndo(true); p.bloomThreshold = v; });
     } else if (n.type === "output3d") {
       body.innerHTML = `<div style="color:var(--muted);font-size:11px;">Layers: <strong style="color:var(--text);">${getOutputLayers().length}</strong> · Emitters: <strong style="color:var(--text);">${getEmitters().length}</strong></div>`;
     }
@@ -1447,7 +1702,8 @@
   }
 
   // ===================== ACTIONS =====================
-  function loadPresetInternal(name) {
+  function loadPresetInternal(name, recordUndo = false) {
+    if (recordUndo) pushUndo();
     activePreset = BUILTIN_PRESETS.includes(name) ? name : "slash_v6";
     graph = makePresetGraph(activePreset);
     $("preset-select").value = activePreset;
@@ -1462,38 +1718,151 @@
     renderTimeline();
     setStatus("Preset: " + activePreset);
   }
-  $("preset-select").addEventListener("change", (ev) => loadPresetInternal(ev.target.value));
-  $("elem-select").addEventListener("change", (ev) => { elementId = ev.target.value; markDirty(); buildElements(); refreshThumbs(); });
+  $("preset-select").addEventListener("change", (ev) => loadPresetInternal(ev.target.value, true));
+  $("elem-select").addEventListener("change", (ev) => { pushUndo(); elementId = ev.target.value; markDirty(); buildElements(); refreshThumbs(); });
   function applySeed(s) {
     effectSeed = Math.max(0, Math.round(Number(s) || 0));
     $("in-seed").value = String(effectSeed);
     markDirty(); refreshThumbs();
   }
   $("in-seed").addEventListener("input", (ev) => applySeed(ev.target.value));
-  $("in-seed").addEventListener("change", (ev) => applySeed(ev.target.value));
-  $("btn-rand-seed").addEventListener("click", () => { applySeed(Math.floor(Math.random() * 99999)); setStatus("Seed: " + effectSeed); });
-  $("btn-layout").addEventListener("click", () => {
-    const cols = { gen: [], mod: [], "3d": [], out: [] };
+  $("in-seed").addEventListener("change", (ev) => { pushUndo(); applySeed(ev.target.value); });
+  $("btn-rand-seed").addEventListener("click", () => { pushUndo(); applySeed(Math.floor(Math.random() * 99999)); setStatus("Seed: " + effectSeed); });
+
+  // Topological depth auto-layout (Kahn longest-path, cycle-safe)
+  function autoLayoutTopological() {
+    if (!graph.nodes.length) return;
+    pushUndo();
+    const idSet = new Set(graph.nodes.map((n) => n.id));
+    const inDeg = new Map();
+    const parents = new Map();
+    const children = new Map();
     for (const n of graph.nodes) {
-      const cat = n.type === "output3d" ? "out" : (NODE_DEFS[n.type]?.cat || "mod");
-      (cols[cat] || cols.mod).push(n);
+      inDeg.set(n.id, 0);
+      parents.set(n.id, []);
+      children.set(n.id, []);
     }
-    const xs = [20, 200, 380, 560];
-    [cols.gen, cols.mod, cols["3d"], cols.out].forEach((list, ci) => list.forEach((n, ri) => { n.x = xs[ci]; n.y = 16 + ri * 116; }));
+    for (const e of graph.edges) {
+      if (!idSet.has(e.from) || !idSet.has(e.to) || e.from === e.to) continue;
+      inDeg.set(e.to, inDeg.get(e.to) + 1);
+      parents.get(e.to).push(e.from);
+      children.get(e.from).push(e.to);
+    }
+
+    const depth = new Map();
+    const queue = [];
+    for (const n of graph.nodes) {
+      if (inDeg.get(n.id) === 0) {
+        depth.set(n.id, 0);
+        queue.push(n.id);
+      }
+    }
+    const visited = new Set();
+    while (queue.length) {
+      const id = queue.shift();
+      if (visited.has(id)) continue;
+      visited.add(id);
+      const d = depth.get(id) || 0;
+      for (const ch of children.get(id)) {
+        depth.set(ch, Math.max(depth.get(ch) || 0, d + 1));
+        inDeg.set(ch, inDeg.get(ch) - 1);
+        if (inDeg.get(ch) === 0) queue.push(ch);
+      }
+    }
+    // Cycle-safe fallback for any unvisited nodes
+    let maxDepth = 0;
+    for (const d of depth.values()) maxDepth = Math.max(maxDepth, d);
+    for (const n of graph.nodes) {
+      if (!depth.has(n.id)) depth.set(n.id, n.type === "output3d" ? maxDepth + 1 : 0);
+    }
+    // Pin output3d to the rightmost column
+    maxDepth = 0;
+    for (const d of depth.values()) maxDepth = Math.max(maxDepth, d);
+    for (const n of graph.nodes) {
+      if (n.type === "output3d") depth.set(n.id, Math.max(1, maxDepth));
+    }
+
+    const cols = new Map();
+    for (const n of graph.nodes) {
+      const d = depth.get(n.id) || 0;
+      if (!cols.has(d)) cols.set(d, []);
+      cols.get(d).push(n);
+    }
+    const colKeys = Array.from(cols.keys()).sort((a, b) => a - b);
+    const xGap = NODE_W + 64;
+    const yGap = NODE_H + 22;
+    const nodePosY = new Map();
+
+    for (const dk of colKeys) {
+      const list = cols.get(dk);
+      list.sort((a, b) => {
+        const pa = parents.get(a.id);
+        const pb = parents.get(b.id);
+        const ya = pa.length ? pa.reduce((s, id) => s + (nodePosY.get(id) ?? 0), 0) / pa.length : a.y;
+        const yb = pb.length ? pb.reduce((s, id) => s + (nodePosY.get(id) ?? 0), 0) / pb.length : b.y;
+        return ya - yb;
+      });
+      const totalH = list.length * yGap - 22;
+      const startY = Math.round(16 - totalH * 0.5 + 160);
+      list.forEach((n, idx) => {
+        n.x = 24 + dk * xGap;
+        n.y = startY + idx * yGap;
+        nodePosY.set(n.id, n.y);
+      });
+    }
     renderGraph();
-  });
+    fitGraphToView();
+    setStatus("Auto-layout applied");
+  }
+
+  function fitGraphToView() {
+    if (!graph.nodes.length) return;
+    const wEl = $("graph-wrap");
+    const vw = Math.max(120, wEl.clientWidth);
+    const vh = Math.max(80, wEl.clientHeight);
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const n of graph.nodes) {
+      minX = Math.min(minX, n.x);
+      minY = Math.min(minY, n.y);
+      maxX = Math.max(maxX, n.x + NODE_W);
+      maxY = Math.max(maxY, n.y + NODE_H);
+    }
+    const pad = 28;
+    const bw = Math.max(1, maxX - minX);
+    const bh = Math.max(1, maxY - minY);
+    zoom = clamp(Math.min((vw - pad * 2) / bw, (vh - pad * 2) / bh), 0.35, 1.45);
+    panX = Math.round((vw - bw * zoom) * 0.5 - minX * zoom);
+    panY = Math.round((vh - bh * zoom) * 0.5 - minY * zoom);
+    applyGraphTransform();
+  }
+
+  $("btn-layout").addEventListener("click", autoLayoutTopological);
+  $("btn-fit-view").addEventListener("click", fitGraphToView);
   $("btn-reset-view").addEventListener("click", () => { panX = 56; panY = 10; zoom = 0.58; applyGraphTransform(); });
+  $("btn-undo").addEventListener("click", undo);
+  $("btn-redo").addEventListener("click", redo);
+  $("btn-stage-grid").addEventListener("click", () => {
+    showGrid = !showGrid;
+    $("btn-stage-grid").classList.toggle("active", showGrid);
+  });
+  $("btn-stage-dummy").addEventListener("click", () => {
+    showDummy = !showDummy;
+    $("btn-stage-dummy").classList.toggle("active", showDummy);
+  });
   $("btn-fs-2").addEventListener("click", () => { $("preview-box").classList.toggle("fullscreen"); resizeCanvas(); });
   $("btn-bg").addEventListener("click", () => { lightBg = !lightBg; });
   $("btn-replay").addEventListener("click", () => { playTime = 0; playing = true; $("btn-play").textContent = "Pause"; $("btn-play").classList.add("active"); });
   $("btn-play").addEventListener("click", () => { playing = !playing; $("btn-play").textContent = playing ? "Pause" : "Play"; $("btn-play").classList.toggle("active", playing); });
   $("btn-loop").addEventListener("click", () => { loopMode = !loopMode; $("btn-loop").classList.toggle("active", loopMode); });
-  $("sl-darkness").addEventListener("input", (ev) => { darkness = parseFloat(ev.target.value) || 0; $("val-darkness").textContent = darkness.toFixed(2); });
+  $("sl-darkness").addEventListener("input", (ev) => { pushUndo(true); darkness = parseFloat(ev.target.value) || 0; $("val-darkness").textContent = darkness.toFixed(2); });
+  $("sl-exposure").addEventListener("input", (ev) => { pushUndo(true); exposure = clamp(parseFloat(ev.target.value) || 1, 0.5, 1.8); $("val-exposure").textContent = exposure.toFixed(2); });
+  $("sl-bloom-mul").addEventListener("input", (ev) => { pushUndo(true); bloomMul = clamp(parseFloat(ev.target.value) || 0, 0.0, 2.0); $("val-bloom-mul").textContent = bloomMul.toFixed(2); });
 
   function deleteSelected() {
-    if (selectedEdgeIdx >= 0) { graph.edges.splice(selectedEdgeIdx, 1); selectedEdgeIdx = -1; markDirty(); renderWires(); refreshThumbs(); renderTimeline(); return; }
+    if (selectedEdgeIdx >= 0) { pushUndo(); graph.edges.splice(selectedEdgeIdx, 1); selectedEdgeIdx = -1; markDirty(); renderWires(); refreshThumbs(); renderTimeline(); return; }
     if (!selectedNodeId) return;
     const n = getNode(selectedNodeId); if (!n || n.type === "output3d") return;
+    pushUndo();
     graph.nodes = graph.nodes.filter((x) => x.id !== selectedNodeId);
     graph.edges = graph.edges.filter((e) => e.from !== selectedNodeId && e.to !== selectedNodeId);
     gpuTexCache.delete(selectedNodeId); selectedNodeId = null;
@@ -1501,6 +1870,7 @@
   }
   function duplicateSelected() {
     const n = getNode(selectedNodeId); if (!n || n.type === "output3d") return;
+    pushUndo();
     const id = "n" + (nextId++);
     graph.nodes.push({ id, type: n.type, x: n.x + 24, y: n.y + 24, title: n.title ? (n.title + " Copy") : undefined, p: Object.assign({}, n.p) });
     if (n.type === "layer3d" || n.type === "particles3d" || n.type === "impact_fx") {
@@ -1512,10 +1882,113 @@
   $("btn-del").addEventListener("click", deleteSelected);
   $("btn-dup").addEventListener("click", duplicateSelected);
   window.addEventListener("keydown", (ev) => {
+    const mod = ev.ctrlKey || ev.metaKey;
+    const key = ev.key.toLowerCase();
+    if (mod && key === "z") {
+      if (ev.target && ["INPUT", "TEXTAREA", "SELECT"].includes(ev.target.tagName)) return;
+      ev.preventDefault();
+      if (ev.shiftKey) redo(); else undo();
+      return;
+    }
+    if (mod && key === "y") {
+      if (ev.target && ["INPUT", "TEXTAREA", "SELECT"].includes(ev.target.tagName)) return;
+      ev.preventDefault();
+      redo();
+      return;
+    }
     if (ev.target && ["INPUT", "TEXTAREA", "SELECT"].includes(ev.target.tagName)) return;
     if (ev.key === "Delete" || ev.key === "Backspace") deleteSelected();
     else if (ev.code === "Space") { ev.preventDefault(); playing = !playing; $("btn-play").textContent = playing ? "Pause" : "Play"; $("btn-play").classList.toggle("active", playing); }
-    else if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "d") { ev.preventDefault(); duplicateSelected(); }
+    else if (mod && key === "d") { ev.preventDefault(); duplicateSelected(); }
+  });
+
+  // ===================== IMPORT JSON + DRAG & DROP =====================
+  function validateImportedJson(obj) {
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) return "Root must be a JSON object";
+    if (obj.graph !== undefined) {
+      if (!obj.graph || typeof obj.graph !== "object") return "Invalid 'graph' object";
+      if (!Array.isArray(obj.graph.nodes) || !Array.isArray(obj.graph.edges)) return "graph.nodes and graph.edges must be arrays";
+      const ids = new Set();
+      for (let i = 0; i < obj.graph.nodes.length; i++) {
+        const n = obj.graph.nodes[i];
+        if (!n || typeof n !== "object") return `Invalid node at index ${i}`;
+        if (typeof n.id !== "string" || !n.id.trim()) return `Node ${i} missing valid string id`;
+        if (ids.has(n.id)) return `Duplicate node id: ${n.id}`;
+        ids.add(n.id);
+        if (typeof n.type !== "string" || !NODE_DEFS[n.type]) return `Unknown node type '${n.type}' (${n.id})`;
+        if (!n.p || typeof n.p !== "object") return `Node ${n.id} missing params object 'p'`;
+      }
+      for (let i = 0; i < obj.graph.edges.length; i++) {
+        const e = obj.graph.edges[i];
+        if (!e || typeof e !== "object") return `Invalid edge at index ${i}`;
+        if (!ids.has(e.from) || !ids.has(e.to)) return `Edge ${i} references missing node (${e.from} -> ${e.to})`;
+      }
+      return null;
+    }
+    if (typeof obj.preset === "string" && BUILTIN_PRESETS.includes(obj.preset)) return null;
+    return "JSON must contain a valid 'graph' or built-in 'preset'";
+  }
+  function importJsonText(text, sourceLabel = "file") {
+    let parsed;
+    try {
+      parsed = JSON.parse(text);
+    } catch (err) {
+      setStatus(`Import error (${sourceLabel}): Invalid JSON - ${err.message}`, true);
+      return false;
+    }
+    const errMsg = validateImportedJson(parsed);
+    if (errMsg) {
+      setStatus(`Import error: ${errMsg}`, true);
+      return false;
+    }
+    pushUndo();
+    loadStateObj(parsed);
+    fitGraphToView();
+    setStatus(`Imported ${sourceLabel}`);
+    return true;
+  }
+  function handleImportFile(file) {
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith(".json") && file.type && !file.type.includes("json")) {
+      setStatus("Import error: Please select a .json file", true);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => importJsonText(String(reader.result || ""), file.name);
+    reader.onerror = () => setStatus("Import error: Failed to read file", true);
+    reader.readAsText(file);
+  }
+  $("btn-import-json").addEventListener("click", () => {
+    const inp = $("import-file");
+    inp.value = "";
+    inp.click();
+  });
+  $("import-file").addEventListener("change", (ev) => {
+    const f = ev.target.files && ev.target.files[0];
+    if (f) handleImportFile(f);
+  });
+
+  let dragCounter = 0;
+  window.addEventListener("dragenter", (ev) => {
+    if (!ev.dataTransfer || !Array.from(ev.dataTransfer.types || []).includes("Files")) return;
+    ev.preventDefault();
+    dragCounter++;
+    $("drop-overlay").classList.add("show");
+  });
+  window.addEventListener("dragover", (ev) => {
+    if (!ev.dataTransfer || !Array.from(ev.dataTransfer.types || []).includes("Files")) return;
+    ev.preventDefault();
+  });
+  window.addEventListener("dragleave", () => {
+    dragCounter = Math.max(0, dragCounter - 1);
+    if (dragCounter === 0) $("drop-overlay").classList.remove("show");
+  });
+  window.addEventListener("drop", (ev) => {
+    ev.preventDefault();
+    dragCounter = 0;
+    $("drop-overlay").classList.remove("show");
+    const file = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+    if (file) handleImportFile(file);
   });
 
   function exportToramSpecText() {
@@ -1544,7 +2017,7 @@
     setStatus("Copied Toram spec");
   });
   $("btn-export-json").addEventListener("click", () => {
-    const txt = JSON.stringify({ version: 2, preset: activePreset, seed: effectSeed, element: elementId, darkness, graph }, null, 2);
+    const txt = JSON.stringify({ version: 2, preset: activePreset, seed: effectSeed, element: elementId, darkness, exposure, bloomMul, graph }, null, 2);
     $("export-out").value = txt; $("export-box").style.display = "block";
     try {
       const blob = new Blob([txt], { type: "application/json" });
@@ -1561,7 +2034,9 @@
   let device = null, ctxGpu = null, fmt = null;
   let hdrTex = null, hdrView = null, depthTex = null, depthView = null;
   let frameUB = null, layerUBs = [];
-  let layerPipelines = null, meshes = null, particleSys = null, postProc = null;
+  let layerPipelines = null, meshes = null, particleSys = null, postProc = null, stageRenderer = null;
+  let gpuLost = false;
+  let gpuRecovering = false;
   let yaw = 0.55, pitch = 0.34, dist = 5.45, orbit = null;
 
   canvas.addEventListener("pointerdown", (ev) => { orbit = { x: ev.clientX, y: ev.clientY, y0: yaw, p0: pitch }; });
@@ -1576,7 +2051,7 @@
   function mat4LookAt(eye, tgt) {
     let zx = eye[0]-tgt[0], zy = eye[1]-tgt[1], zz = eye[2]-tgt[2], rl = 1 / (Math.hypot(zx, zy, zz) || 1);
     zx*=rl; zy*=rl; zz*=rl;
-    let xx = -zz, xz = zx; rl = 1 / (Math.hypot(xx, 0, xz) || 1); xx*=rl; xz*=rl;
+    let xx = zz, xz = -zx; rl = 1 / (Math.hypot(xx, 0, xz) || 1); xx*=rl; xz*=rl;
     const yx = zy*xz, yy = zz*xx - zx*xz, yz = -zy*xx;
     return new Float32Array([xx,yx,zx,0, 0,yy,zy,0, xz,yz,zz,0, -(xx*eye[0]+xz*eye[2]), -(yx*eye[0]+yy*eye[1]+yz*eye[2]), -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1]);
   }
@@ -1646,11 +2121,68 @@
     return e;
   }
 
+  function showGpuFallback(msg) {
+    $("gpu-fallback").classList.add("show");
+    $("gpu-fallback-detail").textContent = String(msg || "WebGPU is not available.");
+    $("gpu-cap").textContent = "No WebGPU";
+  }
+  function hideGpuFallback() {
+    $("gpu-fallback").classList.remove("show");
+  }
+  function showRecoveryBanner(msg) {
+    $("recovery-msg").textContent = String(msg || "WebGPU device was lost.");
+    $("recovery-banner").classList.add("show");
+    $("gpu-cap").textContent = "GPU Lost";
+  }
+  function hideRecoveryBanner() {
+    $("recovery-banner").classList.remove("show");
+  }
+  function resetGpuResources() {
+    if (stageRenderer && typeof stageRenderer.destroy === "function") {
+      try { stageRenderer.destroy(); } catch (_e) {}
+    }
+    stageRenderer = null;
+    if (hdrTex) { try { hdrTex.destroy(); } catch (_e) {} hdrTex = null; hdrView = null; }
+    if (depthTex) { try { depthTex.destroy(); } catch (_e) {} depthTex = null; depthView = null; }
+    for (const e of gpuTexCache.values()) { if (e && e.tex) try { e.tex.destroy(); } catch (_e) {} }
+    gpuTexCache.clear();
+    for (const e of libMaskCache.values()) {
+      if (e && e.gpuTex) { try { e.gpuTex.destroy(); } catch (_e) {} e.gpuTex = null; e.gpuView = null; }
+    }
+    spriteUploaded.clear();
+    for (const ub of layerUBs) { try { ub.destroy(); } catch (_e) {} }
+    layerUBs = [];
+    if (frameUB) { try { frameUB.destroy(); } catch (_e) {} frameUB = null; }
+    layerPipelines = null;
+    meshes = null;
+    particleSys = null;
+    postProc = null;
+    ctxGpu = null;
+    device = null;
+    graphDirty = true;
+  }
+
   async function initGpu() {
     if (!navigator.gpu) throw new Error("WebGPU not supported in this browser");
     const adapter = await navigator.gpu.requestAdapter();
     if (!adapter) throw new Error("No WebGPU adapter available");
-    device = await adapter.requestDevice();
+    const nextDevice = await adapter.requestDevice();
+    resetGpuResources();
+    device = nextDevice;
+    gpuLost = false;
+    hideGpuFallback();
+    hideRecoveryBanner();
+    $("err-banner").style.display = "none";
+
+    device.lost.then((info) => {
+      if (device !== nextDevice) return;
+      if (info.reason === "destroyed") return;
+      gpuLost = true;
+      const reason = info.message || info.reason || "device lost";
+      gpuErrors.push("Device lost: " + reason);
+      if (gpuErrors.length > 32) gpuErrors.shift();
+      showRecoveryBanner("WebGPU device lost (" + reason + ")");
+    });
     device.addEventListener("uncapturederror", (ev) => {
       const msg = ev.error ? (ev.error.message || String(ev.error)) : "WebGPU uncaptured error";
       gpuErrors.push(msg);
@@ -1668,11 +2200,44 @@
     meshes = buildAllMeshes(device);
     particleSys = createParticleSystem(device, "rgba16float", "depth24plus");
     postProc = createPostProcess(device, fmt);
+    stageRenderer = createStageRenderer(device, "rgba16float", "depth24plus");
 
     resizeCanvas();
+    // Re-upload cached library bitmaps onto the new GPU device
+    for (const [assetId, entry] of libMaskCache.entries()) {
+      if (entry && entry.bitmap) {
+        const w = entry.width || entry.bitmap.width || 512;
+        const h = entry.height || entry.bitmap.height || 512;
+        const tex = device.createTexture({
+          size: [w, h],
+          format: "rgba8unorm",
+          usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT,
+        });
+        device.queue.copyExternalImageToTexture({ source: entry.bitmap }, { texture: tex }, [w, h]);
+        entry.gpuTex = tex;
+        entry.gpuView = tex.createView();
+      }
+    }
     ensureGraphAssetsLoaded();
     $("gpu-cap").textContent = "WebGPU HDR";
   }
+
+  async function reconnectGpu() {
+    if (gpuRecovering) return;
+    gpuRecovering = true;
+    setStatus("Reconnecting WebGPU...");
+    try {
+      await initGpu();
+      setStatus("WebGPU reconnected");
+    } catch (err) {
+      showGpuFallback(err?.message || String(err));
+      setStatus("WebGPU reconnect failed", true);
+    } finally {
+      gpuRecovering = false;
+    }
+  }
+  $("btn-gpu-recover").addEventListener("click", reconnectGpu);
+  $("btn-gpu-retry").addEventListener("click", reconnectGpu);
 
   let lastTs = performance.now();
   let lastBadgeTs = 0;
@@ -1702,7 +2267,7 @@
     }
     if (playheadEl) playheadEl.style.left = `calc(104px + (100% - 104px) * ${clamp(playTime / TL_DUR, 0, 1)})`;
 
-    if (device && hdrView && layerPipelines && meshes && postProc) {
+    if (device && !gpuLost && hdrView && layerPipelines && meshes && postProc) {
       resizeCanvas();
       const layers = getOutputLayers();
       const emitters = getEmitters();
@@ -1717,6 +2282,8 @@
         bloomStrength: impact.bloomStrength,
         bloomThreshold: impact.bloomThreshold,
         bloomKnee: impact.bloomKnee ?? 0.35,
+        bloomMul,
+        exposure,
         impactTime: impact.impactTime,
         shakeAmp: impact.shakeAmp,
         flashAmt: impact.flashAmt,
@@ -1764,6 +2331,10 @@
           depthClearValue: 1.0,
         },
       });
+
+      if (stageRenderer && (showGrid || showDummy)) {
+        stageRenderer.draw(rp, viewProj, eye, { showGrid, showDummy, lightBg });
+      }
 
       const sorted = layers.slice().sort((a, b) => (a.p.blend === "alpha" ? -1 : 1) - (b.p.blend === "alpha" ? -1 : 1));
       sorted.forEach((l, li) => {
@@ -1872,10 +2443,9 @@
     if (Number.isFinite(obj.seed)) effectSeed = Math.max(0, Math.round(obj.seed));
     if (obj.element && ELEMENTS.some((e) => e.id === obj.element)) elementId = obj.element;
     if (Number.isFinite(obj.darkness)) darkness = clamp(obj.darkness, 0, 1);
-    $("preset-select").value = activePreset;
-    $("in-seed").value = String(effectSeed);
-    $("sl-darkness").value = String(darkness);
-    $("val-darkness").textContent = darkness.toFixed(2);
+    if (Number.isFinite(obj.exposure)) exposure = clamp(obj.exposure, 0.5, 1.8);
+    if (Number.isFinite(obj.bloomMul)) bloomMul = clamp(obj.bloomMul, 0.0, 2.0);
+    syncGlobalControls();
     const layers = getOutputLayers();
     selectedNodeId = layers[0] ? layers[0].id : (graph.nodes[0]?.id || null);
     selectedEdgeIdx = -1;
@@ -1890,12 +2460,21 @@
 
   window.__VFX_STUDIO__ = {
     loadState: loadStateObj,
-    getState: () => ({ version: 2, preset: activePreset, seed: effectSeed, element: elementId, darkness, graph }),
+    getState: () => ({ version: 2, preset: activePreset, seed: effectSeed, element: elementId, darkness, exposure, bloomMul, graph }),
     loadPreset(name) { loadPresetInternal(name); return activePreset; },
     setPreset(name) { loadPresetInternal(name); return activePreset; },
     setSeed(s) { applySeed(s); return effectSeed; },
     setElement(id) { if (ELEMENTS.some((e) => e.id === id)) { elementId = id; markDirty(); buildElements(); refreshThumbs(); } return elementId; },
     setDarkness(d) { darkness = clamp(Number(d) || 0, 0, 1); $("sl-darkness").value = String(darkness); $("val-darkness").textContent = darkness.toFixed(2); return darkness; },
+    setExposure(v) { exposure = clamp(Number(v ?? 1), 0.5, 1.8); $("sl-exposure").value = String(exposure); $("val-exposure").textContent = exposure.toFixed(2); return exposure; },
+    setBloomMul(v) { bloomMul = clamp(Number(v ?? 1), 0.0, 2.0); $("sl-bloom-mul").value = String(bloomMul); $("val-bloom-mul").textContent = bloomMul.toFixed(2); return bloomMul; },
+    setStage(opts = {}) {
+      if (typeof opts.showGrid === "boolean") showGrid = opts.showGrid;
+      if (typeof opts.showDummy === "boolean") showDummy = opts.showDummy;
+      $("btn-stage-grid").classList.toggle("active", showGrid);
+      $("btn-stage-dummy").classList.toggle("active", showDummy);
+      return { showGrid, showDummy };
+    },
     setTime(t, pause = true) { playTime = clamp(Number(t) || 0, 0, TL_DUR); if (pause) { playing = false; $("btn-play").textContent = "Play"; $("btn-play").classList.remove("active"); } return playTime; },
     getBudget,
     getStats,
@@ -1937,6 +2516,14 @@
     $("btn-play").textContent = "Play";
     $("btn-play").classList.remove("active");
   }
+  if (qs.get("stage") === "0") {
+    showGrid = false;
+    showDummy = false;
+  } else if (qs.get("stage") === "1") {
+    showGrid = true;
+    showDummy = true;
+  }
+  syncGlobalControls();
   if (qs.get("fullscreen") === "1") $("preview-box").classList.add("fullscreen");
 
   renderGraph();
@@ -1953,10 +2540,11 @@
   window.addEventListener("resize", resizeCanvas);
   initGpu()
     .catch((err) => {
+      const msg = err?.message || String(err);
+      showGpuFallback(msg);
       const b = $("err-banner");
       b.style.display = "block";
-      b.textContent = "WebGPU Init Failed: " + (err?.message || String(err));
-      $("gpu-cap").textContent = "No WebGPU";
+      b.textContent = "WebGPU Init Failed: " + msg;
     })
     .finally(() => requestAnimationFrame(frame));
 </script>

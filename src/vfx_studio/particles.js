@@ -99,10 +99,36 @@ fn hash33(p : vec3<f32>) -> vec3<f32> {
 
 fn safeNorm(v : vec3<f32>, fallback : vec3<f32>) -> vec3<f32> {
   let len = length(v);
-  if (len > 1e-5) {
+  if (len == len && len > 1e-5 && len < 1e6) {
     return v / len;
   }
   return fallback;
+}
+
+fn sanitizeF32(x : f32, fallback : f32, lo : f32, hi : f32) -> f32 {
+  if (!(x == x) || abs(x) > 1e6) {
+    return fallback;
+  }
+  return clamp(x, lo, hi);
+}
+
+fn clampVel(v : vec3<f32>, maxSpeed : f32) -> vec3<f32> {
+  let cx = clamp(select(0.0, v.x, v.x == v.x && abs(v.x) < 1e6), -maxSpeed, maxSpeed);
+  let cy = clamp(select(0.0, v.y, v.y == v.y && abs(v.y) < 1e6), -maxSpeed, maxSpeed);
+  let cz = clamp(select(0.0, v.z, v.z == v.z && abs(v.z) < 1e6), -maxSpeed, maxSpeed);
+  let s = vec3<f32>(cx, cy, cz);
+  let lenSq = dot(s, s);
+  if (lenSq > maxSpeed * maxSpeed) {
+    return s * (maxSpeed / max(sqrt(lenSq), 1e-5));
+  }
+  return s;
+}
+
+fn clampPos(p : vec3<f32>, maxBound : f32) -> vec3<f32> {
+  let cx = clamp(select(0.0, p.x, p.x == p.x && abs(p.x) < 1e6), -maxBound, maxBound);
+  let cy = clamp(select(0.0, p.y, p.y == p.y && abs(p.y) < 1e6), -maxBound, maxBound);
+  let cz = clamp(select(0.0, p.z, p.z == p.z && abs(p.z) < 1e6), -maxBound, maxBound);
+  return vec3<f32>(cx, cy, cz);
 }
 
 // Smooth 3D value noise for analytic curl field
@@ -182,34 +208,44 @@ fn main(@builtin(global_invocation_id) gid : vec3<u32>) {
     return;
   }
 
-  let mode     = i32(uEmit.p0.z + 0.5);
-  let seed     = uEmit.p0.w;
-  let playTime = uEmit.p1.x;
-  let delay    = uEmit.p1.y;
-  let dur      = max(uEmit.p1.z, 0.05);
-  let speed    = uEmit.p1.w;
-  let curlAmt  = uEmit.p2.x;
-  let baseSize = uEmit.p2.y;
-  let radius   = uEmit.p2.w;
-  let yOff     = uEmit.p3.x;
-  let pitch    = uEmit.p3.y;
-  let roll     = uEmit.p3.z;
-  let yawOff   = uEmit.p3.w;
-  let baseCol  = uEmit.p4.xyz;
-  let baseAlp  = uEmit.p4.w;
+  let mode     = i32(sanitizeF32(uEmit.p0.z, 0.0, 0.0, 3.0) + 0.5);
+  let seed     = sanitizeF32(uEmit.p0.w, 1337.0, -100000.0, 100000.0);
+  let playTime = sanitizeF32(uEmit.p1.x, 0.0, -1000.0, 1000.0);
+  let delay    = sanitizeF32(uEmit.p1.y, 0.0, -100.0, 100.0);
+  let dur      = max(sanitizeF32(uEmit.p1.z, 0.75, 0.05, 30.0), 0.05);
+  let speed    = sanitizeF32(uEmit.p1.w, 4.0, -48.0, 48.0);
+  let curlAmt  = sanitizeF32(uEmit.p2.x, 1.0, 0.0, 16.0);
+  let baseSize = sanitizeF32(uEmit.p2.y, 0.14, 0.0, 8.0);
+  let radius   = sanitizeF32(uEmit.p2.w, 1.3, 0.01, 20.0);
+  let yOff     = sanitizeF32(uEmit.p3.x, 0.0, -20.0, 20.0);
+  let pitch    = sanitizeF32(uEmit.p3.y, 0.0, -25.13, 25.13);
+  let roll     = sanitizeF32(uEmit.p3.z, 0.0, -25.13, 25.13);
+  let yawOff   = sanitizeF32(uEmit.p3.w, 0.0, -25.13, 25.13);
+  let baseCol  = vec3<f32>(
+    sanitizeF32(uEmit.p4.x, 1.0, 0.0, 64.0),
+    sanitizeF32(uEmit.p4.y, 1.0, 0.0, 64.0),
+    sanitizeF32(uEmit.p4.z, 1.0, 0.0, 64.0),
+  );
+  let baseAlp  = sanitizeF32(uEmit.p4.w, 1.0, 0.0, 1.0);
   let isAlpha  = uEmit.p5.x;
+
+  let MAX_SPEED = 48.0;
+  let MAX_POS = 60.0;
+  let GROUND_Y = -0.60;
+  let RESTITUTION = 0.38;
 
   let fi = f32(localIdx);
   let r0 = hash33(vec3<f32>(fi * 0.731, seed * 0.137, f32(mode) * 1.91));
   let r1 = hash33(vec3<f32>(fi * 1.193, seed * 0.419 + 19.7, 7.3));
 
   // Deterministic spawn offset within the emitter duration window
-  let spawnFrac = r0.x * 0.38;
+  let spawnSpread = select(0.38, 0.24, mode == 3);
+  let spawnFrac = r0.x * spawnSpread;
   let spawnTime = delay + spawnFrac * dur;
   let lifeDur   = max(dur * (0.48 + r0.y * 0.52), 0.08);
   let age       = playTime - spawnTime;
 
-  if (age < 0.0 || age >= lifeDur) {
+  if (!(age == age) || age < 0.0 || age >= lifeDur) {
     particles[dstIdx].posLife  = vec4<f32>(0.0, -999.0, 0.0, -1.0);
     particles[dstIdx].velSize  = vec4<f32>(0.0, 0.0, 0.0, 0.0);
     particles[dstIdx].colAlpha = vec4<f32>(0.0, 0.0, 0.0, 0.0);
@@ -223,100 +259,129 @@ fn main(@builtin(global_invocation_id) gid : vec3<u32>) {
   var vel = vec3<f32>(0.0, 1.0, 0.0);
   var drag = 1.6;
   var gravity = -1.2;
+  var curlMul = 2.4;
 
   if (mode == 0) {
-    // 0: burst — radial explosion with slight upward lift
+    // 0: burst — radial impulse + exponential air drag + gravity + ground plane bounce (y = -0.60, e = 0.38)
     let theta = r0.z * 2.0 * PI;
-    let cosPhi = mix(-0.35, 0.95, r1.x);
+    let cosPhi = mix(-0.40, 0.96, r1.x);
     let sinPhi = sqrt(max(0.0, 1.0 - cosPhi * cosPhi));
     let dir = vec3<f32>(cos(theta) * sinPhi, cosPhi, sin(theta) * sinPhi);
-    pos = dir * (radius * (0.12 + 0.35 * r1.y));
-    vel = dir * (speed * (0.45 + 0.95 * r1.z));
-    vel.y += speed * 0.18;
-    drag = 2.0;
-    gravity = -1.8;
+    pos = dir * (radius * (0.10 + 0.32 * r1.y));
+    vel = dir * (speed * (0.50 + 0.95 * r1.z));
+    vel.y += speed * 0.24;
+    drag = 1.85;
+    gravity = -9.8;
+    curlMul = 1.2;
   } else if (mode == 1) {
-    // 1: arc — curved blade slash emitting tangential sparks & streaks
-    let arcSpan = 2.45;
-    let angle = mix(-arcSpan * 0.5, arcSpan * 0.5, r1.x);
-    let radJit = radius * (0.82 + 0.36 * r1.y);
+    // 1: arc — tangential blade-sweep spray along slash radius + air drag + subtle lift
+    let arcSpan = 2.55;
+    let angle = mix(-arcSpan * 0.5, arcSpan * 0.5, clamp(r1.x * 0.85 + r0.x * 0.15, 0.0, 1.0));
+    let radJit = radius * (0.80 + 0.38 * r1.y);
     let hJit = (r0.z - 0.5) * 0.18 * radius;
     let localPos = vec3<f32>(sin(angle) * radJit, hJit, cos(angle) * radJit);
     let tangent = safeNorm(vec3<f32>(cos(angle), 0.0, -sin(angle)), vec3<f32>(1.0, 0.0, 0.0));
     let radial  = safeNorm(vec3<f32>(sin(angle), 0.0, cos(angle)), vec3<f32>(0.0, 0.0, 1.0));
-    let localVel = tangent * (speed * (0.65 + 0.55 * r1.z))
-                 + radial  * (speed * (0.20 + 0.45 * r0.z))
-                 + vec3<f32>(0.0, (r0.y - 0.3) * speed * 0.25, 0.0);
+    let localVel = tangent * (speed * (0.78 + 0.58 * r1.z))
+                 + radial  * (speed * (0.16 + 0.38 * r0.z))
+                 + vec3<f32>(0.0, (0.14 + 0.30 * r0.y) * speed, 0.0);
     pos = rotateEuler(localPos, pitch, roll, yawOff);
     vel = rotateEuler(localVel, pitch, roll, yawOff);
-    drag = 2.2;
-    gravity = -1.2;
+    drag = 2.15;
+    gravity = 0.42;
+    curlMul = 1.6;
   } else if (mode == 2) {
-    // 2: vortex — helical orbiting swirl
+    // 2: vortex — helical orbital swirl + 3D curl noise turbulence
     let theta0 = r1.x * 2.0 * PI;
-    let rStart = radius * (0.45 + 0.70 * r1.y);
-    let yStart = (r0.z - 0.5) * 0.55 * radius;
+    let rStart = radius * (0.42 + 0.72 * r1.y);
+    let yStart = (r0.z - 0.5) * 0.58 * radius;
     let localPos = vec3<f32>(cos(theta0) * rStart, yStart, sin(theta0) * rStart);
     let tang = vec3<f32>(-sin(theta0), 0.0, cos(theta0));
     let inward = vec3<f32>(-cos(theta0), 0.0, -sin(theta0));
-    let localVel = tang * (speed * (0.75 + 0.45 * r1.z))
-                 + inward * (speed * 0.25)
-                 + vec3<f32>(0.0, speed * (0.25 + 0.35 * r0.y), 0.0);
+    let localVel = tang * (speed * (0.88 + 0.48 * r1.z))
+                 + inward * (speed * 0.28)
+                 + vec3<f32>(0.0, speed * (0.28 + 0.38 * r0.y), 0.0);
     pos = rotateEuler(localPos, pitch, roll, yawOff);
     vel = rotateEuler(localVel, pitch, roll, yawOff);
-    drag = 0.9;
-    gravity = 0.35;
+    drag = 0.95;
+    gravity = 0.48;
+    curlMul = 2.6;
   } else {
-    // 3: ink_flecks — crisp sumi-e radial ink splatters along slash plane
-    let angle = mix(-1.95, 1.95, r1.x);
-    let radJit = radius * (0.68 + 0.50 * r1.y);
-    let localPos = vec3<f32>(sin(angle) * radJit, (r0.z - 0.5) * 0.22, cos(angle) * radJit);
-    let outDir = safeNorm(vec3<f32>(sin(angle), (r0.y - 0.42) * 0.35, cos(angle)), vec3<f32>(0.0, 0.0, 1.0));
+    // 3: ink_flecks — high-drag sumi-e ink splatters that burst out fast and decelerate sharply in midair
+    let angle = mix(-2.05, 2.05, r1.x);
+    let radJit = radius * (0.64 + 0.48 * r1.y);
+    let localPos = vec3<f32>(sin(angle) * radJit, (r0.z - 0.5) * 0.24, cos(angle) * radJit);
+    let outDir = safeNorm(vec3<f32>(sin(angle), (r0.y - 0.38) * 0.42, cos(angle)), vec3<f32>(0.0, 0.0, 1.0));
     let tang = safeNorm(vec3<f32>(cos(angle), 0.0, -sin(angle)), vec3<f32>(1.0, 0.0, 0.0));
-    let localVel = outDir * (speed * (0.55 + 0.85 * r1.z))
-                 + tang * (speed * (0.15 + 0.35 * r0.z));
+    let localVel = outDir * (speed * (1.15 + 1.35 * r1.z))
+                 + tang * (speed * (0.20 + 0.42 * r0.z));
     pos = rotateEuler(localPos, pitch, roll, yawOff);
     vel = rotateEuler(localVel, pitch, roll, yawOff);
-    drag = 2.8;
-    gravity = -2.4;
+    drag = 4.8;
+    gravity = -1.35;
+    curlMul = 0.85;
   }
 
   pos.y += yOff;
+  vel = clampVel(vel, MAX_SPEED);
+  pos = clampPos(pos, MAX_POS);
 
-  // Deterministic multi-step curl-noise advection (timeline-scrub safe!)
-  let STEPS = 8;
-  let stepDt = age / f32(STEPS);
-  let noiseScale = 1.15;
+  // Deterministic multi-step integration (timeline-scrub safe)
+  let STEPS = 12;
+  let stepDt = clamp(age / f32(STEPS), 0.0, 0.25);
+  let noiseScale = select(1.15, 1.45, mode == 2);
+  let damp = exp(-drag * stepDt);
+
   for (var s = 0; s < STEPS; s = s + 1) {
     let tNow = spawnTime + f32(s) * stepDt;
     if (curlAmt > 0.001) {
       let c = curlNoise(pos * noiseScale + vec3<f32>(seed * 0.17, tNow * 0.65, -seed * 0.11));
-      vel += c * (curlAmt * 2.4 * stepDt);
+      vel += c * (curlAmt * curlMul * stepDt);
     }
     if (mode == 2) {
-      // Centripetal swirl acceleration keeps vortex particles orbiting
+      // Helical orbital acceleration: centripetal pull + sustained tangential swirl
       let rel = vec3<f32>(pos.x, 0.0, pos.z);
       let d = max(length(rel), 0.15);
-      let pull = -rel / d;
-      vel += pull * (speed * 1.15 * stepDt);
+      let inwardDir = -rel / d;
+      let swirlDir = vec3<f32>(-rel.z / d, 0.0, rel.x / d);
+      vel += (inwardDir * (speed * 1.25) + swirlDir * (speed * 0.65)) * stepDt;
     }
     vel.y += gravity * stepDt;
-    let damp = exp(-drag * stepDt);
     vel *= damp;
+    vel = clampVel(vel, MAX_SPEED);
     pos += vel * stepDt;
+
+    if (mode == 0 && pos.y < GROUND_Y) {
+      pos.y = GROUND_Y + (GROUND_Y - pos.y) * RESTITUTION;
+      if (vel.y < 0.0) {
+        vel.y = -vel.y * RESTITUTION;
+        vel.x *= 0.72;
+        vel.z *= 0.72;
+      }
+      if (abs(vel.y) < 0.18) {
+        vel.y = 0.0;
+        pos.y = GROUND_Y;
+      }
+    }
+    pos = clampPos(pos, MAX_POS);
   }
 
-  // Size and alpha envelopes
-  let sizeJit = 0.55 + 0.90 * r0.y;
-  let sizeEnv = smoothstep(0.0, 0.08, lifeN) * (1.0 - smoothstep(0.65, 1.0, lifeN));
-  let finalSize = baseSize * sizeJit * mix(0.25, 1.0, sizeEnv);
+  // Per-particle size variation + smooth pop-in / tail-fade curves
+  let sizeSpreadVar = mix(0.45, 1.55, pow(r0.y, 1.35));
+  let modeSizeBias = select(1.0, 1.18, mode == 3);
+  let popIn = smoothstep(0.0, 0.07, lifeN);
+  let popPulse = 1.0 + 0.16 * smoothstep(0.0, 0.06, lifeN) * (1.0 - smoothstep(0.06, 0.22, lifeN));
+  let tailShrink = 1.0 - smoothstep(0.48, 1.0, lifeN);
+  let sizeEnv = popIn * popPulse * mix(0.18, 1.0, tailShrink);
+  let finalSize = clamp(baseSize * sizeSpreadVar * modeSizeBias * sizeEnv, 0.0, 6.0);
 
-  let fadeIn = smoothstep(0.0, 0.06, lifeN);
-  let fadeOut = pow(max(1.0 - lifeN, 0.0), select(1.45, 1.15, isAlpha > 0.5));
-  let alpha = clamp(baseAlp * fadeIn * fadeOut, 0.0, 1.0);
+  let fadeIn = smoothstep(0.0, 0.05, lifeN);
+  let fadeOutPow = select(1.55, 1.25, isAlpha > 0.5);
+  let tailFade = pow(max(1.0 - smoothstep(0.18, 1.0, lifeN), 0.0), fadeOutPow);
+  let alpha = clamp(baseAlp * fadeIn * tailFade, 0.0, 1.0);
 
   // Subtle brightness ramp for additive embers/sparks
-  let heat = mix(0.75, 1.25, (1.0 - lifeN) * r1.z);
+  let heat = mix(0.75, 1.28, (1.0 - lifeN) * r1.z);
   let col = select(baseCol * heat, baseCol, isAlpha > 0.5);
 
   particles[dstIdx].posLife  = vec4<f32>(pos, lifeN);
@@ -386,7 +451,10 @@ fn vs_main(
   let lifeN = p.posLife.w;
   let size = p.velSize.w;
 
-  if (lifeN < 0.0 || lifeN >= 1.0 || size <= 1e-4 || p.colAlpha.a <= 1e-4) {
+  if (
+    !(lifeN == lifeN) || !(size == size) || !(p.colAlpha.a == p.colAlpha.a) ||
+    lifeN < 0.0 || lifeN >= 1.0 || size <= 1e-4 || p.colAlpha.a <= 1e-4
+  ) {
     out.pos = vec4<f32>(0.0, 0.0, 2.0, 1.0);
     out.uv = vec2<f32>(0.0);
     out.color = vec3<f32>(0.0);

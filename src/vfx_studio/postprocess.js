@@ -483,9 +483,11 @@ export function createPostProcess(device, presentationFormat) {
     }
 
     const p = params || {};
-    const bloomStrength = Number.isFinite(p.bloomStrength) ? p.bloomStrength : 0.65;
+    const bloomMul = Number.isFinite(p.bloomMul) ? Math.max(0.0, p.bloomMul) : 1.0;
+    const bloomStrength = (Number.isFinite(p.bloomStrength) ? p.bloomStrength : 0.65) * bloomMul;
     const bloomThreshold = Number.isFinite(p.bloomThreshold) ? p.bloomThreshold : 0.9;
     const bloomKnee = Number.isFinite(p.bloomKnee) ? p.bloomKnee : 0.5;
+    const exposure = Number.isFinite(p.exposure) ? Math.max(0.1, p.exposure) : 1.0;
     const impactTime = Number.isFinite(p.impactTime) ? p.impactTime : 0.16;
     const flashAmt = Number.isFinite(p.flashAmt) ? p.flashAmt : 0.0;
     const chromAmt = Number.isFinite(p.chromAmt) ? p.chromAmt : 0.0;
@@ -529,7 +531,7 @@ export function createPostProcess(device, presentationFormat) {
     dComp[2] = flashAmt;
     dComp[3] = impactPulse;
     dComp[4] = 0.24; // subtle matte vignette
-    dComp[5] = 1.0;  // exposure
+    dComp[5] = exposure;
     dComp[6] = lightBg;
     dComp[7] = 1.05; // slight saturation preserve
     dComp[8] = 1.0 / curW;

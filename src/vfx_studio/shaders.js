@@ -112,6 +112,7 @@ fn vsMain(
   let radius   = max(0.05, uLayer.params0.x);
   let widthMul = max(0.1, uLayer.params0.y);
   let life     = clamp(uLayer.params0.z, 0.0, 1.0);
+  let snapLife = safePow(life, 0.48);
   let spin     = select(-1.0, 1.0, uLayer.params0.w >= 0.0);
   let yawOff   = uLayer.params1.x;
   let roll     = uLayer.params1.y;
@@ -119,11 +120,11 @@ fn vsMain(
   let yOff     = uLayer.params1.w;
   let shapeId  = uLayer.params2.w;
 
-  // Dynamic spin curve tailored per shape category
+  // Dynamic spin curve tailored per shape category (anime snap-in easing)
   var twist = life * 1.8 * spin;
   if (shapeId < 0.5) {
     // crescent
-    twist = (life * 1.45 - 0.52) * spin;
+    twist = (snapLife * 1.45 - 0.52) * spin;
   } else if (shapeId < 1.5) {
     // swirl
     twist = life * 2.6 * spin;
@@ -135,13 +136,13 @@ fn vsMain(
     twist = life * 0.45 * spin;
   } else if (shapeId < 4.5) {
     // dome
-    twist = life * 0.95 * spin;
+    twist = snapLife * 0.95 * spin;
   } else if (shapeId < 5.5) {
     // cone (thrust spins around local Z before yaw/pitch/roll)
     twist = 0.0;
   } else {
     // arc_bolt
-    twist = (life * 1.65 - 0.42) * spin;
+    twist = (snapLife * 1.65 - 0.42) * spin;
   }
 
   var p = pos * radius;
@@ -152,11 +153,11 @@ fn vsMain(
     p = vec3<f32>(p.x, p.y, p.z * zScale);
     n = vec3<f32>(n.x, n.y, n.z / max(0.25, zScale));
   } else if (shapeId > 4.5 && shapeId < 5.5) {
-    let zTwist = life * 3.1 * spin;
+    let zTwist = snapLife * 3.1 * spin;
     p = rotZ(p, zTwist);
     n = rotZ(n, zTwist);
-    // Subtle forward thrust push over lifetime
-    p.z += (life - 0.25) * 0.55 * radius;
+    // Snappy forward thrust push over lifetime
+    p.z += (snapLife - 0.25) * 0.55 * radius;
     let rScale = 0.55 + 0.45 * widthMul;
     p = vec3<f32>(p.x * rScale, p.y * rScale, p.z);
     n = vec3<f32>(n.x / max(0.25, rScale), n.y / max(0.25, rScale), n.z);
@@ -165,9 +166,10 @@ fn vsMain(
     let expScale = 0.78 + smoothstep(0.0, 1.0, life) * 0.42;
     p = vec3<f32>(p.x * expScale, p.y, p.z * expScale);
   } else if (shapeId > 3.5 && shapeId < 4.5) {
-    // Dome subtle vertical stretch from widthMul
-    let hScale = 0.65 + 0.45 * widthMul;
-    p = vec3<f32>(p.x, p.y * hScale, p.z);
+    // Dome subtle vertical stretch from widthMul + snap-in pop
+    let popScale = 0.88 + 0.12 * smoothstep(0.0, 0.35, snapLife);
+    let hScale = (0.65 + 0.45 * widthMul) * popScale;
+    p = vec3<f32>(p.x * popScale, p.y * hScale, p.z * popScale);
     n = vec3<f32>(n.x, n.y / max(0.25, hScale), n.z);
   }
 
@@ -201,6 +203,7 @@ fn fsMain(in : VOut) -> @location(0) vec4<f32> {
   let layerAlpha = clamp(uLayer.color3.w, 0.0, 2.0);
 
   let life        = clamp(uLayer.params0.z, 0.0, 1.0);
+  let snapLife    = safePow(life, 0.48);
   let erosion     = clamp(uLayer.params2.x, 0.0, 1.0);
   let erosionSoft = max(0.004, uLayer.params2.y);
   let distortAmt  = clamp(uLayer.params2.z, 0.0, 0.65);
@@ -256,12 +259,20 @@ fn fsMain(in : VOut) -> @location(0) vec4<f32> {
   let texA = textureSampleLevel(maskTex, maskSamp, uvA, 0.0);
   let maskVal = clamp(texA.r, 0.0, 1.0);
 
-  // Erosion noise & secondary spark/detail channel with graceful fallback
+  // Erosion noise & packed-A bristle/micro-spark edge detail with graceful fallback
   var erodeNoise = 1.0;
   var sparkDetail = 0.0;
+  var bristleEdge = 0.0;
   if (usePacked) {
+    let uvDetail = vec2<f32>(
+      fract(distortedUv.x * 2.35 - life * scrollU * 1.65 + seedOff.x * 1.7),
+      clamp(distortedUv.y * 1.65 - life * scrollV * 0.42, 0.002, 0.998)
+    );
+    let texD = textureSampleLevel(maskTex, maskSamp, uvDetail, 0.0);
+    let bristleA = clamp(mix(texA.a, texD.a, 0.55), 0.0, 1.0);
     erodeNoise = clamp(mix(texA.g, texB.g, 0.45), 0.0, 1.0);
-    sparkDetail = clamp(max(texA.a, texB.a * 0.85), 0.0, 1.0);
+    sparkDetail = clamp(max(texA.a, texB.a * 0.85) * 0.68 + smoothstep(0.56, 0.94, texD.a) * 0.52, 0.0, 1.0);
+    bristleEdge = smoothstep(0.26, 0.78, bristleA) * (1.0 - smoothstep(0.72, 0.98, maskVal));
   } else {
     let pNoise = fbmNoise(uvA * 7.5 + seedOff * 23.0 + vec2<f32>(-life * 2.4, life * 1.1));
     erodeNoise = clamp(0.28 + 0.72 * pNoise, 0.0, 1.0);
@@ -269,15 +280,15 @@ fn fsMain(in : VOut) -> @location(0) vec4<f32> {
     sparkDetail = smoothstep(0.62, 0.94, sp);
   }
 
-  // Per-shape geometric visibility window
+  // Per-shape geometric visibility window with anime snap-in easing
   var win = 1.0;
   if (shapeId < 0.5) {
-    // crescent: animated swipe head & tail along U
-    let head = smoothstep(0.0, 0.24, life) * 1.22;
-    let tail = smoothstep(0.26, 1.0, life) * 0.98;
-    let uWin = (1.0 - smoothstep(head - 0.16, head + 0.05, in.uv.x))
+    // crescent: fast snap-in head sweep & clean tail erosion along U
+    let head = smoothstep(0.0, 0.26, snapLife) * 1.24;
+    let tail = smoothstep(0.28, 1.0, life) * 1.02;
+    let uWin = (1.0 - smoothstep(head - 0.16, head + 0.045, in.uv.x))
              * smoothstep(tail - 0.24, tail + 0.06, in.uv.x);
-    let vWin = smoothstep(0.0, 0.14, in.uv.y) * (1.0 - smoothstep(0.86, 1.0, in.uv.y));
+    let vWin = smoothstep(0.0, 0.13, in.uv.y) * (1.0 - smoothstep(0.86, 1.0, in.uv.y));
     win = uWin * vWin;
   } else if (shapeId < 1.5) {
     // swirl: soft top/bottom fade
@@ -290,26 +301,48 @@ fn fsMain(in : VOut) -> @location(0) vec4<f32> {
     let d = length(in.uv - vec2<f32>(0.5)) * 2.0;
     win = safePow(max(0.0, 1.0 - d), 1.65);
   } else if (shapeId < 4.5) {
-    // dome: crisp equator lip & soft upper pole
-    win = smoothstep(0.0, 0.12, in.uv.y) * (1.0 - smoothstep(0.76, 1.0, in.uv.y));
+    // dome: seamless 360 snap-in elevation sweep + crisp equator lip
+    let domeHead = smoothstep(0.0, 0.28, snapLife) * 1.18;
+    let domeTail = smoothstep(0.36, 1.0, life) * 0.58;
+    let vHead = 1.0 - smoothstep(domeHead - 0.22, domeHead + 0.06, in.uv.y);
+    let vTail = smoothstep(domeTail - 0.22, domeTail + 0.08, in.uv.y);
+    let vRim  = smoothstep(0.0, 0.11, in.uv.y) * (1.0 - smoothstep(0.76, 1.0, in.uv.y));
+    win = vHead * vTail * vRim;
   } else if (shapeId < 5.5) {
-    // cone: sharp thrust tip & feathered open base
-    win = smoothstep(0.0, 0.10, in.uv.y) * (1.0 - smoothstep(0.72, 1.0, in.uv.y));
+    // cone: snappy thrust tip sweep & clean open-base erosion
+    let head = smoothstep(0.0, 0.24, snapLife) * 1.24;
+    let tail = smoothstep(0.30, 1.0, life) * 0.96;
+    let vSweep = (1.0 - smoothstep(head - 0.18, head + 0.05, in.uv.y))
+               * smoothstep(tail - 0.22, tail + 0.08, in.uv.y);
+    let vFade = smoothstep(0.0, 0.09, in.uv.y) * (1.0 - smoothstep(0.72, 1.0, in.uv.y));
+    win = vSweep * vFade;
   } else {
-    // arc_bolt: razor electric ribbon along U & V
-    let uFade = smoothstep(0.0, 0.08, in.uv.x) * (1.0 - smoothstep(0.92, 1.0, in.uv.x));
+    // arc_bolt: razor electric ribbon with snap-in head sweep along U
+    let head = smoothstep(0.0, 0.22, snapLife) * 1.24;
+    let tail = smoothstep(0.32, 1.0, life) * 0.95;
+    let uSweep = (1.0 - smoothstep(head - 0.15, head + 0.045, in.uv.x))
+               * smoothstep(tail - 0.22, tail + 0.06, in.uv.x);
+    let uFade = smoothstep(0.0, 0.07, in.uv.x) * (1.0 - smoothstep(0.92, 1.0, in.uv.x));
     let vCore = 1.0 - abs(in.uv.y * 2.0 - 1.0);
     let flicker = 0.72 + 0.28 * sin(playTime * 38.0 + in.uv.x * 26.0 + seed * 1.7);
-    win = uFade * smoothstep(0.0, 0.45, vCore) * flicker;
+    win = uSweep * uFade * smoothstep(0.0, 0.45, vCore) * flicker;
   }
 
-  // Lifetime envelope
-  let env = smoothstep(0.0, 0.12, life) * (1.0 - smoothstep(0.68, 1.0, life));
+  // Lifetime envelope with crisp anime snap-in attack
+  let env = smoothstep(0.0, 0.09, snapLife) * (1.0 - smoothstep(0.68, 1.0, life));
 
-  // Hard-edge stylized alpha erosion driven by life + params2.x
+  // Hard-edge stylized alpha erosion driven by life + params2.x + packed bristle breakup
   let thresh = clamp(erosion * 0.55 + smoothstep(0.42, 1.0, life) * (0.48 + 0.35 * erosion) - 0.12, 0.0, 0.96);
-  let erodeSignal = maskVal * (0.35 + 0.65 * erodeNoise);
+  let erodeSignal = maskVal * (0.35 + 0.65 * erodeNoise) + bristleEdge * 0.14;
   let eroded = smoothstep(thresh - erosionSoft, thresh + erosionSoft, erodeSignal);
+
+  // Crisp anime contour framing & razor inner-edge highlight masks
+  let contourFrame = clamp(smoothstep(0.05, 0.36, eroded) * (1.0 - smoothstep(0.42, 0.84, eroded)), 0.0, 1.0);
+  let razorInner = clamp(
+    smoothstep(0.54, 0.74, maskVal) * (1.0 - smoothstep(0.76, 0.96, maskVal)) * smoothstep(0.32, 0.82, win),
+    0.0,
+    1.0
+  );
 
   // View-space Fresnel rim highlight
   let N = safeNormalize(in.worldNormal, vec3<f32>(0.0, 1.0, 0.0));
@@ -341,22 +374,28 @@ fn fsMain(in : VOut) -> @location(0) vec4<f32> {
   rampCol = mix(rampCol, brightEdge, smoothstep(s1, max(s1 + 0.05, s2), rampT));
   rampCol = mix(rampCol, hotCore, smoothstep(s2, max(s2 + 0.05, s3), rampT));
 
-  // Add subtle hot spark flecks on high-detail pixels
-  rampCol += hotCore * sparkDetail * 0.38;
+  // Add subtle hot spark flecks & bristle highlights on high-detail pixels
+  rampCol += hotCore * (sparkDetail * 0.34 + bristleEdge * 0.18);
 
   if (blendMode > 0.5) {
-    // Alpha-ink mode: crisp sumi-e black/white high-contrast ink slash
-    let inkBody = mix(darkInk * (0.45 - 0.32 * darkness), vec3<f32>(0.015, 0.014, 0.02), 0.45 + 0.50 * darkness);
-    let edgeMask = clamp(smoothstep(0.68, 0.96, rampT) * 0.75 + fresnel * 0.55, 0.0, 1.0);
-    let inkRim = mix(midTone, hotCore, smoothstep(0.75, 0.98, rampT + fresnel * 0.3));
-    let outInk = mix(inkBody, inkRim, edgeMask * (1.0 - darkness * 0.35));
-    return vec4<f32>(outInk * finalAlpha, finalAlpha);
+    // Alpha-ink mode: crisp sumi-e black/white high-contrast ink slash with dark contour frame
+    let deepInk = vec3<f32>(0.012, 0.012, 0.018);
+    let inkBody = mix(darkInk * (0.42 - 0.30 * darkness), deepInk, 0.48 + 0.48 * darkness);
+    let framedBody = mix(inkBody, deepInk * 0.75, contourFrame * (0.55 + 0.35 * darkness));
+    let edgeMask = clamp(smoothstep(0.70, 0.96, rampT) * 0.68 + razorInner * 0.62 + fresnel * 0.50, 0.0, 1.0);
+    let inkRim = mix(midTone, hotCore, clamp(smoothstep(0.74, 0.98, rampT + fresnel * 0.28) + razorInner * 0.45, 0.0, 1.0));
+    let outInk = mix(framedBody, inkRim, edgeMask * (1.0 - darkness * 0.30));
+    return vec4<f32>(max(outInk, vec3<f32>(0.0)) * finalAlpha, finalAlpha);
   }
 
-  // Additive HDR mode: boost bright ramp tones for crisp Dual-Filter Kawase bloom separation
-  let bloomWeight = mix(0.65, 1.0, smoothstep(0.28, 0.92, rampT + fresnel * 0.25));
-  let outHdr = rampCol * (hdrBoost * bloomWeight) + brightEdge * fresnel * (0.35 * hdrBoost);
-  return vec4<f32>(outHdr * finalAlpha, finalAlpha);
+  // Additive HDR mode: dark-ink contour framing + razor inner-edge highlight for crisp anime contrast
+  let bloomWeight = mix(0.62, 1.0, smoothstep(0.28, 0.92, rampT + fresnel * 0.25));
+  let contourAtten = mix(1.0, 0.48, contourFrame * 0.72);
+  let razorCol = mix(brightEdge, hotCore, 0.68) * (razorInner * 0.58 * hdrBoost);
+  let outHdr = rampCol * (hdrBoost * bloomWeight * contourAtten)
+             + brightEdge * fresnel * (0.32 * hdrBoost)
+             + razorCol;
+  return vec4<f32>(max(outHdr, vec3<f32>(0.0)) * finalAlpha, finalAlpha);
 }
 `;
 

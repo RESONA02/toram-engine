@@ -1,0 +1,293 @@
+{
+  "version": 2,
+  "preset": "cyan_crescent",
+  "seed": 1337,
+  "element": "node",
+  "darkness": 0,
+  "graph": {
+    "nodes": [
+      {
+        "id": "n1",
+        "type": "lib_tex",
+        "x": 24,
+        "y": 20,
+        "title": "Anime Sharp",
+        "p": {
+          "assetId": "brushes/slash_anime_sharp_512",
+          "channel": "luma",
+          "invert": 0,
+          "contrast": 1.2
+        }
+      },
+      {
+        "id": "n2",
+        "type": "lib_tex",
+        "x": 24,
+        "y": 150,
+        "title": "Energy Streaks",
+        "p": {
+          "assetId": "noise/energy_streaks_512",
+          "channel": "luma",
+          "invert": 0,
+          "contrast": 1.25
+        }
+      },
+      {
+        "id": "n3",
+        "type": "erosion",
+        "x": 210,
+        "y": 20,
+        "title": "Razor Erode",
+        "p": {
+          "scrollU": 0.65,
+          "scrollV": 0.05,
+          "erosion": 0.28,
+          "softness": 0.08,
+          "distort": 0.09,
+          "fresnel": 0.85,
+          "fresnelPow": 2.3
+        }
+      },
+      {
+        "id": "n4",
+        "type": "erosion",
+        "x": 210,
+        "y": 150,
+        "title": "Bolt Erode",
+        "p": {
+          "scrollU": 1.15,
+          "scrollV": 0.18,
+          "erosion": 0.35,
+          "softness": 0.06,
+          "distort": 0.16,
+          "fresnel": 0.55,
+          "fresnelPow": 2
+        }
+      },
+      {
+        "id": "n5",
+        "type": "color_ramp",
+        "x": 210,
+        "y": 280,
+        "title": "Azure Ramp",
+        "p": {
+          "darkHex": "#041c2c",
+          "midHex": "#0284c7",
+          "brightHex": "#22d3ee",
+          "coreHex": "#e0f2fe",
+          "coreBias": 0.58,
+          "hdrBoost": 3.1
+        }
+      },
+      {
+        "id": "n6",
+        "type": "color_ramp",
+        "x": 210,
+        "y": 400,
+        "title": "Electric Core",
+        "p": {
+          "darkHex": "#0b2447",
+          "midHex": "#38bdf8",
+          "brightHex": "#a5f3fc",
+          "coreHex": "#ffffff",
+          "coreBias": 0.48,
+          "hdrBoost": 3.8
+        }
+      },
+      {
+        "id": "n7",
+        "type": "layer3d",
+        "x": 410,
+        "y": 16,
+        "title": "Azure Slash",
+        "p": {
+          "shape": "crescent",
+          "blend": "add",
+          "radius": 1.58,
+          "widthMul": 0.86,
+          "pitch": 0.24,
+          "roll": -0.18,
+          "yawOff": 0,
+          "yOff": 0,
+          "spinDir": 1,
+          "delay": 0,
+          "dur": 0.46,
+          "intensity": 1.65,
+          "alpha": 1,
+          "hex": "#22d3ee",
+          "uvScaleU": 1,
+          "uvScaleV": 1,
+          "groundFade": 0
+        }
+      },
+      {
+        "id": "n8",
+        "type": "layer3d",
+        "x": 410,
+        "y": 146,
+        "title": "Arc Bolt A",
+        "p": {
+          "shape": "arc_bolt",
+          "blend": "add",
+          "radius": 1.66,
+          "widthMul": 0.72,
+          "pitch": 0.28,
+          "roll": -0.1,
+          "yawOff": 0.15,
+          "yOff": 0.04,
+          "spinDir": 1,
+          "delay": 0.03,
+          "dur": 0.4,
+          "intensity": 1.85,
+          "alpha": 0.96,
+          "hex": "#7dd3fc",
+          "uvScaleU": 1.2,
+          "uvScaleV": 1,
+          "groundFade": 0
+        }
+      },
+      {
+        "id": "n9",
+        "type": "layer3d",
+        "x": 410,
+        "y": 276,
+        "title": "Arc Bolt B",
+        "p": {
+          "shape": "arc_bolt",
+          "blend": "add",
+          "radius": 1.72,
+          "widthMul": 0.56,
+          "pitch": 0.1,
+          "roll": 0.18,
+          "yawOff": -0.22,
+          "yOff": 0.08,
+          "spinDir": -1,
+          "delay": 0.06,
+          "dur": 0.36,
+          "intensity": 1.5,
+          "alpha": 0.88,
+          "hex": "#a5f3fc",
+          "uvScaleU": 1.4,
+          "uvScaleV": 1,
+          "groundFade": 0
+        }
+      },
+      {
+        "id": "n10",
+        "type": "particles3d",
+        "x": 410,
+        "y": 406,
+        "title": "Cyan Sparks",
+        "p": {
+          "mode": 1,
+          "count": 320,
+          "speed": 4.2,
+          "curl": 1.8,
+          "size": 0.11,
+          "stretch": 3.6,
+          "blend": "add",
+          "spriteId": "particles/spark_02",
+          "hex": "#67e8f9",
+          "hdrBoost": 3.6,
+          "radius": 1.48,
+          "yOff": 0.02,
+          "pitch": 0.24,
+          "roll": -0.15,
+          "yawOff": 0,
+          "delay": 0.02,
+          "dur": 0.54,
+          "alpha": 0.98
+        }
+      },
+      {
+        "id": "n11",
+        "type": "impact_fx",
+        "x": 410,
+        "y": 526,
+        "title": "Arc Impact",
+        "p": {
+          "impactTime": 0.15,
+          "shakeAmp": 0.06,
+          "flashAmt": 0.2,
+          "chromAmt": 0.009,
+          "bloomStrength": 0.95,
+          "bloomThreshold": 0.88
+        }
+      },
+      {
+        "id": "out",
+        "type": "output3d",
+        "x": 620,
+        "y": 240,
+        "p": {}
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n3",
+        "port": "tex"
+      },
+      {
+        "from": "n2",
+        "to": "n4",
+        "port": "tex"
+      },
+      {
+        "from": "n3",
+        "to": "n7",
+        "port": "tex"
+      },
+      {
+        "from": "n5",
+        "to": "n7",
+        "port": "col"
+      },
+      {
+        "from": "n4",
+        "to": "n8",
+        "port": "tex"
+      },
+      {
+        "from": "n6",
+        "to": "n8",
+        "port": "col"
+      },
+      {
+        "from": "n4",
+        "to": "n9",
+        "port": "tex"
+      },
+      {
+        "from": "n6",
+        "to": "n9",
+        "port": "col"
+      },
+      {
+        "from": "n7",
+        "to": "out",
+        "port": "tex"
+      },
+      {
+        "from": "n8",
+        "to": "out",
+        "port": "tex"
+      },
+      {
+        "from": "n9",
+        "to": "out",
+        "port": "tex"
+      },
+      {
+        "from": "n10",
+        "to": "out",
+        "port": "tex"
+      },
+      {
+        "from": "n11",
+        "to": "out",
+        "port": "tex"
+      }
+    ]
+  }
+}

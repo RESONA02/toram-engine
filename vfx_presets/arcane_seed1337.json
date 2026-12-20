@@ -1,0 +1,272 @@
+{
+  "version": 2,
+  "preset": "arcane",
+  "seed": 1337,
+  "element": "node",
+  "darkness": 0,
+  "graph": {
+    "nodes": [
+      {
+        "id": "n1",
+        "type": "voronoi",
+        "x": 24,
+        "y": 20,
+        "title": "Rune Voronoi",
+        "p": {
+          "cells": 7,
+          "invert": 1,
+          "edge": 0.2,
+          "seed": 2.7
+        }
+      },
+      {
+        "id": "n2",
+        "type": "lib_tex",
+        "x": 24,
+        "y": 150,
+        "title": "Arcane Pack",
+        "p": {
+          "assetId": "packed/pack_arcane_master",
+          "channel": "luma",
+          "invert": 0,
+          "contrast": 1
+        }
+      },
+      {
+        "id": "n3",
+        "type": "erosion",
+        "x": 210,
+        "y": 20,
+        "title": "Astral Erode",
+        "p": {
+          "scrollU": 0.32,
+          "scrollV": 0.14,
+          "erosion": 0.24,
+          "softness": 0.12,
+          "distort": 0.08,
+          "fresnel": 1.2,
+          "fresnelPow": 2.5
+        }
+      },
+      {
+        "id": "n4",
+        "type": "color_ramp",
+        "x": 210,
+        "y": 150,
+        "title": "Astral Ramp",
+        "p": {
+          "darkHex": "#0f1030",
+          "midHex": "#4f46e5",
+          "brightHex": "#38bdf8",
+          "coreHex": "#f0f9ff",
+          "coreBias": 0.58,
+          "hdrBoost": 2.95
+        }
+      },
+      {
+        "id": "n5",
+        "type": "color_ramp",
+        "x": 210,
+        "y": 280,
+        "title": "Rune Glow",
+        "p": {
+          "darkHex": "#160e38",
+          "midHex": "#818cf8",
+          "brightHex": "#a78bfa",
+          "coreHex": "#ffffff",
+          "coreBias": 0.5,
+          "hdrBoost": 3.2
+        }
+      },
+      {
+        "id": "n6",
+        "type": "layer3d",
+        "x": 410,
+        "y": 16,
+        "title": "Rune Ring",
+        "p": {
+          "shape": "ring",
+          "blend": "add",
+          "radius": 2.02,
+          "widthMul": 0.9,
+          "pitch": 0,
+          "roll": 0,
+          "yawOff": 0,
+          "yOff": -0.52,
+          "spinDir": 1,
+          "delay": 0,
+          "dur": 1.05,
+          "intensity": 1.45,
+          "alpha": 0.94,
+          "hex": "#38bdf8",
+          "uvScaleU": 2,
+          "uvScaleV": 1,
+          "groundFade": 0
+        }
+      },
+      {
+        "id": "n7",
+        "type": "layer3d",
+        "x": 410,
+        "y": 146,
+        "title": "Arcane Dome",
+        "p": {
+          "shape": "dome",
+          "blend": "add",
+          "radius": 1.45,
+          "widthMul": 0.85,
+          "pitch": 0.06,
+          "roll": 0,
+          "yawOff": 0.2,
+          "yOff": -0.18,
+          "spinDir": -1,
+          "delay": 0.06,
+          "dur": 0.95,
+          "intensity": 1.4,
+          "alpha": 0.84,
+          "hex": "#818cf8",
+          "uvScaleU": 1.5,
+          "uvScaleV": 1,
+          "groundFade": 1
+        }
+      },
+      {
+        "id": "n8",
+        "type": "layer3d",
+        "x": 410,
+        "y": 276,
+        "title": "Inner Swirl",
+        "p": {
+          "shape": "swirl",
+          "blend": "add",
+          "radius": 1.24,
+          "widthMul": 0.72,
+          "pitch": 0.12,
+          "roll": 0,
+          "yawOff": 0.4,
+          "yOff": 0.02,
+          "spinDir": 1,
+          "delay": 0.08,
+          "dur": 0.88,
+          "intensity": 1.35,
+          "alpha": 0.82,
+          "hex": "#a78bfa",
+          "uvScaleU": 1,
+          "uvScaleV": 1,
+          "groundFade": 0
+        }
+      },
+      {
+        "id": "n9",
+        "type": "particles3d",
+        "x": 410,
+        "y": 406,
+        "title": "Magic Sparks",
+        "p": {
+          "mode": 2,
+          "count": 260,
+          "speed": 2.1,
+          "curl": 1.9,
+          "size": 0.15,
+          "stretch": 1.5,
+          "blend": "add",
+          "spriteId": "particles/magic_03",
+          "hex": "#93c5fd",
+          "hdrBoost": 3.1,
+          "radius": 1.55,
+          "yOff": -0.05,
+          "pitch": 0,
+          "roll": 0,
+          "yawOff": 0,
+          "delay": 0,
+          "dur": 1.05,
+          "alpha": 0.92
+        }
+      },
+      {
+        "id": "n10",
+        "type": "impact_fx",
+        "x": 410,
+        "y": 526,
+        "title": "Astral FX",
+        "p": {
+          "impactTime": 0.2,
+          "shakeAmp": 0.04,
+          "flashAmt": 0.18,
+          "chromAmt": 0.006,
+          "bloomStrength": 0.96,
+          "bloomThreshold": 0.88
+        }
+      },
+      {
+        "id": "out",
+        "type": "output3d",
+        "x": 620,
+        "y": 240,
+        "p": {}
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n3",
+        "port": "tex"
+      },
+      {
+        "from": "n3",
+        "to": "n6",
+        "port": "tex"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "port": "col"
+      },
+      {
+        "from": "n2",
+        "to": "n7",
+        "port": "tex"
+      },
+      {
+        "from": "n5",
+        "to": "n7",
+        "port": "col"
+      },
+      {
+        "from": "n2",
+        "to": "n8",
+        "port": "tex"
+      },
+      {
+        "from": "n4",
+        "to": "n8",
+        "port": "col"
+      },
+      {
+        "from": "n6",
+        "to": "out",
+        "port": "tex"
+      },
+      {
+        "from": "n7",
+        "to": "out",
+        "port": "tex"
+      },
+      {
+        "from": "n8",
+        "to": "out",
+        "port": "tex"
+      },
+      {
+        "from": "n9",
+        "to": "out",
+        "port": "tex"
+      },
+      {
+        "from": "n10",
+        "to": "out",
+        "port": "tex"
+      }
+    ]
+  }
+}

@@ -1,0 +1,283 @@
+{
+  "version": 2,
+  "preset": "storm",
+  "seed": 1337,
+  "element": "node",
+  "darkness": 0,
+  "graph": {
+    "nodes": [
+      {
+        "id": "n1",
+        "type": "lib_tex",
+        "x": 24,
+        "y": 20,
+        "title": "Storm Pack",
+        "p": {
+          "assetId": "packed/pack_storm_master",
+          "channel": "luma",
+          "invert": 0,
+          "contrast": 1
+        }
+      },
+      {
+        "id": "n2",
+        "type": "brush",
+        "x": 24,
+        "y": 150,
+        "title": "Wind Brush",
+        "p": {
+          "streaks": 18,
+          "freq": 9,
+          "seed": 1.1,
+          "contrast": 1.55
+        }
+      },
+      {
+        "id": "n3",
+        "type": "gradient",
+        "x": 24,
+        "y": 280,
+        "title": "Ground Glow",
+        "p": {
+          "mode": 1,
+          "inner": 0.05,
+          "outer": 0.9,
+          "power": 1.8
+        }
+      },
+      {
+        "id": "n4",
+        "type": "warp",
+        "x": 210,
+        "y": 150,
+        "title": "Curl Warp",
+        "p": {
+          "strength": 0.22,
+          "freq": 5.2,
+          "seed": 0.6,
+          "flow": 1
+        }
+      },
+      {
+        "id": "n5",
+        "type": "erosion",
+        "x": 210,
+        "y": 20,
+        "title": "Tempest Erode",
+        "p": {
+          "scrollU": 0.95,
+          "scrollV": 0.24,
+          "erosion": 0.3,
+          "softness": 0.11,
+          "distort": 0.14,
+          "fresnel": 0.75,
+          "fresnelPow": 2.2
+        }
+      },
+      {
+        "id": "n6",
+        "type": "color_ramp",
+        "x": 210,
+        "y": 280,
+        "title": "Tempest Ramp",
+        "p": {
+          "darkHex": "#062028",
+          "midHex": "#0d9488",
+          "brightHex": "#2dd4bf",
+          "coreHex": "#e0f2fe",
+          "coreBias": 0.56,
+          "hdrBoost": 2.75
+        }
+      },
+      {
+        "id": "n7",
+        "type": "layer3d",
+        "x": 410,
+        "y": 16,
+        "title": "Wind Swirl A",
+        "p": {
+          "shape": "swirl",
+          "blend": "add",
+          "radius": 1.28,
+          "widthMul": 0.95,
+          "pitch": 0,
+          "roll": 0,
+          "yawOff": 0,
+          "yOff": 0,
+          "spinDir": 1,
+          "delay": 0,
+          "dur": 0.96,
+          "intensity": 1.6,
+          "alpha": 0.94,
+          "hex": "#2dd4bf",
+          "uvScaleU": 1.2,
+          "uvScaleV": 1,
+          "groundFade": 0
+        }
+      },
+      {
+        "id": "n8",
+        "type": "layer3d",
+        "x": 410,
+        "y": 146,
+        "title": "Wind Swirl B",
+        "p": {
+          "shape": "swirl",
+          "blend": "add",
+          "radius": 1.58,
+          "widthMul": 0.85,
+          "pitch": 0.14,
+          "roll": -0.1,
+          "yawOff": 1.2,
+          "yOff": 0.06,
+          "spinDir": -1,
+          "delay": 0.1,
+          "dur": 0.92,
+          "intensity": 1.25,
+          "alpha": 0.84,
+          "hex": "#38bdf8",
+          "uvScaleU": 1.5,
+          "uvScaleV": 1,
+          "groundFade": 0
+        }
+      },
+      {
+        "id": "n9",
+        "type": "layer3d",
+        "x": 410,
+        "y": 276,
+        "title": "Glow Base",
+        "p": {
+          "shape": "glow",
+          "blend": "add",
+          "radius": 1.72,
+          "widthMul": 1,
+          "pitch": 0,
+          "roll": 0,
+          "yawOff": 0,
+          "yOff": -0.56,
+          "spinDir": 1,
+          "delay": 0,
+          "dur": 1.05,
+          "intensity": 0.95,
+          "alpha": 0.78,
+          "hex": "#2dd4bf",
+          "uvScaleU": 1,
+          "uvScaleV": 1,
+          "groundFade": 0
+        }
+      },
+      {
+        "id": "n10",
+        "type": "particles3d",
+        "x": 410,
+        "y": 406,
+        "title": "Wind Streaks",
+        "p": {
+          "mode": 2,
+          "count": 340,
+          "speed": 3.6,
+          "curl": 2.4,
+          "size": 0.12,
+          "stretch": 3.8,
+          "blend": "add",
+          "spriteId": "particles/trace_01",
+          "hex": "#5eead4",
+          "hdrBoost": 2.6,
+          "radius": 1.45,
+          "yOff": 0,
+          "pitch": 0,
+          "roll": 0,
+          "yawOff": 0,
+          "delay": 0,
+          "dur": 1.05,
+          "alpha": 0.88
+        }
+      },
+      {
+        "id": "n11",
+        "type": "impact_fx",
+        "x": 410,
+        "y": 526,
+        "title": "Storm FX",
+        "p": {
+          "impactTime": 0.2,
+          "shakeAmp": 0.04,
+          "flashAmt": 0.12,
+          "chromAmt": 0.005,
+          "bloomStrength": 0.82,
+          "bloomThreshold": 0.9
+        }
+      },
+      {
+        "id": "out",
+        "type": "output3d",
+        "x": 620,
+        "y": 240,
+        "p": {}
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n5",
+        "port": "tex"
+      },
+      {
+        "from": "n5",
+        "to": "n7",
+        "port": "tex"
+      },
+      {
+        "from": "n6",
+        "to": "n7",
+        "port": "col"
+      },
+      {
+        "from": "n2",
+        "to": "n4",
+        "port": "tex"
+      },
+      {
+        "from": "n4",
+        "to": "n8",
+        "port": "tex"
+      },
+      {
+        "from": "n6",
+        "to": "n8",
+        "port": "col"
+      },
+      {
+        "from": "n3",
+        "to": "n9",
+        "port": "tex"
+      },
+      {
+        "from": "n7",
+        "to": "out",
+        "port": "tex"
+      },
+      {
+        "from": "n8",
+        "to": "out",
+        "port": "tex"
+      },
+      {
+        "from": "n9",
+        "to": "out",
+        "port": "tex"
+      },
+      {
+        "from": "n10",
+        "to": "out",
+        "port": "tex"
+      },
+      {
+        "from": "n11",
+        "to": "out",
+        "port": "tex"
+      }
+    ]
+  }
+}

@@ -1,0 +1,272 @@
+{
+  "version": 2,
+  "preset": "void_pierce",
+  "seed": 1337,
+  "element": "node",
+  "darkness": 0,
+  "graph": {
+    "nodes": [
+      {
+        "id": "n1",
+        "type": "lib_tex",
+        "x": 24,
+        "y": 20,
+        "title": "Energy Streaks",
+        "p": {
+          "assetId": "noise/energy_streaks_512",
+          "channel": "luma",
+          "invert": 0,
+          "contrast": 1.2
+        }
+      },
+      {
+        "id": "n2",
+        "type": "lib_tex",
+        "x": 24,
+        "y": 150,
+        "title": "Worley Cracks",
+        "p": {
+          "assetId": "noise/worley_cracks_512",
+          "channel": "luma",
+          "invert": 0,
+          "contrast": 1.3
+        }
+      },
+      {
+        "id": "n3",
+        "type": "erosion",
+        "x": 210,
+        "y": 20,
+        "title": "Pierce Erode",
+        "p": {
+          "scrollU": 1.25,
+          "scrollV": 0.06,
+          "erosion": 0.28,
+          "softness": 0.08,
+          "distort": 0.12,
+          "fresnel": 0.95,
+          "fresnelPow": 2.4
+        }
+      },
+      {
+        "id": "n4",
+        "type": "color_ramp",
+        "x": 210,
+        "y": 150,
+        "title": "Abyss Ramp",
+        "p": {
+          "darkHex": "#0f051c",
+          "midHex": "#6d28d9",
+          "brightHex": "#d946ef",
+          "coreHex": "#fdf4ff",
+          "coreBias": 0.56,
+          "hdrBoost": 3.25
+        }
+      },
+      {
+        "id": "n5",
+        "type": "color_ramp",
+        "x": 210,
+        "y": 280,
+        "title": "Void Ink",
+        "p": {
+          "darkHex": "#07030c",
+          "midHex": "#2e1065",
+          "brightHex": "#6d28d9",
+          "coreHex": "#a855f7",
+          "coreBias": 0.72,
+          "hdrBoost": 1.1
+        }
+      },
+      {
+        "id": "n6",
+        "type": "layer3d",
+        "x": 410,
+        "y": 16,
+        "title": "Abyss Cone",
+        "p": {
+          "shape": "cone",
+          "blend": "add",
+          "radius": 1.65,
+          "widthMul": 0.92,
+          "pitch": 0.08,
+          "roll": 0,
+          "yawOff": 0,
+          "yOff": 0,
+          "spinDir": 1,
+          "delay": 0,
+          "dur": 0.54,
+          "intensity": 1.75,
+          "alpha": 1,
+          "hex": "#a855f7",
+          "uvScaleU": 1.5,
+          "uvScaleV": 1,
+          "groundFade": 0
+        }
+      },
+      {
+        "id": "n7",
+        "type": "layer3d",
+        "x": 410,
+        "y": 146,
+        "title": "Void Sheath",
+        "p": {
+          "shape": "cone",
+          "blend": "alpha",
+          "radius": 1.76,
+          "widthMul": 1.05,
+          "pitch": 0.08,
+          "roll": 0,
+          "yawOff": 0,
+          "yOff": 0,
+          "spinDir": -1,
+          "delay": 0.02,
+          "dur": 0.6,
+          "intensity": 0.95,
+          "alpha": 0.8,
+          "hex": "#140624",
+          "uvScaleU": 1,
+          "uvScaleV": 1,
+          "groundFade": 0
+        }
+      },
+      {
+        "id": "n8",
+        "type": "layer3d",
+        "x": 410,
+        "y": 276,
+        "title": "Shock Ring",
+        "p": {
+          "shape": "ring",
+          "blend": "add",
+          "radius": 1.72,
+          "widthMul": 0.74,
+          "pitch": 1.48,
+          "roll": 0,
+          "yawOff": 0,
+          "yOff": 0,
+          "spinDir": 1,
+          "delay": 0.04,
+          "dur": 0.48,
+          "intensity": 1.6,
+          "alpha": 0.92,
+          "hex": "#e879f9",
+          "uvScaleU": 2,
+          "uvScaleV": 1,
+          "groundFade": 0
+        }
+      },
+      {
+        "id": "n9",
+        "type": "particles3d",
+        "x": 410,
+        "y": 406,
+        "title": "Thrust Streaks",
+        "p": {
+          "mode": 0,
+          "count": 320,
+          "speed": 5.2,
+          "curl": 1.1,
+          "size": 0.1,
+          "stretch": 4.5,
+          "blend": "add",
+          "spriteId": "particles/trace_06",
+          "hex": "#f0abfc",
+          "hdrBoost": 3.5,
+          "radius": 0.95,
+          "yOff": 0,
+          "pitch": 0,
+          "roll": 0,
+          "yawOff": 0,
+          "delay": 0.02,
+          "dur": 0.56,
+          "alpha": 0.96
+        }
+      },
+      {
+        "id": "n10",
+        "type": "impact_fx",
+        "x": 410,
+        "y": 526,
+        "title": "Pierce Impact",
+        "p": {
+          "impactTime": 0.14,
+          "shakeAmp": 0.08,
+          "flashAmt": 0.26,
+          "chromAmt": 0.011,
+          "bloomStrength": 1.02,
+          "bloomThreshold": 0.86
+        }
+      },
+      {
+        "id": "out",
+        "type": "output3d",
+        "x": 620,
+        "y": 240,
+        "p": {}
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n3",
+        "port": "tex"
+      },
+      {
+        "from": "n3",
+        "to": "n6",
+        "port": "tex"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "port": "col"
+      },
+      {
+        "from": "n2",
+        "to": "n7",
+        "port": "tex"
+      },
+      {
+        "from": "n5",
+        "to": "n7",
+        "port": "col"
+      },
+      {
+        "from": "n1",
+        "to": "n8",
+        "port": "tex"
+      },
+      {
+        "from": "n4",
+        "to": "n8",
+        "port": "col"
+      },
+      {
+        "from": "n6",
+        "to": "out",
+        "port": "tex"
+      },
+      {
+        "from": "n7",
+        "to": "out",
+        "port": "tex"
+      },
+      {
+        "from": "n8",
+        "to": "out",
+        "port": "tex"
+      },
+      {
+        "from": "n9",
+        "to": "out",
+        "port": "tex"
+      },
+      {
+        "from": "n10",
+        "to": "out",
+        "port": "tex"
+      }
+    ]
+  }
+}

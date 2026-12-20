@@ -1,0 +1,293 @@
+{
+  "version": 2,
+  "preset": "ink_katana",
+  "seed": 99,
+  "element": "node",
+  "darkness": 0,
+  "graph": {
+    "nodes": [
+      {
+        "id": "n1",
+        "type": "lib_tex",
+        "x": 24,
+        "y": 20,
+        "title": "Sumi-e Dry",
+        "p": {
+          "assetId": "brushes/slash_sumie_dry_512",
+          "channel": "luma",
+          "invert": 0,
+          "contrast": 1.35
+        }
+      },
+      {
+        "id": "n2",
+        "type": "lib_tex",
+        "x": 24,
+        "y": 150,
+        "title": "Ink Splatter",
+        "p": {
+          "assetId": "brushes/ink_splatter_arc_512",
+          "channel": "luma",
+          "invert": 0,
+          "contrast": 1.15
+        }
+      },
+      {
+        "id": "n3",
+        "type": "erosion",
+        "x": 210,
+        "y": 20,
+        "title": "Brush Erode",
+        "p": {
+          "scrollU": 0.291,
+          "scrollV": 0.04,
+          "erosion": 0.31,
+          "softness": 0.081,
+          "distort": 0.082,
+          "fresnel": 0.72,
+          "fresnelPow": 2.2
+        }
+      },
+      {
+        "id": "n4",
+        "type": "erosion",
+        "x": 210,
+        "y": 150,
+        "title": "Dome Erode",
+        "p": {
+          "scrollU": 0.315,
+          "scrollV": 0.12,
+          "erosion": 0.317,
+          "softness": 0.101,
+          "distort": 0.095,
+          "fresnel": 1.1,
+          "fresnelPow": 2
+        }
+      },
+      {
+        "id": "n5",
+        "type": "color_ramp",
+        "x": 210,
+        "y": 280,
+        "title": "Ink Ramp",
+        "p": {
+          "darkHex": "#0a0a0e",
+          "midHex": "#1c1c24",
+          "brightHex": "#d8dce6",
+          "coreHex": "#ffffff",
+          "coreBias": 0.711,
+          "hdrBoost": 1.936
+        }
+      },
+      {
+        "id": "n6",
+        "type": "color_ramp",
+        "x": 210,
+        "y": 400,
+        "title": "Edge White",
+        "p": {
+          "darkHex": "#18181f",
+          "midHex": "#a8b0c0",
+          "brightHex": "#eef2ff",
+          "coreHex": "#ffffff",
+          "coreBias": 0.548,
+          "hdrBoost": 2.38
+        }
+      },
+      {
+        "id": "n7",
+        "type": "layer3d",
+        "x": 410,
+        "y": 16,
+        "title": "Ink Dome",
+        "p": {
+          "shape": "dome",
+          "blend": "alpha",
+          "radius": 1.591,
+          "widthMul": 1.029,
+          "pitch": 0.14,
+          "roll": -0.119,
+          "yawOff": 0,
+          "yOff": -0.05,
+          "spinDir": 1,
+          "delay": 0,
+          "dur": 0.58,
+          "intensity": 1.142,
+          "alpha": 0.92,
+          "hex": "#14141a",
+          "uvScaleU": 1,
+          "uvScaleV": 1,
+          "groundFade": 1
+        }
+      },
+      {
+        "id": "n8",
+        "type": "layer3d",
+        "x": 410,
+        "y": 146,
+        "title": "Katana Ink",
+        "p": {
+          "shape": "crescent",
+          "blend": "alpha",
+          "radius": 1.728,
+          "widthMul": 0.959,
+          "pitch": 0.243,
+          "roll": -0.153,
+          "yawOff": 0,
+          "yOff": 0.04,
+          "spinDir": 1,
+          "delay": 0.01,
+          "dur": 0.48,
+          "intensity": 1.147,
+          "alpha": 0.95,
+          "hex": "#0e0e14",
+          "uvScaleU": 1,
+          "uvScaleV": 1,
+          "groundFade": 0
+        }
+      },
+      {
+        "id": "n9",
+        "type": "layer3d",
+        "x": 410,
+        "y": 276,
+        "title": "Razor Edge",
+        "p": {
+          "shape": "crescent",
+          "blend": "add",
+          "radius": 1.619,
+          "widthMul": 0.654,
+          "pitch": 0.356,
+          "roll": -0.158,
+          "yawOff": 0.02,
+          "yOff": 0.04,
+          "spinDir": 1,
+          "delay": 0.02,
+          "dur": 0.36,
+          "intensity": 1.607,
+          "alpha": 1,
+          "hex": "#f8fafc",
+          "uvScaleU": 1,
+          "uvScaleV": 1,
+          "groundFade": 0
+        }
+      },
+      {
+        "id": "n10",
+        "type": "particles3d",
+        "x": 410,
+        "y": 406,
+        "title": "Ink Flecks",
+        "p": {
+          "mode": 3,
+          "count": 280,
+          "speed": 3.433,
+          "curl": 1.033,
+          "size": 0.159,
+          "stretch": 2.322,
+          "blend": "alpha",
+          "spriteId": "particles/dirt_01",
+          "hex": "#121218",
+          "hdrBoost": 1,
+          "radius": 1.48,
+          "yOff": 0.02,
+          "pitch": 0.24,
+          "roll": -0.12,
+          "yawOff": 0,
+          "delay": 0.02,
+          "dur": 0.62,
+          "alpha": 0.9
+        }
+      },
+      {
+        "id": "n11",
+        "type": "impact_fx",
+        "x": 410,
+        "y": 526,
+        "title": "Sumi Impact",
+        "p": {
+          "impactTime": 0.14,
+          "shakeAmp": 0.066,
+          "flashAmt": 0.28,
+          "chromAmt": 0.007,
+          "bloomStrength": 0.702,
+          "bloomThreshold": 0.95
+        }
+      },
+      {
+        "id": "out",
+        "type": "output3d",
+        "x": 620,
+        "y": 240,
+        "p": {}
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n3",
+        "port": "tex"
+      },
+      {
+        "from": "n2",
+        "to": "n4",
+        "port": "tex"
+      },
+      {
+        "from": "n4",
+        "to": "n7",
+        "port": "tex"
+      },
+      {
+        "from": "n5",
+        "to": "n7",
+        "port": "col"
+      },
+      {
+        "from": "n3",
+        "to": "n8",
+        "port": "tex"
+      },
+      {
+        "from": "n5",
+        "to": "n8",
+        "port": "col"
+      },
+      {
+        "from": "n3",
+        "to": "n9",
+        "port": "tex"
+      },
+      {
+        "from": "n6",
+        "to": "n9",
+        "port": "col"
+      },
+      {
+        "from": "n7",
+        "to": "out",
+        "port": "tex"
+      },
+      {
+        "from": "n8",
+        "to": "out",
+        "port": "tex"
+      },
+      {
+        "from": "n9",
+        "to": "out",
+        "port": "tex"
+      },
+      {
+        "from": "n10",
+        "to": "out",
+        "port": "tex"
+      },
+      {
+        "from": "n11",
+        "to": "out",
+        "port": "tex"
+      }
+    ]
+  }
+}

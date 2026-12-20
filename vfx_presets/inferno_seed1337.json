@@ -1,0 +1,272 @@
+{
+  "version": 2,
+  "preset": "inferno",
+  "seed": 1337,
+  "element": "node",
+  "darkness": 0,
+  "graph": {
+    "nodes": [
+      {
+        "id": "n1",
+        "type": "lib_tex",
+        "x": 24,
+        "y": 20,
+        "title": "Fire Pack",
+        "p": {
+          "assetId": "packed/pack_fire_master",
+          "channel": "luma",
+          "invert": 0,
+          "contrast": 1
+        }
+      },
+      {
+        "id": "n2",
+        "type": "lib_tex",
+        "x": 24,
+        "y": 150,
+        "title": "Plasma Cracks",
+        "p": {
+          "assetId": "noise/ridged_plasma_512",
+          "channel": "luma",
+          "invert": 0,
+          "contrast": 1.35
+        }
+      },
+      {
+        "id": "n3",
+        "type": "erosion",
+        "x": 210,
+        "y": 20,
+        "title": "Flame Erode",
+        "p": {
+          "scrollU": 0.72,
+          "scrollV": 0.16,
+          "erosion": 0.36,
+          "softness": 0.1,
+          "distort": 0.14,
+          "fresnel": 0.68,
+          "fresnelPow": 2.1
+        }
+      },
+      {
+        "id": "n4",
+        "type": "color_ramp",
+        "x": 210,
+        "y": 150,
+        "title": "Inferno Ramp",
+        "p": {
+          "darkHex": "#240804",
+          "midHex": "#dc2626",
+          "brightHex": "#fb923c",
+          "coreHex": "#fef08a",
+          "coreBias": 0.54,
+          "hdrBoost": 3.3
+        }
+      },
+      {
+        "id": "n5",
+        "type": "color_ramp",
+        "x": 210,
+        "y": 280,
+        "title": "Scorch Ink",
+        "p": {
+          "darkHex": "#0f0604",
+          "midHex": "#3b1108",
+          "brightHex": "#7c2d12",
+          "coreHex": "#b45309",
+          "coreBias": 0.75,
+          "hdrBoost": 1.05
+        }
+      },
+      {
+        "id": "n6",
+        "type": "layer3d",
+        "x": 410,
+        "y": 16,
+        "title": "Ink Scorch",
+        "p": {
+          "shape": "crescent",
+          "blend": "alpha",
+          "radius": 1.62,
+          "widthMul": 0.94,
+          "pitch": 0.22,
+          "roll": -0.1,
+          "yawOff": 0,
+          "yOff": 0,
+          "spinDir": 1,
+          "delay": 0,
+          "dur": 0.58,
+          "intensity": 0.95,
+          "alpha": 0.86,
+          "hex": "#281008",
+          "uvScaleU": 1,
+          "uvScaleV": 1,
+          "groundFade": 0
+        }
+      },
+      {
+        "id": "n7",
+        "type": "layer3d",
+        "x": 410,
+        "y": 146,
+        "title": "Fire Edge",
+        "p": {
+          "shape": "crescent",
+          "blend": "add",
+          "radius": 1.56,
+          "widthMul": 0.84,
+          "pitch": 0.22,
+          "roll": -0.1,
+          "yawOff": 0,
+          "yOff": 0,
+          "spinDir": 1,
+          "delay": 0.02,
+          "dur": 0.5,
+          "intensity": 1.8,
+          "alpha": 1,
+          "hex": "#ff7426",
+          "uvScaleU": 1,
+          "uvScaleV": 1,
+          "groundFade": 0
+        }
+      },
+      {
+        "id": "n8",
+        "type": "layer3d",
+        "x": 410,
+        "y": 276,
+        "title": "Ground Ring",
+        "p": {
+          "shape": "ring",
+          "blend": "add",
+          "radius": 2.08,
+          "widthMul": 0.68,
+          "pitch": 0,
+          "roll": 0,
+          "yawOff": 0,
+          "yOff": -0.56,
+          "spinDir": 1,
+          "delay": 0.12,
+          "dur": 0.58,
+          "intensity": 1.35,
+          "alpha": 0.88,
+          "hex": "#ffae42",
+          "uvScaleU": 2,
+          "uvScaleV": 1,
+          "groundFade": 0
+        }
+      },
+      {
+        "id": "n9",
+        "type": "particles3d",
+        "x": 410,
+        "y": 406,
+        "title": "Rising Embers",
+        "p": {
+          "mode": 0,
+          "count": 300,
+          "speed": 3.2,
+          "curl": 2.1,
+          "size": 0.14,
+          "stretch": 2.6,
+          "blend": "add",
+          "spriteId": "particles/flame_01",
+          "hex": "#fb923c",
+          "hdrBoost": 3.4,
+          "radius": 1.35,
+          "yOff": -0.2,
+          "pitch": 0,
+          "roll": 0,
+          "yawOff": 0,
+          "delay": 0.04,
+          "dur": 0.72,
+          "alpha": 0.94
+        }
+      },
+      {
+        "id": "n10",
+        "type": "impact_fx",
+        "x": 410,
+        "y": 526,
+        "title": "Flame Impact",
+        "p": {
+          "impactTime": 0.16,
+          "shakeAmp": 0.075,
+          "flashAmt": 0.24,
+          "chromAmt": 0.008,
+          "bloomStrength": 1.05,
+          "bloomThreshold": 0.86
+        }
+      },
+      {
+        "id": "out",
+        "type": "output3d",
+        "x": 620,
+        "y": 240,
+        "p": {}
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n3",
+        "port": "tex"
+      },
+      {
+        "from": "n3",
+        "to": "n6",
+        "port": "tex"
+      },
+      {
+        "from": "n5",
+        "to": "n6",
+        "port": "col"
+      },
+      {
+        "from": "n3",
+        "to": "n7",
+        "port": "tex"
+      },
+      {
+        "from": "n4",
+        "to": "n7",
+        "port": "col"
+      },
+      {
+        "from": "n2",
+        "to": "n8",
+        "port": "tex"
+      },
+      {
+        "from": "n4",
+        "to": "n8",
+        "port": "col"
+      },
+      {
+        "from": "n6",
+        "to": "out",
+        "port": "tex"
+      },
+      {
+        "from": "n7",
+        "to": "out",
+        "port": "tex"
+      },
+      {
+        "from": "n8",
+        "to": "out",
+        "port": "tex"
+      },
+      {
+        "from": "n9",
+        "to": "out",
+        "port": "tex"
+      },
+      {
+        "from": "n10",
+        "to": "out",
+        "port": "tex"
+      }
+    ]
+  }
+}

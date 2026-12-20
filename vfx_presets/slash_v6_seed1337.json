@@ -1,0 +1,272 @@
+{
+  "version": 2,
+  "preset": "slash_v6",
+  "seed": 1337,
+  "element": "node",
+  "darkness": 0,
+  "graph": {
+    "nodes": [
+      {
+        "id": "n1",
+        "type": "lib_tex",
+        "x": 24,
+        "y": 20,
+        "title": "Slash Pack",
+        "p": {
+          "assetId": "packed/pack_slash_master",
+          "channel": "luma",
+          "invert": 0,
+          "contrast": 1
+        }
+      },
+      {
+        "id": "n2",
+        "type": "slash_arc",
+        "x": 24,
+        "y": 150,
+        "title": "Core Arc",
+        "p": {
+          "thickness": 0.24,
+          "taper": 1.45,
+          "arcLen": 0.82,
+          "soft": 0.28
+        }
+      },
+      {
+        "id": "n3",
+        "type": "erosion",
+        "x": 210,
+        "y": 20,
+        "title": "Eclipse Erode",
+        "p": {
+          "scrollU": 0.48,
+          "scrollV": 0.08,
+          "erosion": 0.3,
+          "softness": 0.09,
+          "distort": 0.11,
+          "fresnel": 0.72,
+          "fresnelPow": 2.3
+        }
+      },
+      {
+        "id": "n4",
+        "type": "color_ramp",
+        "x": 210,
+        "y": 150,
+        "title": "Void Ramp",
+        "p": {
+          "darkHex": "#120620",
+          "midHex": "#6d28d9",
+          "brightHex": "#c084fc",
+          "coreHex": "#ffffff",
+          "coreBias": 0.62,
+          "hdrBoost": 2.9
+        }
+      },
+      {
+        "id": "n5",
+        "type": "color_ramp",
+        "x": 210,
+        "y": 280,
+        "title": "Eclipse Ink",
+        "p": {
+          "darkHex": "#080410",
+          "midHex": "#1e0c36",
+          "brightHex": "#4c1d95",
+          "coreHex": "#9333ea",
+          "coreBias": 0.74,
+          "hdrBoost": 1.05
+        }
+      },
+      {
+        "id": "n6",
+        "type": "layer3d",
+        "x": 410,
+        "y": 16,
+        "title": "Ink Under-Wash",
+        "p": {
+          "shape": "crescent",
+          "blend": "alpha",
+          "radius": 1.6,
+          "widthMul": 0.94,
+          "pitch": 0.28,
+          "roll": -0.14,
+          "yawOff": 0,
+          "yOff": 0,
+          "spinDir": 1,
+          "delay": 0,
+          "dur": 0.52,
+          "intensity": 0.98,
+          "alpha": 0.9,
+          "hex": "#1b0b2e",
+          "uvScaleU": 1,
+          "uvScaleV": 1,
+          "groundFade": 0
+        }
+      },
+      {
+        "id": "n7",
+        "type": "layer3d",
+        "x": 410,
+        "y": 146,
+        "title": "Violet Core",
+        "p": {
+          "shape": "crescent",
+          "blend": "add",
+          "radius": 1.52,
+          "widthMul": 0.8,
+          "pitch": 0.28,
+          "roll": -0.14,
+          "yawOff": 0,
+          "yOff": 0,
+          "spinDir": 1,
+          "delay": 0.02,
+          "dur": 0.45,
+          "intensity": 1.7,
+          "alpha": 1,
+          "hex": "#8b33f5",
+          "uvScaleU": 1,
+          "uvScaleV": 1,
+          "groundFade": 0
+        }
+      },
+      {
+        "id": "n8",
+        "type": "layer3d",
+        "x": 410,
+        "y": 276,
+        "title": "Outer Whip",
+        "p": {
+          "shape": "crescent",
+          "blend": "add",
+          "radius": 1.62,
+          "widthMul": 0.58,
+          "pitch": 0.14,
+          "roll": 0.06,
+          "yawOff": 0.12,
+          "yOff": 0.04,
+          "spinDir": 1,
+          "delay": 0.06,
+          "dur": 0.42,
+          "intensity": 1.1,
+          "alpha": 0.84,
+          "hex": "#c084fc",
+          "uvScaleU": 1,
+          "uvScaleV": 1,
+          "groundFade": 0
+        }
+      },
+      {
+        "id": "n9",
+        "type": "particles3d",
+        "x": 410,
+        "y": 406,
+        "title": "Void Sparks",
+        "p": {
+          "mode": 1,
+          "count": 280,
+          "speed": 3.4,
+          "curl": 1.5,
+          "size": 0.12,
+          "stretch": 3,
+          "blend": "add",
+          "spriteId": "particles/spark_01",
+          "hex": "#d8b4fe",
+          "hdrBoost": 3.2,
+          "radius": 1.46,
+          "yOff": 0.02,
+          "pitch": 0.26,
+          "roll": -0.12,
+          "yawOff": 0,
+          "delay": 0.02,
+          "dur": 0.56,
+          "alpha": 0.96
+        }
+      },
+      {
+        "id": "n10",
+        "type": "impact_fx",
+        "x": 410,
+        "y": 526,
+        "title": "Eclipse FX",
+        "p": {
+          "impactTime": 0.15,
+          "shakeAmp": 0.055,
+          "flashAmt": 0.2,
+          "chromAmt": 0.008,
+          "bloomStrength": 0.92,
+          "bloomThreshold": 0.88
+        }
+      },
+      {
+        "id": "out",
+        "type": "output3d",
+        "x": 620,
+        "y": 240,
+        "p": {}
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n3",
+        "port": "tex"
+      },
+      {
+        "from": "n3",
+        "to": "n6",
+        "port": "tex"
+      },
+      {
+        "from": "n5",
+        "to": "n6",
+        "port": "col"
+      },
+      {
+        "from": "n2",
+        "to": "n7",
+        "port": "tex"
+      },
+      {
+        "from": "n4",
+        "to": "n7",
+        "port": "col"
+      },
+      {
+        "from": "n3",
+        "to": "n8",
+        "port": "tex"
+      },
+      {
+        "from": "n4",
+        "to": "n8",
+        "port": "col"
+      },
+      {
+        "from": "n6",
+        "to": "out",
+        "port": "tex"
+      },
+      {
+        "from": "n7",
+        "to": "out",
+        "port": "tex"
+      },
+      {
+        "from": "n8",
+        "to": "out",
+        "port": "tex"
+      },
+      {
+        "from": "n9",
+        "to": "out",
+        "port": "tex"
+      },
+      {
+        "from": "n10",
+        "to": "out",
+        "port": "tex"
+      }
+    ]
+  }
+}

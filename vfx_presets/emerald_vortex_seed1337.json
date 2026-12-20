@@ -1,0 +1,293 @@
+{
+  "version": 2,
+  "preset": "emerald_vortex",
+  "seed": 1337,
+  "element": "node",
+  "darkness": 0,
+  "graph": {
+    "nodes": [
+      {
+        "id": "n1",
+        "type": "lib_tex",
+        "x": 24,
+        "y": 20,
+        "title": "Vortex Swirl",
+        "p": {
+          "assetId": "noise/swirl_vortex_512",
+          "channel": "luma",
+          "invert": 0,
+          "contrast": 1.25
+        }
+      },
+      {
+        "id": "n2",
+        "type": "lib_tex",
+        "x": 24,
+        "y": 150,
+        "title": "Double Edge",
+        "p": {
+          "assetId": "brushes/slash_double_edge_512",
+          "channel": "luma",
+          "invert": 0,
+          "contrast": 1.15
+        }
+      },
+      {
+        "id": "n3",
+        "type": "erosion",
+        "x": 210,
+        "y": 20,
+        "title": "Ring Erode",
+        "p": {
+          "scrollU": 0.55,
+          "scrollV": 0.1,
+          "erosion": 0.28,
+          "softness": 0.1,
+          "distort": 0.11,
+          "fresnel": 0.78,
+          "fresnelPow": 2.2
+        }
+      },
+      {
+        "id": "n4",
+        "type": "erosion",
+        "x": 210,
+        "y": 150,
+        "title": "Dome Rim",
+        "p": {
+          "scrollU": 0.35,
+          "scrollV": 0.08,
+          "erosion": 0.32,
+          "softness": 0.12,
+          "distort": 0.08,
+          "fresnel": 1.35,
+          "fresnelPow": 2.6
+        }
+      },
+      {
+        "id": "n5",
+        "type": "color_ramp",
+        "x": 210,
+        "y": 280,
+        "title": "Jade Dark",
+        "p": {
+          "darkHex": "#041c14",
+          "midHex": "#059669",
+          "brightHex": "#34d399",
+          "coreHex": "#d1fae5",
+          "coreBias": 0.6,
+          "hdrBoost": 2.65
+        }
+      },
+      {
+        "id": "n6",
+        "type": "color_ramp",
+        "x": 210,
+        "y": 400,
+        "title": "Emerald Rim",
+        "p": {
+          "darkHex": "#062c22",
+          "midHex": "#10b981",
+          "brightHex": "#6ee7b7",
+          "coreHex": "#ecfdf5",
+          "coreBias": 0.52,
+          "hdrBoost": 3.1
+        }
+      },
+      {
+        "id": "n7",
+        "type": "layer3d",
+        "x": 410,
+        "y": 16,
+        "title": "Jade Ring",
+        "p": {
+          "shape": "ring",
+          "blend": "add",
+          "radius": 1.98,
+          "widthMul": 0.9,
+          "pitch": 0.06,
+          "roll": 0,
+          "yawOff": 0,
+          "yOff": -0.32,
+          "spinDir": 1,
+          "delay": 0,
+          "dur": 0.88,
+          "intensity": 1.55,
+          "alpha": 0.95,
+          "hex": "#10b981",
+          "uvScaleU": 2,
+          "uvScaleV": 1,
+          "groundFade": 0
+        }
+      },
+      {
+        "id": "n8",
+        "type": "layer3d",
+        "x": 410,
+        "y": 146,
+        "title": "Dark Cleave",
+        "p": {
+          "shape": "ring",
+          "blend": "alpha",
+          "radius": 2.05,
+          "widthMul": 0.98,
+          "pitch": 0.06,
+          "roll": 0,
+          "yawOff": 0,
+          "yOff": -0.35,
+          "spinDir": -1,
+          "delay": 0.02,
+          "dur": 0.92,
+          "intensity": 0.95,
+          "alpha": 0.78,
+          "hex": "#041c14",
+          "uvScaleU": 1.5,
+          "uvScaleV": 1,
+          "groundFade": 0
+        }
+      },
+      {
+        "id": "n9",
+        "type": "layer3d",
+        "x": 410,
+        "y": 276,
+        "title": "Dome Rim",
+        "p": {
+          "shape": "dome",
+          "blend": "add",
+          "radius": 1.52,
+          "widthMul": 0.82,
+          "pitch": 0,
+          "roll": 0,
+          "yawOff": 0,
+          "yOff": -0.18,
+          "spinDir": 1,
+          "delay": 0.04,
+          "dur": 0.78,
+          "intensity": 1.35,
+          "alpha": 0.86,
+          "hex": "#34d399",
+          "uvScaleU": 1.5,
+          "uvScaleV": 1,
+          "groundFade": 1
+        }
+      },
+      {
+        "id": "n10",
+        "type": "particles3d",
+        "x": 410,
+        "y": 406,
+        "title": "Jade Flecks",
+        "p": {
+          "mode": 2,
+          "count": 320,
+          "speed": 2.9,
+          "curl": 1.6,
+          "size": 0.13,
+          "stretch": 2.4,
+          "blend": "add",
+          "spriteId": "particles/star_04",
+          "hex": "#6ee7b7",
+          "hdrBoost": 3,
+          "radius": 1.65,
+          "yOff": -0.1,
+          "pitch": 0,
+          "roll": 0,
+          "yawOff": 0,
+          "delay": 0,
+          "dur": 0.95,
+          "alpha": 0.92
+        }
+      },
+      {
+        "id": "n11",
+        "type": "impact_fx",
+        "x": 410,
+        "y": 526,
+        "title": "Vortex Impact",
+        "p": {
+          "impactTime": 0.18,
+          "shakeAmp": 0.05,
+          "flashAmt": 0.16,
+          "chromAmt": 0.006,
+          "bloomStrength": 0.88,
+          "bloomThreshold": 0.9
+        }
+      },
+      {
+        "id": "out",
+        "type": "output3d",
+        "x": 620,
+        "y": 240,
+        "p": {}
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n3",
+        "port": "tex"
+      },
+      {
+        "from": "n2",
+        "to": "n4",
+        "port": "tex"
+      },
+      {
+        "from": "n3",
+        "to": "n7",
+        "port": "tex"
+      },
+      {
+        "from": "n5",
+        "to": "n7",
+        "port": "col"
+      },
+      {
+        "from": "n3",
+        "to": "n8",
+        "port": "tex"
+      },
+      {
+        "from": "n5",
+        "to": "n8",
+        "port": "col"
+      },
+      {
+        "from": "n4",
+        "to": "n9",
+        "port": "tex"
+      },
+      {
+        "from": "n6",
+        "to": "n9",
+        "port": "col"
+      },
+      {
+        "from": "n7",
+        "to": "out",
+        "port": "tex"
+      },
+      {
+        "from": "n8",
+        "to": "out",
+        "port": "tex"
+      },
+      {
+        "from": "n9",
+        "to": "out",
+        "port": "tex"
+      },
+      {
+        "from": "n10",
+        "to": "out",
+        "port": "tex"
+      },
+      {
+        "from": "n11",
+        "to": "out",
+        "port": "tex"
+      }
+    ]
+  }
+}

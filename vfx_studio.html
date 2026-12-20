@@ -58,7 +58,7 @@
     .brand-title { font-size: 12px; font-weight: 600; letter-spacing: 0.01em; white-space: nowrap; }
     .tb-label { font: 500 10px var(--mono); color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
 
-    .ctrl-select, .ctrl-num {
+    .ctrl-select, .ctrl-num, .ctrl-text {
       height: 24px;
       background: var(--panel-2);
       color: var(--text);
@@ -70,7 +70,8 @@
       transition: border-color 0.14s ease;
     }
     .ctrl-num { width: 68px; font-family: var(--mono); font-size: 10.5px; text-align: right; }
-    .ctrl-select:focus, .ctrl-num:focus { border-color: var(--accent); }
+    .ctrl-text { width: 100%; font-size: 10.5px; }
+    .ctrl-select:focus, .ctrl-num:focus, .ctrl-text:focus { border-color: var(--accent); }
 
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 5px;
@@ -97,7 +98,7 @@
     /* Main 3-Column Dock */
     .workspace {
       display: grid;
-      grid-template-columns: 196px 1fr 276px;
+      grid-template-columns: 196px 1fr 278px;
       min-height: 0;
       overflow: hidden;
     }
@@ -132,7 +133,7 @@
     .outliner {
       padding: 5px;
       border-bottom: 1px solid var(--border);
-      max-height: 44%;
+      max-height: 40%;
       overflow-y: auto;
       display: flex; flex-direction: column; gap: 2px;
     }
@@ -185,7 +186,7 @@
     /* Center Vertical Split (Blender Shading Workspace) */
     .center-split {
       display: grid;
-      grid-template-rows: 52% 48%;
+      grid-template-rows: 54% 46%;
       min-height: 0;
       min-width: 0;
     }
@@ -219,7 +220,7 @@
     .vp-badge {
       font: 500 10px var(--mono);
       color: #c8ccd6;
-      background: rgba(22, 22, 26, 0.78);
+      background: rgba(22, 22, 26, 0.80);
       border: 1px solid var(--border);
       border-radius: 5px;
       padding: 2px 7px;
@@ -377,7 +378,7 @@
     .insp-sec { padding: 8px 10px; border-bottom: 1px solid var(--border); }
     .prop-row {
       display: grid;
-      grid-template-columns: 88px 1fr 38px;
+      grid-template-columns: 88px 1fr 40px;
       align-items: center;
       gap: 6px;
       height: 22px;
@@ -395,6 +396,39 @@
     }
     .insp-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 6px; }
     .insp-grid2 select { width: 100%; }
+
+    .picker-box {
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: var(--bg);
+      padding: 5px;
+      margin-bottom: 6px;
+    }
+    .picker-list {
+      max-height: 112px;
+      overflow-y: auto;
+      margin-top: 5px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .picker-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 3px 6px;
+      border-radius: 4px;
+      font: 400 10px var(--mono);
+      color: #c8cbd4;
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+      text-align: left;
+    }
+    .picker-item:hover { background: var(--panel-2); }
+    .picker-item.active { background: var(--accent-soft); border-color: rgba(75, 141, 248, 0.55); color: #eef4ff; }
+    .picker-cat { font-size: 9px; color: var(--muted); }
 
     .elem-dots { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 7px; }
     .elem-pill {
@@ -459,17 +493,21 @@
       </div>
       <span class="tb-label">Preset</span>
       <select class="ctrl-select" id="preset-select">
-        <option value="slash_v6">Dark Purple v6</option>
-        <option value="storm">โล่พายุ (Storm)</option>
-        <option value="inferno">Inferno Cleave</option>
-        <option value="arcane">Arcane Ring</option>
+        <option value="slash_v6">Void Eclipse Slash</option>
+        <option value="ink_katana">Sumi-e Ink Dome</option>
+        <option value="cyan_crescent">Azure Arc Slash</option>
+        <option value="emerald_vortex">Jade Ring Cleave</option>
+        <option value="storm">Tempest Vortex</option>
+        <option value="inferno">Crimson Flame Cleave</option>
+        <option value="arcane">Astral Rune Burst</option>
+        <option value="void_pierce">Abyssal Thrust Cone</option>
       </select>
     </div>
 
     <div class="tb-group">
       <span class="tb-label">Seed</span>
       <input class="ctrl-num" id="in-seed" type="number" value="1337" />
-      <button class="btn" id="btn-rand-seed" type="button">สุ่ม</button>
+      <button class="btn" id="btn-rand-seed" type="button">Random</button>
       <span class="tb-label" style="margin-left:6px;">Element</span>
       <select class="ctrl-select" id="elem-select"></select>
     </div>
@@ -487,7 +525,7 @@
       <div class="dock-hdr">
         <div class="dock-hdr-l">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
-          <span>Outliner (Layers)</span>
+          <span>Outliner</span>
         </div>
         <span id="outliner-count" style="font-family:var(--mono);">0</span>
       </div>
@@ -509,13 +547,13 @@
           <div class="pal-grid" id="pal-mod"></div>
         </div>
         <div>
-          <div class="cat-label">3D Layers</div>
+          <div class="cat-label">3D &amp; FX</div>
           <div class="pal-grid" id="pal-3d"></div>
         </div>
       </div>
       <div class="left-foot">
-        <button class="btn" id="btn-dup" type="button">สำเนา</button>
-        <button class="btn danger" id="btn-del" type="button">ลบ</button>
+        <button class="btn" id="btn-dup" type="button">Duplicate</button>
+        <button class="btn danger" id="btn-del" type="button">Delete</button>
       </div>
     </aside>
 
@@ -525,16 +563,17 @@
         <div class="preview-box" id="preview-box">
           <canvas id="vfx-canvas"></canvas>
           <div class="vp-hud-tl">
-            <span class="vp-badge" id="gpu-cap">WebGPU</span>
+            <span class="vp-badge" id="gpu-cap">WebGPU HDR</span>
+            <span class="vp-badge" id="fps-badge">-- fps</span>
           </div>
           <div class="vp-hud-tr">
-            <button class="btn active" id="btn-play" type="button">หยุด</button>
-            <button class="btn" id="btn-replay" type="button">เล่นใหม่</button>
+            <button class="btn active" id="btn-play" type="button">Pause</button>
+            <button class="btn" id="btn-replay" type="button">Replay</button>
             <button class="btn active" id="btn-loop" type="button">Loop</button>
-            <button class="btn btn-icon" id="btn-bg" title="สลับพื้นหลัง มืด/สว่าง" type="button">
+            <button class="btn btn-icon" id="btn-bg" title="Toggle Dark/Light Background" type="button">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>
             </button>
-            <button class="btn btn-icon" id="btn-fs-2" title="ขยายเต็มจอ" type="button">
+            <button class="btn btn-icon" id="btn-fs-2" title="Fullscreen Viewport" type="button">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
             </button>
           </div>
@@ -544,7 +583,7 @@
         <div class="timeline-dock">
           <div class="tl-ruler">
             <span>TIMELINE 1.20s</span>
-            <div class="tl-phases"><span>เตรียม</span><span>แสดงผล</span><span>สลาย</span></div>
+            <div class="tl-phases"><span>Windup</span><span>Active</span><span>Fade</span></div>
           </div>
           <div class="tl-tracks" id="tl-tracks"></div>
         </div>
@@ -556,7 +595,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M7.5 11l9-4M7.5 13l9 4"/></svg>
             <span>Shader Node Graph</span>
           </div>
-          <span style="font:400 9.5px var(--mono);color:var(--muted);">Drag: Move/Pan · Wheel: Zoom · Port R→L: Connect</span>
+          <span style="font:400 9.5px var(--mono);color:var(--muted);">Drag: Move/Pan | Wheel: Zoom | R-Port to L-Port</span>
         </div>
         <div class="graph-wrap" id="graph-wrap">
           <div class="graph-stage" id="graph-stage">
@@ -564,10 +603,10 @@
             <div id="nodes-layer"></div>
           </div>
           <div class="graph-tools">
-            <button class="btn btn-icon" id="btn-layout" title="จัดเรียงโหนดอัตโนมัติ" type="button">
+            <button class="btn btn-icon" id="btn-layout" title="Auto Layout Nodes" type="button">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
             </button>
-            <button class="btn btn-icon" id="btn-reset-view" title="รีเซ็ตมุมมองกราฟ" type="button">
+            <button class="btn btn-icon" id="btn-reset-view" title="Reset Graph View" type="button">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
             </button>
           </div>
@@ -606,148 +645,49 @@
   <!-- Bottom Engine Status Bar -->
   <footer class="statusbar">
     <div class="sb-left">
-      <span id="budget-text">Layers 0 · Draw 0 · Tex 0 KB</span>
+      <span id="budget-text">Layers 0 | Particles 0 | Draw 0 | Tex 0 KB</span>
       <span class="sb-ok" id="budget-flag">Mobile OK</span>
     </div>
     <div class="sb-status" id="status-msg"></div>
     <div class="sb-right">
-      <span>Orbit: Drag · Zoom: Wheel · Space: Play · Del: Delete · Ctrl+D: Dup</span>
+      <span>Orbit: Drag | Zoom: Wheel | Space: Play | Del: Delete | Ctrl+D: Dup</span>
     </div>
   </footer>
 </div>
 <div class="err-banner" id="err-banner"></div>
 
-<script>
-(() => {
-  "use strict";
+<script type="module">
+  import { buildAllMeshes } from "./src/vfx_studio/meshes.js";
+  import { FRAME_UNI_BYTES, LAYER_UNI_BYTES, createLayerPipelines } from "./src/vfx_studio/shaders.js";
+  import { createParticleSystem } from "./src/vfx_studio/particles.js";
+  import { createPostProcess } from "./src/vfx_studio/postprocess.js";
+  import {
+    TEX_SIZE,
+    TL_DUR,
+    ELEMENTS,
+    NODE_DEFS,
+    BUILTIN_PRESETS,
+    makePresetGraph,
+  } from "./src/vfx_studio/presets.js";
+  import {
+    hexToRgb,
+    evalMaskRGBA,
+    resolveLayerParams,
+    getOutputLayers as getOutputLayersForGraph,
+    getParticleEmitters,
+    getImpactSettings,
+  } from "./src/vfx_studio/node_eval.js";
 
-  const TEX_SIZE = 128;
-  const TL_DUR = 1.20;
   const NODE_W = 132;
   const NODE_H = 104;
-
-  const ELEMENTS = [
-    { id: "node",   label: "ตามโหนด", hex: null,      rgb: null },
-    { id: "void",   label: "มืด/ม่วง", hex: "#9b59f6", rgb: [0.58, 0.22, 0.96] },
-    { id: "fire",   label: "ไฟ",       hex: "#ff7426", rgb: [1.00, 0.42, 0.12] },
-    { id: "bolt",   label: "สายฟ้า",   hex: "#38bdf8", rgb: [0.22, 0.74, 1.00] },
-    { id: "ice",    label: "น้ำแข็ง",  hex: "#7dd3fc", rgb: [0.52, 0.86, 1.00] },
-    { id: "arcane", label: "อาคม",     hex: "#2dd4bf", rgb: [0.18, 0.86, 0.75] },
-    { id: "blood",  label: "เลือด",    hex: "#e11d48", rgb: [0.92, 0.14, 0.28] },
-    { id: "wind",   label: "ลม",       hex: "#a3e635", rgb: [0.62, 0.92, 0.28] },
-  ];
-
-  const NODE_DEFS = {
-    slash_arc: { cat: "gen", title: "โค้งฟัน",     color: "#4da3e8", hasInTex: false, hasInCol: false, hasOut: true,  defaults: { thickness: 0.28, taper: 1.4, arcLen: 0.78, soft: 0.35 } },
-    brush:     { cat: "gen", title: "พู่กัน",      color: "#4da3e8", hasInTex: false, hasInCol: false, hasOut: true,  defaults: { streaks: 14, freq: 6.5, seed: 1.7, contrast: 1.45 } },
-    noise:     { cat: "gen", title: "Noise",       color: "#4da3e8", hasInTex: false, hasInCol: false, hasOut: true,  defaults: { scale: 4.5, octaves: 3, seed: 2.3, contrast: 1.35 } },
-    voronoi:   { cat: "gen", title: "เซลล์",       color: "#4da3e8", hasInTex: false, hasInCol: false, hasOut: true,  defaults: { cells: 6, invert: 0, edge: 0.18, seed: 3.1 } },
-    gradient:  { cat: "gen", title: "ไล่ระดับ",    color: "#4da3e8", hasInTex: false, hasInCol: false, hasOut: true,  defaults: { mode: 0, inner: 0.18, outer: 0.85, power: 1.6 } },
-    lib_tex:   { cat: "gen", title: "รูปจากคลัง",  color: "#6cc490", hasInTex: false, hasInCol: false, hasOut: true,  defaults: { assetId: "brushes/slash_sumie_dry_512", channel: "luma", invert: 0, contrast: 1.0 } },
-    warp:      { cat: "mod", title: "บิด UV",      color: "#e0af68", hasInTex: true,  hasInCol: false, hasOut: true,  defaults: { strength: 0.16, freq: 4.0, seed: 0.9, flow: 0.6 } },
-    color:     { cat: "mod", title: "สีธาตุ",      color: "#d19a66", hasInTex: false, hasInCol: false, hasOut: true,  defaults: { hex: "#8e34f2", intensity: 1.35 } },
-    layer3d:   { cat: "3d",  title: "ชั้น 3D",     color: "#7aa2f7", hasInTex: true,  hasInCol: true,  hasOut: true,  defaults: { shape: "crescent", blend: "add", radius: 1.48, widthMul: 0.82, pitch: 0.25, roll: 0.0, yawOff: 0.0, yOff: 0.0, spinDir: 1, delay: 0.0, dur: 0.42, intensity: 1.35, alpha: 1.0, hex: "#8e34f2" } },
-    output3d:  { cat: "3d",  title: "Output 3D",   color: "#9aa0b0", hasInTex: true,  hasInCol: false, hasOut: false, defaults: {} },
-  };
-
-  function makePresetGraph(name) {
-    if (name === "storm") {
-      return {
-        nodes: [
-          { id: "n1", type: "brush",    x: 24,  y: 16,  p: { streaks: 18, freq: 9.0, seed: 1.1, contrast: 1.55 } },
-          { id: "n2", type: "noise",    x: 24,  y: 136, p: { scale: 5.5, octaves: 3, seed: 4.2, contrast: 1.4 } },
-          { id: "n3", type: "gradient", x: 24,  y: 256, p: { mode: 1, inner: 0.05, outer: 0.90, power: 1.8 } },
-          { id: "n4", type: "warp",     x: 204, y: 40,  p: { strength: 0.22, freq: 5.2, seed: 0.6, flow: 1.0 } },
-          { id: "n5", type: "color",    x: 204, y: 196, p: { hex: "#2dd4bf", intensity: 1.45 } },
-          { id: "n6", type: "layer3d",  x: 392, y: 16,  title: "Wind Swirl A", p: { shape: "swirl", blend: "add", radius: 1.25, widthMul: 0.95, pitch: 0.0, roll: 0.0, yawOff: 0.0, yOff: 0.0, spinDir: 1, delay: 0.0, dur: 0.95, intensity: 1.55, alpha: 0.92, hex: "#2dd4bf" } },
-          { id: "n7", type: "layer3d",  x: 392, y: 136, title: "Wind Swirl B", p: { shape: "swirl", blend: "add", radius: 1.55, widthMul: 0.85, pitch: 0.14, roll: -0.10, yawOff: 1.2, yOff: 0.05, spinDir: -1, delay: 0.12, dur: 0.90, intensity: 1.15, alpha: 0.80, hex: "#38bdf8" } },
-          { id: "n8", type: "layer3d",  x: 392, y: 256, title: "Glow Base",    p: { shape: "glow",  blend: "add", radius: 1.65, widthMul: 1.0,  pitch: 0.0, roll: 0.0, yawOff: 0.0, yOff: -0.58, spinDir: 1, delay: 0.0, dur: 1.05, intensity: 0.85, alpha: 0.72, hex: "#2dd4bf" } },
-          { id: "out", type: "output3d", x: 584, y: 136, p: {} },
-        ],
-        edges: [
-          { from: "n1", to: "n4", port: "tex" },
-          { from: "n4", to: "n6", port: "tex" },
-          { from: "n5", to: "n6", port: "col" },
-          { from: "n2", to: "n7", port: "tex" },
-          { from: "n3", to: "n8", port: "tex" },
-          { from: "n6", to: "out", port: "tex" },
-          { from: "n7", to: "out", port: "tex" },
-          { from: "n8", to: "out", port: "tex" },
-        ],
-      };
-    }
-    if (name === "inferno") {
-      return {
-        nodes: [
-          { id: "n1", type: "slash_arc", x: 24,  y: 44,  p: { thickness: 0.26, taper: 1.5, arcLen: 0.82, soft: 0.30 } },
-          { id: "n2", type: "noise",     x: 24,  y: 210, p: { scale: 6.0, octaves: 3, seed: 5.5, contrast: 1.55 } },
-          { id: "n3", type: "warp",      x: 204, y: 44,  p: { strength: 0.18, freq: 5.0, seed: 1.3, flow: 0.8 } },
-          { id: "n4", type: "color",     x: 204, y: 210, p: { hex: "#ff6b1a", intensity: 1.65 } },
-          { id: "n5", type: "layer3d",   x: 392, y: 16,  title: "Ink Scorch",  p: { shape: "crescent", blend: "alpha", radius: 1.58, widthMul: 0.90, pitch: 0.22, roll: -0.10, yawOff: 0.0, yOff: 0.0, spinDir: 1, delay: 0.0, dur: 0.56, intensity: 0.90, alpha: 0.82, hex: "#281008" } },
-          { id: "n6", type: "layer3d",   x: 392, y: 136, title: "Fire Edge",   p: { shape: "crescent", blend: "add",   radius: 1.52, widthMul: 0.80, pitch: 0.22, roll: -0.10, yawOff: 0.0, yOff: 0.0, spinDir: 1, delay: 0.02, dur: 0.48, intensity: 1.75, alpha: 1.0, hex: "#ff7426" } },
-          { id: "n7", type: "layer3d",   x: 392, y: 256, title: "Ground Ring", p: { shape: "ring",     blend: "add",   radius: 2.05, widthMul: 0.65, pitch: 0.0,  roll: 0.0,   yawOff: 0.0, yOff: -0.58, spinDir: 1, delay: 0.14, dur: 0.52, intensity: 1.20, alpha: 0.85, hex: "#ffae42" } },
-          { id: "out", type: "output3d", x: 584, y: 136, p: {} },
-        ],
-        edges: [
-          { from: "n1", to: "n3", port: "tex" },
-          { from: "n3", to: "n5", port: "tex" },
-          { from: "n3", to: "n6", port: "tex" },
-          { from: "n4", to: "n6", port: "col" },
-          { from: "n2", to: "n7", port: "tex" },
-          { from: "n5", to: "out", port: "tex" },
-          { from: "n6", to: "out", port: "tex" },
-          { from: "n7", to: "out", port: "tex" },
-        ],
-      };
-    }
-    if (name === "arcane") {
-      return {
-        nodes: [
-          { id: "n1", type: "voronoi",  x: 24,  y: 44,  p: { cells: 7, invert: 1, edge: 0.20, seed: 2.7 } },
-          { id: "n2", type: "brush",    x: 24,  y: 200, p: { streaks: 12, freq: 5.5, seed: 3.3, contrast: 1.4 } },
-          { id: "n3", type: "color",    x: 204, y: 120, p: { hex: "#38bdf8", intensity: 1.55 } },
-          { id: "n4", type: "layer3d",  x: 392, y: 44,  title: "Rune Ring",    p: { shape: "ring",  blend: "add", radius: 1.95, widthMul: 0.88, pitch: 0.0, roll: 0.0, yawOff: 0.0, yOff: -0.55, spinDir: 1, delay: 0.0, dur: 1.05, intensity: 1.35, alpha: 0.90, hex: "#38bdf8" } },
-          { id: "n5", type: "layer3d",  x: 392, y: 200, title: "Arcane Swirl", p: { shape: "swirl", blend: "add", radius: 1.32, widthMul: 0.78, pitch: 0.08, roll: 0.0, yawOff: 0.4, yOff: 0.02, spinDir: -1, delay: 0.08, dur: 0.95, intensity: 1.40, alpha: 0.85, hex: "#818cf8" } },
-          { id: "out", type: "output3d", x: 584, y: 120, p: {} },
-        ],
-        edges: [
-          { from: "n1", to: "n4", port: "tex" },
-          { from: "n3", to: "n4", port: "col" },
-          { from: "n2", to: "n5", port: "tex" },
-          { from: "n4", to: "out", port: "tex" },
-          { from: "n5", to: "out", port: "tex" },
-        ],
-      };
-    }
-    return {
-      nodes: [
-        { id: "n1", type: "brush",     x: 24,  y: 36,  p: { streaks: 16, freq: 7.2, seed: 1.7, contrast: 1.50 } },
-        { id: "n2", type: "slash_arc", x: 24,  y: 196, p: { thickness: 0.25, taper: 1.45, arcLen: 0.80, soft: 0.30 } },
-        { id: "n3", type: "warp",      x: 204, y: 36,  p: { strength: 0.14, freq: 4.2, seed: 0.9, flow: 0.65 } },
-        { id: "n4", type: "color",     x: 204, y: 196, p: { hex: "#8b33f5", intensity: 1.55 } },
-        { id: "n5", type: "layer3d",   x: 392, y: 16,  title: "Ink Under-Wash", p: { shape: "crescent", blend: "alpha", radius: 1.56, widthMul: 0.92, pitch: 0.28, roll: -0.14, yawOff: 0.0, yOff: 0.0,  spinDir: 1, delay: 0.0,  dur: 0.50, intensity: 0.95, alpha: 0.86, hex: "#1b0b2e" } },
-        { id: "n6", type: "layer3d",   x: 392, y: 136, title: "Violet Core",    p: { shape: "crescent", blend: "add",   radius: 1.48, widthMul: 0.78, pitch: 0.28, roll: -0.14, yawOff: 0.0, yOff: 0.0,  spinDir: 1, delay: 0.02, dur: 0.44, intensity: 1.60, alpha: 1.0,  hex: "#8b33f5" } },
-        { id: "n7", type: "layer3d",   x: 392, y: 256, title: "Outer Whip",     p: { shape: "crescent", blend: "add",   radius: 1.58, widthMul: 0.58, pitch: 0.14, roll: 0.06,  yawOff: 0.12,yOff: 0.04, spinDir: 1, delay: 0.06, dur: 0.42, intensity: 0.90, alpha: 0.82, hex: "#c084fc" } },
-        { id: "out", type: "output3d", x: 584, y: 136, p: {} },
-      ],
-      edges: [
-        { from: "n1", to: "n3", port: "tex" },
-        { from: "n3", to: "n5", port: "tex" },
-        { from: "n2", to: "n6", port: "tex" },
-        { from: "n4", to: "n6", port: "col" },
-        { from: "n3", to: "n7", port: "tex" },
-        { from: "n5", to: "out", port: "tex" },
-        { from: "n6", to: "out", port: "tex" },
-        { from: "n7", to: "out", port: "tex" },
-      ],
-    };
-  }
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const $ = (id) => document.getElementById(id);
 
   // ===================== STATE =====================
-  let nextId = 20;
-  let graph = makePresetGraph("slash_v6");
+  let nextId = 40;
   let activePreset = "slash_v6";
-  let selectedNodeId = "n6";
+  let graph = makePresetGraph(activePreset);
+  let selectedNodeId = null;
   let selectedEdgeIdx = -1;
   let effectSeed = 1337;
   let elementId = "node";
@@ -755,259 +695,207 @@
   let loopMode = true;
   let playing = true;
   let lightBg = false;
-  let playTime = 0.18;
+  let playTime = 0.22;
 
-  let panX = 86, panY = 10, zoom = 0.62;
+  let panX = 56, panY = 10, zoom = 0.58;
   let dragNode = null, dragPan = null, dragWire = null;
 
   const maskCache = new Map();
   const gpuTexCache = new Map();
   const libMaskCache = new Map();
   const libLoading = new Set();
+  const spriteUploaded = new Set();
   let libCatalog = [];
   let libFilterCat = "all";
+  let libSearchQuery = "";
   let graphDirty = true;
 
-  function loadLibMask(assetId) {
+  const gpuErrors = [];
+  let frameMsSmooth = 16.6;
+  let fpsSmooth = 60.0;
+
+  function getNode(id) { return graph.nodes.find((n) => n.id === id) || null; }
+  function getOutputLayers() { return getOutputLayersForGraph(graph); }
+  function getEmitters() { return getParticleEmitters(graph); }
+  function getImpact() { return getImpactSettings(graph); }
+
+  // ===================== ASSET LIBRARY LOADING (512x512 Direct Bitmap) =====================
+  function resolveAssetUrl(assetId) {
+    const clean = String(assetId || "").replace(/\.png$/i, "");
+    const entry = libCatalog.find((e) => e.id === assetId || e.id === clean);
+    if (entry) return entry.path;
+    return `assets/vfx_library/${clean}.png`;
+  }
+
+  async function loadLibAsset(assetId) {
     if (!assetId || libMaskCache.has(assetId) || libLoading.has(assetId)) return;
-    const entry = libCatalog.find((e) => e.id === assetId);
-    const url = entry ? entry.path : `assets/vfx_library/${assetId}.png`;
+    const url = resolveAssetUrl(assetId);
     libLoading.add(assetId);
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => {
-      const oc = document.createElement("canvas");
-      oc.width = TEX_SIZE; oc.height = TEX_SIZE;
-      const octx = oc.getContext("2d");
-      octx.drawImage(img, 0, 0, TEX_SIZE, TEX_SIZE);
-      const data = octx.getImageData(0, 0, TEX_SIZE, TEX_SIZE).data;
-      const r = new Float32Array(TEX_SIZE * TEX_SIZE);
-      const g = new Float32Array(TEX_SIZE * TEX_SIZE);
-      const b = new Float32Array(TEX_SIZE * TEX_SIZE);
-      const a = new Float32Array(TEX_SIZE * TEX_SIZE);
-      const luma = new Float32Array(TEX_SIZE * TEX_SIZE);
-      for (let i = 0; i < TEX_SIZE * TEX_SIZE; i++) {
-        const rr = data[i * 4] / 255, gg = data[i * 4 + 1] / 255, bb = data[i * 4 + 2] / 255, aa = data[i * 4 + 3] / 255;
-        r[i] = rr; g[i] = gg; b[i] = bb; a[i] = aa;
-        const lum = 0.299 * rr + 0.587 * gg + 0.114 * bb;
-        luma[i] = aa < 0.99 ? Math.max(lum * aa, aa * (lum > 0.95 ? 1 : 0.65)) : lum;
+    try {
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const blob = await resp.blob();
+      const bitmap = await createImageBitmap(blob);
+      const w = bitmap.width || 512;
+      const h = bitmap.height || 512;
+
+      // Direct GPU texture via copyExternalImageToTexture (zero CPU downscale)
+      let gpuTex = null;
+      if (device) {
+        gpuTex = device.createTexture({
+          size: [w, h],
+          format: "rgba8unorm",
+          usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT,
+        });
+        device.queue.copyExternalImageToTexture({ source: bitmap }, { texture: gpuTex }, [w, h]);
       }
-      libMaskCache.set(assetId, { r, g, b, a, luma });
-      libLoading.delete(assetId);
+
+      // Extract raw RGBA pixels only for 2D node thumbnails & procedural combiners
+      const oc = typeof OffscreenCanvas !== "undefined"
+        ? new OffscreenCanvas(w, h)
+        : Object.assign(document.createElement("canvas"), { width: w, height: h });
+      const octx = oc.getContext("2d");
+      octx.drawImage(bitmap, 0, 0, w, h);
+      const imgData = octx.getImageData(0, 0, w, h).data;
+      const rgba = new Uint8Array(imgData.buffer.slice(0));
+      const isPacked = assetId.startsWith("packed/") || url.includes("/packed/");
+
+      libMaskCache.set(assetId, { bitmap, gpuTex, gpuView: gpuTex ? gpuTex.createView() : null, rgba, width: w, height: h, isPacked });
+
+      if (particleSys && (assetId.startsWith("particles/") || url.includes("/particles/"))) {
+        particleSys.setSpriteBitmap(assetId, bitmap);
+        spriteUploaded.add(assetId);
+      }
+
       markDirty();
       refreshThumbs();
-    };
-    img.onerror = () => { libLoading.delete(assetId); };
-    img.src = url;
+    } catch (_e) {
+      // Fallback silently to procedural mask/sprite
+    } finally {
+      libLoading.delete(assetId);
+    }
   }
 
-  // ===================== MATH & NOISE =====================
-  const clamp = (v, a, b) => (v < a ? a : (v > b ? b : v));
-  const lerp = (a, b, t) => a + (b - a) * t;
-  const smoothstep = (e0, e1, x) => {
-    const t = clamp((x - e0) / (e1 - e0 || 1e-5), 0, 1);
-    return t * t * (3 - 2 * t);
-  };
-  function seedOffset(nodeId) {
-    let h = (effectSeed | 0) ^ 0x9e3779b9;
-    const s = String(nodeId || "");
-    for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 2654435761);
-    return ((h >>> 0) % 10000) / 100.0;
-  }
-  function hash2(x, y, s) {
-    const n = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453;
-    return n - Math.floor(n);
-  }
-  function valueNoise(x, y, s) {
-    const ix = Math.floor(x), iy = Math.floor(y);
-    const fx = x - ix, fy = y - iy;
-    const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
-    return lerp(lerp(hash2(ix, iy, s), hash2(ix + 1, iy, s), ux), lerp(hash2(ix, iy + 1, s), hash2(ix + 1, iy + 1, s), ux), uy);
-  }
-  function fbm(x, y, s, oct) {
-    let v = 0, a = 0.5, f = 1.0, sum = 0;
-    for (let i = 0; i < oct; i++) {
-      v += valueNoise(x * f, y * f, s + i * 11.3) * a;
-      sum += a; f *= 2.02; a *= 0.5;
-    }
-    return sum > 0 ? v / sum : 0;
-  }
-  function hexToRgb(hex) {
-    const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex || "#8b33f5");
-    if (!m) return [0.55, 0.2, 0.96];
-    return [parseInt(m[1], 16) / 255, parseInt(m[2], 16) / 255, parseInt(m[3], 16) / 255];
-  }
-
-  // ===================== DAG EVALUATION =====================
-  const $ = (id) => document.getElementById(id);
-  function getNode(id) { return graph.nodes.find((n) => n.id === id) || null; }
-  function getIncomingEdge(toId, port) {
-    for (let i = graph.edges.length - 1; i >= 0; i--) {
-      const e = graph.edges[i];
-      if (e.to === toId && e.port === port) return e;
-    }
-    return null;
-  }
-  function getOutputLayers() {
-    const out = graph.nodes.find((n) => n.type === "output3d");
-    if (!out) return [];
-    const seen = new Set(), list = [];
-    for (const e of graph.edges) {
-      if (e.to === out.id && !seen.has(e.from)) {
-        const n = getNode(e.from);
-        if (n && n.type === "layer3d") { seen.add(n.id); list.push(n); }
+  function ensureGraphAssetsLoaded() {
+    for (const n of graph.nodes) {
+      if (n.type === "lib_tex" && n.p?.assetId) {
+        loadLibAsset(n.p.assetId);
+      } else if (n.type === "particles3d" && n.p?.spriteId) {
+        const sid = n.p.spriteId;
+        if (!libMaskCache.has(sid)) loadLibAsset(sid);
+        else if (particleSys && !spriteUploaded.has(sid)) {
+          particleSys.setSpriteBitmap(sid, libMaskCache.get(sid).bitmap);
+          spriteUploaded.add(sid);
+        }
       }
     }
-    return list;
   }
 
-  function evalMask(nodeId, depth = 0) {
-    if (depth > 8) return null;
+  // ===================== THUMBNAILS =====================
+  function evalMaskCached(nodeId) {
     if (maskCache.has(nodeId)) return maskCache.get(nodeId);
-    const n = getNode(nodeId);
-    if (!n) return null;
-    const p = n.p, sOff = seedOffset(nodeId);
-    const buf = new Float32Array(TEX_SIZE * TEX_SIZE);
-
-    if (n.type === "slash_arc") {
-      for (let y = 0; y < TEX_SIZE; y++) {
-        const v = y / (TEX_SIZE - 1);
-        for (let x = 0; x < TEX_SIZE; x++) {
-          const u = x / (TEX_SIZE - 1);
-          const uWin = smoothstep(0.0, 0.14, u) * (1 - smoothstep(p.arcLen - 0.12, p.arcLen + 0.06, u));
-          const center = 0.56 - 0.06 * Math.sin(u * Math.PI);
-          const halfW = Math.max(0.04, p.thickness * Math.pow(Math.max(0, Math.sin(clamp(u / Math.max(0.15, p.arcLen), 0, 1) * Math.PI)), p.taper));
-          const d = Math.abs(v - center);
-          const band = 1.0 - smoothstep(halfW * (1 - p.soft), halfW, d);
-          const ridge = 0.55 + 0.45 * Math.sin(v * 24.0 + u * 6.0 + sOff * 0.13);
-          buf[y * TEX_SIZE + x] = clamp(band * uWin * ridge, 0, 1);
-        }
-      }
-    } else if (n.type === "brush") {
-      for (let y = 0; y < TEX_SIZE; y++) {
-        const v = y / (TEX_SIZE - 1);
-        const env = smoothstep(0.02, 0.22, v) * (1 - smoothstep(0.76, 0.98, v));
-        for (let x = 0; x < TEX_SIZE; x++) {
-          const u = x / (TEX_SIZE - 1);
-          const tip = smoothstep(0.0, 0.12, u) * (1 - smoothstep(0.84, 1.0, u));
-          const st = Math.sin(v * p.streaks * Math.PI + fbm(u * p.freq, v * 3.0, p.seed + sOff, 2) * 3.5) * 0.5 + 0.5;
-          const n2 = fbm(u * p.freq * 1.4, v * p.streaks * 0.55, p.seed + sOff + 7.1, 3);
-          buf[y * TEX_SIZE + x] = clamp(Math.pow(clamp(st * 0.55 + n2 * 0.65, 0, 1), p.contrast) * env * tip * 1.25, 0, 1);
-        }
-      }
-    } else if (n.type === "noise") {
-      for (let y = 0; y < TEX_SIZE; y++) {
-        const v = y / (TEX_SIZE - 1);
-        for (let x = 0; x < TEX_SIZE; x++) {
-          const u = x / (TEX_SIZE - 1);
-          buf[y * TEX_SIZE + x] = clamp(Math.pow(fbm(u * p.scale, v * p.scale, p.seed + sOff, Math.max(1, Math.round(p.octaves))), p.contrast) * 1.2, 0, 1);
-        }
-      }
-    } else if (n.type === "voronoi") {
-      const cells = Math.max(2, Math.round(p.cells));
-      for (let y = 0; y < TEX_SIZE; y++) {
-        const v = (y / (TEX_SIZE - 1)) * cells;
-        for (let x = 0; x < TEX_SIZE; x++) {
-          const u = (x / (TEX_SIZE - 1)) * cells;
-          const iu = Math.floor(u), iv = Math.floor(v);
-          let d1 = 9, d2 = 9;
-          for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
-            const cu = ((iu + ox) % cells + cells) % cells;
-            const cv = ((iv + oy) % cells + cells) % cells;
-            const d = Math.hypot(u - (iu + ox + hash2(cu, cv, p.seed + sOff)), v - (iv + oy + hash2(cu, cv, p.seed + sOff + 5.7)));
-            if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
-          }
-          buf[y * TEX_SIZE + x] = clamp(p.invert >= 0.5 ? (1.0 - smoothstep(0.0, p.edge, d2 - d1)) : (1.0 - clamp(d1, 0, 1)), 0, 1);
-        }
-      }
-    } else if (n.type === "gradient") {
-      for (let y = 0; y < TEX_SIZE; y++) {
-        const v = y / (TEX_SIZE - 1);
-        for (let x = 0; x < TEX_SIZE; x++) {
-          const u = x / (TEX_SIZE - 1);
-          const val = p.mode >= 0.5 ? (1.0 - smoothstep(p.inner, p.outer, Math.hypot(u - 0.5, v - 0.5) * 2.0)) : smoothstep(p.inner, p.outer, v);
-          buf[y * TEX_SIZE + x] = clamp(Math.pow(clamp(val, 0, 1), p.power), 0, 1);
-        }
-      }
-    } else if (n.type === "lib_tex") {
-      const aid = p.assetId || "brushes/slash_sumie_dry_512";
-      const ch = p.channel || "luma";
-      const cached = libMaskCache.get(aid);
-      if (cached) {
-        const src = cached[ch] || cached.luma;
-        const inv = p.invert >= 0.5;
-        const con = Number.isFinite(p.contrast) ? p.contrast : 1.0;
-        for (let i = 0; i < TEX_SIZE * TEX_SIZE; i++) {
-          const val = inv ? (1.0 - src[i]) : src[i];
-          buf[i] = clamp(Math.pow(clamp(val, 0, 1), con), 0, 1);
-        }
-      } else {
-        loadLibMask(aid);
-        buf.fill(0.18);
-      }
-    } else if (n.type === "warp") {
-      const inc = getIncomingEdge(nodeId, "tex");
-      const src = inc ? evalMask(inc.from, depth + 1) : null;
-      for (let y = 0; y < TEX_SIZE; y++) {
-        const v = y / (TEX_SIZE - 1);
-        for (let x = 0; x < TEX_SIZE; x++) {
-          const u = x / (TEX_SIZE - 1);
-          const dx = (fbm(u * p.freq, v * p.freq, p.seed + sOff, 2) - 0.5) * p.strength;
-          const dy = (fbm(u * p.freq + 3.1, v * p.freq, p.seed + sOff + 2.7, 2) - 0.5) * p.strength;
-          if (src) {
-            const sx = clamp(Math.round((u + dx * p.flow) * (TEX_SIZE - 1)), 0, TEX_SIZE - 1);
-            const sy = clamp(Math.round((v + dy) * (TEX_SIZE - 1)), 0, TEX_SIZE - 1);
-            buf[y * TEX_SIZE + x] = src[sy * TEX_SIZE + sx];
-          } else buf[y * TEX_SIZE + x] = clamp(0.5 + dx * 3.0, 0, 1);
-        }
-      }
-    } else if (n.type === "layer3d") {
-      const inc = getIncomingEdge(nodeId, "tex");
-      const src = inc ? evalMask(inc.from, depth + 1) : null;
-      if (src) buf.set(src);
-      else for (let y = 0; y < TEX_SIZE; y++) {
-        const v = y / (TEX_SIZE - 1);
-        for (let x = 0; x < TEX_SIZE; x++) buf[y * TEX_SIZE + x] = Math.sin((x / (TEX_SIZE - 1)) * Math.PI) * (1 - smoothstep(0.18, 0.45, Math.abs(v - 0.5)));
-      }
-    }
-    maskCache.set(nodeId, buf);
-    return buf;
-  }
-
-  function resolveLayerColor(layerNode) {
-    if (elementId !== "node") {
-      const el = ELEMENTS.find((e) => e.id === elementId);
-      if (el && el.rgb) return el.rgb;
-    }
-    const inc = getIncomingEdge(layerNode.id, "col");
-    if (inc) {
-      const cNode = getNode(inc.from);
-      if (cNode && cNode.type === "color") return hexToRgb(cNode.p.hex);
-    }
-    return hexToRgb(layerNode.p.hex);
+    const res = evalMaskRGBA(graph, nodeId, effectSeed, libMaskCache);
+    if (res) maskCache.set(nodeId, res);
+    return res;
   }
 
   function renderNodeThumbnail(cv, node) {
     if (!cv) return;
-    const ctx = cv.getContext("2d"), w = cv.width, h = cv.height;
+    const ctx = cv.getContext("2d");
+    const w = cv.width, h = cv.height;
     ctx.clearRect(0, 0, w, h);
-    if (node.type === "color") { ctx.fillStyle = node.p.hex || "#8b33f5"; ctx.fillRect(0, 0, w, h); return; }
-    if (node.type === "output3d") {
-      ctx.fillStyle = "rgba(75,141,248,0.14)"; ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = "rgba(230,231,236,0.4)"; ctx.lineWidth = 1.5; ctx.strokeRect(10, 10, w - 20, h - 20);
-      ctx.fillStyle = "#e6e7ec"; ctx.font = "600 10px monospace"; ctx.textAlign = "center";
-      ctx.fillText(getOutputLayers().length + " LAYERS", w / 2, h / 2 + 3);
+
+    if (node.type === "color") {
+      ctx.fillStyle = node.p.hex || "#8b33f5";
+      ctx.fillRect(0, 0, w, h);
       return;
     }
-    const mask = evalMask(node.id);
-    if (!mask) return;
+    if (node.type === "color_ramp") {
+      const grad = ctx.createLinearGradient(0, 0, w, 0);
+      grad.addColorStop(0.0, node.p.darkHex || "#090412");
+      grad.addColorStop(0.38, node.p.midHex || "#4b1f8c");
+      grad.addColorStop(0.75, node.p.brightHex || "#a855f7");
+      grad.addColorStop(1.0, node.p.coreHex || "#ffffff");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+      return;
+    }
+    if (node.type === "erosion") {
+      ctx.fillStyle = "#18181f";
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#e0af68";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      const e = clamp(node.p.erosion ?? 0.35, 0, 1);
+      ctx.moveTo(6, h - 10);
+      ctx.lineTo(6 + (w - 12) * e * 0.6, h - 10);
+      ctx.lineTo(6 + (w - 12) * Math.min(1, e * 0.6 + (node.p.softness ?? 0.12) * 1.4), 10);
+      ctx.lineTo(w - 6, 10);
+      ctx.stroke();
+      ctx.fillStyle = "#c8cbd4";
+      ctx.font = "500 9px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(`ER ${e.toFixed(2)}`, w / 2, h - 22);
+      return;
+    }
+    if (node.type === "particles3d") {
+      ctx.fillStyle = "#16161d";
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = node.p.hex || "#c084fc";
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        const r = 8 + (i % 3) * 7;
+        ctx.beginPath();
+        ctx.arc(w / 2 + Math.cos(a) * r, h / 2 + Math.sin(a) * r, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = "#e6e7ec";
+      ctx.font = "600 9px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(`${Math.round(node.p.count || 0)}`, w / 2, h - 6);
+      return;
+    }
+    if (node.type === "impact_fx") {
+      ctx.fillStyle = "#1a1718";
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#f28b82";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2, 16, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "#f6cfd3";
+      ctx.font = "500 9px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(`BL ${(node.p.bloomStrength ?? 0.65).toFixed(2)}`, w / 2, h / 2 + 3);
+      return;
+    }
+    if (node.type === "output3d") {
+      ctx.fillStyle = "rgba(75,141,248,0.14)";
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "rgba(230,231,236,0.4)";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(10, 10, w - 20, h - 20);
+      ctx.fillStyle = "#e6e7ec";
+      ctx.font = "600 9.5px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(getOutputLayers().length + " LAYERS", w / 2, h / 2 - 2);
+      ctx.fillStyle = "#8cb8ff";
+      ctx.fillText(getEmitters().length + " EMIT", w / 2, h / 2 + 11);
+      return;
+    }
+
+    const maskObj = evalMaskCached(node.id);
+    if (!maskObj || !maskObj.rgba) return;
+    const { rgba, width: mw, height: mh } = maskObj;
     const img = ctx.createImageData(w, h);
-    const col = node.type === "layer3d" ? resolveLayerColor(node) : [0.92, 0.94, 0.98];
+    const col = node.type === "layer3d"
+      ? resolveLayerParams(graph, node, elementId, darkness).brightEdge
+      : [0.92, 0.94, 0.98];
     for (let y = 0; y < h; y++) {
-      const sy = Math.floor((y / h) * TEX_SIZE);
+      const sy = Math.floor((y / h) * mh);
       for (let x = 0; x < w; x++) {
-        const sx = Math.floor((x / w) * TEX_SIZE);
-        const m = mask[sy * TEX_SIZE + sx];
+        const sx = Math.floor((x / w) * mw);
+        const m = rgba[(sy * mw + sx) * 4] / 255;
         const o = (y * w + x) * 4;
         img.data[o] = Math.round(clamp(col[0] * m * 255, 0, 255));
         img.data[o + 1] = Math.round(clamp(col[1] * m * 255, 0, 255));
@@ -1026,17 +914,25 @@
   }
 
   function buildPalette() {
-    [["pal-gen", ["slash_arc", "brush", "noise", "voronoi", "gradient", "lib_tex"]], ["pal-mod", ["warp", "color"]], ["pal-3d", ["layer3d"]]].forEach(([id, keys]) => {
-      const w = $(id); w.innerHTML = "";
+    const groups = [
+      ["pal-gen", ["slash_arc", "brush", "noise", "voronoi", "gradient", "lib_tex"]],
+      ["pal-mod", ["warp", "combine", "color", "color_ramp", "erosion"]],
+      ["pal-3d", ["layer3d", "particles3d", "impact_fx"]],
+    ];
+    for (const [id, keys] of groups) {
+      const w = $(id);
+      w.innerHTML = "";
       for (const k of keys) {
         const d = NODE_DEFS[k];
+        if (!d) continue;
         const b = document.createElement("button");
-        b.type = "button"; b.className = "pal-btn";
+        b.type = "button";
+        b.className = "pal-btn";
         b.innerHTML = `<span class="pal-dot" style="background:${d.color}"></span><span>${d.title}</span>`;
         b.addEventListener("click", () => addNode(k));
         w.appendChild(b);
       }
-    });
+    }
   }
 
   function buildElements() {
@@ -1065,17 +961,44 @@
   }
 
   function renderOutliner() {
-    const wrap = $("outliner-list"); wrap.innerHTML = "";
+    const wrap = $("outliner-list");
+    wrap.innerHTML = "";
     const layers = getOutputLayers();
-    $("outliner-count").textContent = String(layers.length);
+    const emitters = getEmitters();
+    const impactNodes = graph.nodes.filter((n) => n.type === "impact_fx");
+    $("outliner-count").textContent = String(layers.length + emitters.length);
+
     for (const l of layers) {
       const row = document.createElement("div");
       row.className = "out-row" + (l.id === selectedNodeId ? " selected" : "");
-      const col = resolveLayerColor(l);
-      const rgbStr = `rgb(${Math.round(col[0]*255)},${Math.round(col[1]*255)},${Math.round(col[2]*255)})`;
-      row.innerHTML = `<div class="out-row-l"><span class="out-dot" style="background:${rgbStr}"></span><span class="out-name">${l.title || l.id}</span></div><span class="out-tag">${l.p.blend === "alpha" ? "INK" : "ADD"}</span>`;
+      const r = resolveLayerParams(graph, l, elementId, darkness);
+      const col = r.brightEdge;
+      const rgbStr = `rgb(${Math.round(clamp(col[0], 0, 1) * 255)},${Math.round(clamp(col[1], 0, 1) * 255)},${Math.round(clamp(col[2], 0, 1) * 255)})`;
+      row.innerHTML = `<div class="out-row-l"><span class="out-dot" style="background:${rgbStr}"></span><span class="out-name">${l.title || l.id}</span></div><span class="out-tag">${l.p.blend === "alpha" ? "INK" : "HDR"}</span>`;
       row.addEventListener("click", () => {
         selectedNodeId = l.id; selectedEdgeIdx = -1;
+        renderGraphSelection(); renderWires(); renderInspector(); renderTimeline(); renderOutliner();
+      });
+      wrap.appendChild(row);
+    }
+
+    for (const em of emitters) {
+      const row = document.createElement("div");
+      row.className = "out-row" + (em.id === selectedNodeId ? " selected" : "");
+      row.innerHTML = `<div class="out-row-l"><span class="out-dot" style="background:${em.hex}"></span><span class="out-name">${em.title || em.id}</span></div><span class="out-tag">PTC</span>`;
+      row.addEventListener("click", () => {
+        selectedNodeId = em.id; selectedEdgeIdx = -1;
+        renderGraphSelection(); renderWires(); renderInspector(); renderTimeline(); renderOutliner();
+      });
+      wrap.appendChild(row);
+    }
+
+    for (const imp of impactNodes) {
+      const row = document.createElement("div");
+      row.className = "out-row" + (imp.id === selectedNodeId ? " selected" : "");
+      row.innerHTML = `<div class="out-row-l"><span class="out-dot" style="background:#f28b82"></span><span class="out-name">${imp.title || "Impact FX"}</span></div><span class="out-tag">FX</span>`;
+      row.addEventListener("click", () => {
+        selectedNodeId = imp.id; selectedEdgeIdx = -1;
         renderGraphSelection(); renderWires(); renderInspector(); renderTimeline(); renderOutliner();
       });
       wrap.appendChild(row);
@@ -1083,17 +1006,32 @@
   }
 
   function addNode(type) {
-    const d = NODE_DEFS[type]; if (!d) return;
+    const d = NODE_DEFS[type];
+    if (!d) return;
     const id = "n" + (nextId++);
-    const n = { id, type, x: Math.round((-panX + 180) / zoom + (Math.random() - 0.5) * 30), y: Math.round((-panY + 90) / zoom + (Math.random() - 0.5) * 30), p: Object.assign({}, d.defaults) };
+    const n = {
+      id,
+      type,
+      x: Math.round((-panX + 180) / zoom + (Math.random() - 0.5) * 30),
+      y: Math.round((-panY + 90) / zoom + (Math.random() - 0.5) * 30),
+      p: Object.assign({}, d.defaults),
+    };
     if (type === "layer3d") n.title = "Layer " + id;
+    if (type === "particles3d") n.title = "Particles " + id;
+    if (type === "impact_fx") n.title = "Impact FX";
     graph.nodes.push(n);
-    if (type === "layer3d") {
+    if (type === "layer3d" || type === "particles3d" || type === "impact_fx") {
       const out = graph.nodes.find((x) => x.type === "output3d");
       if (out) graph.edges.push({ from: id, to: out.id, port: "tex" });
     }
-    selectedNodeId = id; selectedEdgeIdx = -1;
-    markDirty(); renderGraph(); renderInspector(); renderTimeline(); renderOutliner();
+    selectedNodeId = id;
+    selectedEdgeIdx = -1;
+    ensureGraphAssetsLoaded();
+    markDirty();
+    renderGraph();
+    renderInspector();
+    renderTimeline();
+    renderOutliner();
   }
 
   function markDirty() { maskCache.clear(); graphDirty = true; }
@@ -1108,9 +1046,11 @@
     return `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
   }
   function renderWires() {
-    const svg = $("wire-svg"); svg.innerHTML = "";
+    const svg = $("wire-svg");
+    svg.innerHTML = "";
     graph.edges.forEach((e, idx) => {
-      const a = getNode(e.from), b = getNode(e.to); if (!a || !b) return;
+      const a = getNode(e.from), b = getNode(e.to);
+      if (!a || !b) return;
       const p1 = getPortPos(a, "out"), p2 = getPortPos(b, e.port || "tex");
       const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
       path.setAttribute("d", bezierPath(p1.x, p1.y, p2.x, p2.y));
@@ -1136,14 +1076,21 @@
     renderOutliner();
   }
   function renderGraph() {
-    const layer = $("nodes-layer"); layer.innerHTML = "";
+    const layer = $("nodes-layer");
+    layer.innerHTML = "";
     for (const n of graph.nodes) {
-      const d = NODE_DEFS[n.type];
+      const d = NODE_DEFS[n.type] || { cat: "mod", title: n.type, color: "#7aa2f7", hasInTex: true, hasInCol: false, hasOut: true };
       const card = document.createElement("div");
       card.className = "node-card" + (n.id === selectedNodeId ? " selected" : "");
       card.dataset.id = n.id; card.style.left = n.x + "px"; card.style.top = n.y + "px";
       const label = n.title || d.title;
-      const meta = n.type === "layer3d" ? `${n.p.shape} · ${n.p.blend}` : (n.type === "color" ? n.p.hex : d.cat);
+      let meta = d.cat;
+      if (n.type === "layer3d") meta = `${n.p.shape} | ${n.p.blend}`;
+      else if (n.type === "color") meta = n.p.hex;
+      else if (n.type === "color_ramp") meta = `HDR ${(n.p.hdrBoost ?? 1.6).toFixed(1)}`;
+      else if (n.type === "particles3d") meta = `${n.p.mode} | ${Math.round(n.p.count || 0)}`;
+      else if (n.type === "impact_fx") meta = `bloom ${(n.p.bloomStrength ?? 0.65).toFixed(2)}`;
+      else if (n.type === "lib_tex") meta = (n.p.assetId || "").split("/").pop();
       card.innerHTML = `<div class="node-strip" style="background:${d.color}"></div><div class="node-hdr"><span class="node-hdr-title">${label}</span></div><div class="node-body"><canvas class="node-thumb" width="60" height="60"></canvas><div class="node-meta">${meta}</div></div>`;
       if (d.hasInTex) { const pi = document.createElement("div"); pi.className = "port in in-tex"; pi.addEventListener("pointerup", (ev) => finishWire(ev, n.id, "tex")); card.appendChild(pi); }
       if (d.hasInCol) { const pc = document.createElement("div"); pc.className = "port in in-color"; pc.addEventListener("pointerup", (ev) => finishWire(ev, n.id, "col")); card.appendChild(pc); }
@@ -1207,77 +1154,132 @@
   wrap.addEventListener("wheel", (ev) => {
     ev.preventDefault();
     const r = wrap.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top, prev = zoom;
-    zoom = clamp(zoom * (ev.deltaY < 0 ? 1.08 : 0.92), 0.45, 1.65);
+    zoom = clamp(zoom * (ev.deltaY < 0 ? 1.08 : 0.92), 0.42, 1.65);
     panX = mx - (mx - panX) * (zoom / prev); panY = my - (my - panY) * (zoom / prev);
     applyGraphTransform();
   }, { passive: false });
 
   // ===================== INSPECTOR =====================
-  function addProp(parent, label, val, min, max, step, onChange) {
+  function addProp(parent, label, val, min, max, step, onChange, decimals = 2) {
     const row = document.createElement("div"); row.className = "prop-row";
-    row.innerHTML = `<span class="prop-label">${label}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${val}" /><span class="prop-val">${Number(val).toFixed(2)}</span>`;
+    row.innerHTML = `<span class="prop-label">${label}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${val}" /><span class="prop-val">${Number(val).toFixed(decimals)}</span>`;
     const sl = row.querySelector("input"), vl = row.querySelector(".prop-val");
-    sl.addEventListener("input", () => { const v = parseFloat(sl.value); vl.textContent = v.toFixed(2); onChange(v); });
+    sl.addEventListener("input", () => { const v = parseFloat(sl.value); vl.textContent = v.toFixed(decimals); onChange(v); });
     parent.appendChild(row);
   }
+  function addColorProp(parent, label, hex, onChange) {
+    const r = document.createElement("div"); r.className = "prop-row";
+    r.innerHTML = `<span class="prop-label">${label}</span><input type="color" value="${hex || "#8b33f5"}" /><span class="prop-val">${hex || "#8b33f5"}</span>`;
+    r.querySelector("input").addEventListener("input", (ev) => {
+      const v = ev.target.value;
+      r.querySelector(".prop-val").textContent = v;
+      onChange(v);
+    });
+    parent.appendChild(r);
+  }
+  function addAssetPicker(parent, currentId, defaultCat, onPick) {
+    const box = document.createElement("div");
+    box.className = "picker-box";
+    const row = document.createElement("div");
+    row.className = "insp-grid2";
+    const catSel = document.createElement("select");
+    catSel.className = "ctrl-select";
+    for (const c of ["all", "brushes", "noise", "packed", "particles"]) {
+      const o = document.createElement("option");
+      o.value = c; o.textContent = c === "all" ? "All Cats" : c;
+      if (c === (libFilterCat || defaultCat)) o.selected = true;
+      catSel.appendChild(o);
+    }
+    const searchIn = document.createElement("input");
+    searchIn.type = "text";
+    searchIn.className = "ctrl-text";
+    searchIn.placeholder = "Search assets...";
+    searchIn.value = libSearchQuery;
+    row.appendChild(catSel);
+    row.appendChild(searchIn);
+    box.appendChild(row);
+
+    const listEl = document.createElement("div");
+    listEl.className = "picker-list";
+    box.appendChild(listEl);
+
+    function renderItems() {
+      listEl.innerHTML = "";
+      const kw = libSearchQuery.trim().toLowerCase();
+      let items = libCatalog;
+      if (libFilterCat !== "all") items = items.filter((e) => e.category === libFilterCat);
+      if (kw) items = items.filter((e) => e.id.toLowerCase().includes(kw) || (e.tags || []).some((t) => String(t).toLowerCase().includes(kw)));
+      if (!items.length) {
+        const empty = document.createElement("div");
+        empty.style.cssText = "color:var(--muted);font-size:10px;padding:4px 6px;";
+        empty.textContent = libCatalog.length ? "No matches" : "Loading index.json...";
+        listEl.appendChild(empty);
+        return;
+      }
+      for (const item of items) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "picker-item" + (item.id === currentId ? " active" : "");
+        const shortName = item.id.split("/").pop();
+        btn.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${shortName}</span><span class="picker-cat">${item.category}</span>`;
+        btn.title = item.id;
+        btn.addEventListener("click", () => {
+          onPick(item.id);
+          renderInspector();
+        });
+        listEl.appendChild(btn);
+      }
+    }
+    catSel.addEventListener("change", () => { libFilterCat = catSel.value; renderItems(); });
+    searchIn.addEventListener("input", () => { libSearchQuery = searchIn.value; renderItems(); });
+    renderItems();
+    parent.appendChild(box);
+  }
+
   function renderInspector() {
-    const body = $("insp-body"); body.innerHTML = "";
+    const body = $("insp-body");
+    body.innerHTML = "";
     const n = getNode(selectedNodeId);
-    if (!n) { $("insp-title").textContent = "Inspector"; body.innerHTML = '<div style="color:var(--muted);font-size:10.5px;">เลือกโหนดหรือ Layer เพื่อแก้ไข</div>'; return; }
-    $("insp-title").textContent = n.title || NODE_DEFS[n.type].title;
-    const p = n.p, onMut = () => { markDirty(); refreshThumbs(); renderTimeline(); };
+    if (!n) {
+      $("insp-title").textContent = "Inspector";
+      body.innerHTML = '<div style="color:var(--muted);font-size:10.5px;">Select a node or layer to edit.</div>';
+      return;
+    }
+    $("insp-title").textContent = n.title || (NODE_DEFS[n.type]?.title || n.type);
+    const p = n.p;
+    const onMut = () => { markDirty(); refreshThumbs(); renderTimeline(); };
+
     if (n.type === "slash_arc") {
       addProp(body, "Thickness", p.thickness, 0.06, 0.48, 0.01, (v) => { p.thickness = v; onMut(); });
       addProp(body, "Taper", p.taper, 0.5, 3.0, 0.05, (v) => { p.taper = v; onMut(); });
       addProp(body, "Arc Len", p.arcLen, 0.35, 0.98, 0.01, (v) => { p.arcLen = v; onMut(); });
       addProp(body, "Edge Soft", p.soft, 0.05, 0.85, 0.02, (v) => { p.soft = v; onMut(); });
     } else if (n.type === "brush") {
-      addProp(body, "Streaks", p.streaks, 4, 32, 1, (v) => { p.streaks = v; onMut(); });
+      addProp(body, "Streaks", p.streaks, 4, 32, 1, (v) => { p.streaks = v; onMut(); }, 0);
       addProp(body, "Freq", p.freq, 2.0, 14.0, 0.2, (v) => { p.freq = v; onMut(); });
       addProp(body, "Contrast", p.contrast, 0.6, 2.6, 0.05, (v) => { p.contrast = v; onMut(); });
       addProp(body, "Seed", p.seed, 0.1, 10.0, 0.1, (v) => { p.seed = v; onMut(); });
     } else if (n.type === "noise") {
       addProp(body, "Scale", p.scale, 1.5, 12.0, 0.2, (v) => { p.scale = v; onMut(); });
-      addProp(body, "Octaves", p.octaves, 1, 4, 1, (v) => { p.octaves = v; onMut(); });
+      addProp(body, "Octaves", p.octaves, 1, 4, 1, (v) => { p.octaves = v; onMut(); }, 0);
       addProp(body, "Contrast", p.contrast, 0.6, 2.5, 0.05, (v) => { p.contrast = v; onMut(); });
       addProp(body, "Seed", p.seed, 0.1, 10.0, 0.1, (v) => { p.seed = v; onMut(); });
     } else if (n.type === "voronoi") {
-      addProp(body, "Cells", p.cells, 2, 12, 1, (v) => { p.cells = v; onMut(); });
+      addProp(body, "Cells", p.cells, 2, 12, 1, (v) => { p.cells = v; onMut(); }, 0);
       addProp(body, "Edge", p.edge, 0.06, 0.45, 0.01, (v) => { p.edge = v; onMut(); });
-      addProp(body, "Invert", p.invert, 0, 1, 1, (v) => { p.invert = v; onMut(); });
+      addProp(body, "Invert", p.invert, 0, 1, 1, (v) => { p.invert = v; onMut(); }, 0);
       addProp(body, "Seed", p.seed, 0.1, 10.0, 0.1, (v) => { p.seed = v; onMut(); });
     } else if (n.type === "gradient") {
-      addProp(body, "Mode", p.mode, 0, 1, 1, (v) => { p.mode = v; onMut(); });
+      addProp(body, "Mode", p.mode, 0, 1, 1, (v) => { p.mode = v; onMut(); }, 0);
       addProp(body, "Inner", p.inner, 0.0, 0.8, 0.02, (v) => { p.inner = v; onMut(); });
       addProp(body, "Outer", p.outer, 0.2, 1.0, 0.02, (v) => { p.outer = v; onMut(); });
       addProp(body, "Power", p.power, 0.5, 3.5, 0.05, (v) => { p.power = v; onMut(); });
     } else if (n.type === "lib_tex") {
-      const catSel = document.createElement("select");
-      catSel.className = "ctrl-select";
-      catSel.style.cssText = "width:100%;margin-bottom:5px;";
-      for (const c of ["all", "brushes", "noise", "packed", "particles"]) {
-        const o = document.createElement("option");
-        o.value = c; o.textContent = "Cat: " + c;
-        if (c === libFilterCat) o.selected = true;
-        catSel.appendChild(o);
-      }
-      catSel.addEventListener("change", () => { libFilterCat = catSel.value; renderInspector(); });
-      body.appendChild(catSel);
-
-      const assetSel = document.createElement("select");
-      assetSel.className = "ctrl-select";
-      assetSel.style.cssText = "width:100%;margin-bottom:6px;";
-      const filtered = libFilterCat === "all" ? libCatalog : libCatalog.filter((e) => e.category === libFilterCat);
-      const list = filtered.length > 0 ? filtered : [{ id: p.assetId, category: "fallback" }];
-      for (const item of list) {
-        const o = document.createElement("option");
-        o.value = item.id; o.textContent = item.id;
-        if (item.id === p.assetId) o.selected = true;
-        assetSel.appendChild(o);
-      }
-      assetSel.addEventListener("change", () => { p.assetId = assetSel.value; loadLibMask(p.assetId); onMut(); });
-      body.appendChild(assetSel);
-
+      addAssetPicker(body, p.assetId, "all", (id) => {
+        p.assetId = id;
+        loadLibAsset(id);
+        onMut();
+      });
       const chSel = document.createElement("select");
       chSel.className = "ctrl-select";
       chSel.style.cssText = "width:100%;margin-bottom:6px;";
@@ -1289,49 +1291,130 @@
       }
       chSel.addEventListener("change", () => { p.channel = chSel.value; onMut(); });
       body.appendChild(chSel);
-
-      addProp(body, "Contrast", p.contrast, 0.4, 3.0, 0.05, (v) => { p.contrast = v; onMut(); });
-      addProp(body, "Invert", p.invert, 0, 1, 1, (v) => { p.invert = v; onMut(); });
+      addProp(body, "Contrast", p.contrast ?? 1.0, 0.4, 3.0, 0.05, (v) => { p.contrast = v; onMut(); });
+      addProp(body, "Invert", p.invert ?? 0, 0, 1, 1, (v) => { p.invert = v; onMut(); }, 0);
     } else if (n.type === "warp") {
       addProp(body, "Strength", p.strength, 0.0, 0.5, 0.01, (v) => { p.strength = v; onMut(); });
       addProp(body, "Freq", p.freq, 1.0, 12.0, 0.2, (v) => { p.freq = v; onMut(); });
       addProp(body, "Flow U", p.flow, 0.0, 1.8, 0.05, (v) => { p.flow = v; onMut(); });
       addProp(body, "Seed", p.seed, 0.1, 10.0, 0.1, (v) => { p.seed = v; onMut(); });
+    } else if (n.type === "combine") {
+      const mSel = document.createElement("select");
+      mSel.className = "ctrl-select";
+      mSel.style.cssText = "width:100%;margin-bottom:6px;";
+      for (const m of ["mul", "add", "max", "screen", "sub"]) {
+        const o = document.createElement("option");
+        o.value = m; o.textContent = "Mode: " + m.toUpperCase();
+        if (m === (p.mode || "mul")) o.selected = true;
+        mSel.appendChild(o);
+      }
+      mSel.addEventListener("change", () => { p.mode = mSel.value; onMut(); });
+      body.appendChild(mSel);
+      addProp(body, "Mix", p.mix ?? 0.5, 0.0, 1.0, 0.02, (v) => { p.mix = v; onMut(); });
     } else if (n.type === "color") {
-      const r = document.createElement("div"); r.className = "prop-row";
-      r.innerHTML = `<span class="prop-label">Color</span><input type="color" value="${p.hex}" /><span class="prop-val">${p.hex}</span>`;
-      r.querySelector("input").addEventListener("input", (ev) => { p.hex = ev.target.value; r.querySelector(".prop-val").textContent = p.hex; onMut(); });
-      body.appendChild(r);
-      addProp(body, "Intensity", p.intensity, 0.2, 2.5, 0.05, (v) => { p.intensity = v; onMut(); });
+      addColorProp(body, "Color", p.hex, (v) => { p.hex = v; onMut(); });
+      addProp(body, "Intensity", p.intensity, 0.2, 3.0, 0.05, (v) => { p.intensity = v; onMut(); });
+    } else if (n.type === "color_ramp") {
+      addColorProp(body, "Dark Ink", p.darkHex, (v) => { p.darkHex = v; onMut(); });
+      addColorProp(body, "Mid Tone", p.midHex, (v) => { p.midHex = v; onMut(); });
+      addColorProp(body, "Bright Edge", p.brightHex, (v) => { p.brightHex = v; onMut(); });
+      addColorProp(body, "Hot Core", p.coreHex, (v) => { p.coreHex = v; onMut(); });
+      addProp(body, "Core Bias", p.coreBias ?? 0.45, 0.05, 0.95, 0.02, (v) => { p.coreBias = v; onMut(); });
+      addProp(body, "HDR Boost", p.hdrBoost ?? 2.2, 0.5, 5.0, 0.05, (v) => { p.hdrBoost = v; onMut(); });
+    } else if (n.type === "erosion") {
+      addProp(body, "Erosion", p.erosion ?? 0.35, 0.0, 1.0, 0.01, (v) => { p.erosion = v; onMut(); });
+      addProp(body, "Softness", p.softness ?? 0.12, 0.01, 0.5, 0.01, (v) => { p.softness = v; onMut(); });
+      addProp(body, "Distort", p.distort ?? 0.10, 0.0, 0.6, 0.01, (v) => { p.distort = v; onMut(); });
+      addProp(body, "Scroll U", p.scrollU ?? 0.6, -3.0, 3.0, 0.05, (v) => { p.scrollU = v; onMut(); });
+      addProp(body, "Scroll V", p.scrollV ?? 0.0, -3.0, 3.0, 0.05, (v) => { p.scrollV = v; onMut(); });
+      addProp(body, "Fresnel", p.fresnel ?? 0.4, 0.0, 2.0, 0.05, (v) => { p.fresnel = v; onMut(); });
+      addProp(body, "Fresnel Pow", p.fresnelPow ?? 2.5, 0.5, 6.0, 0.1, (v) => { p.fresnelPow = v; onMut(); });
     } else if (n.type === "layer3d") {
-      const g2 = document.createElement("div"); g2.className = "insp-grid2";
-      g2.innerHTML = `<select class="ctrl-select" id="i-shape"><option value="crescent">crescent</option><option value="swirl">swirl</option><option value="ring">ring</option><option value="glow">glow</option></select><select class="ctrl-select" id="i-blend"><option value="add">add (HDR)</option><option value="alpha">alpha (Ink)</option></select>`;
-      g2.querySelector("#i-shape").value = p.shape; g2.querySelector("#i-blend").value = p.blend;
+      const g2 = document.createElement("div");
+      g2.className = "insp-grid2";
+      g2.innerHTML = `<select class="ctrl-select" id="i-shape">
+        <option value="crescent">crescent</option>
+        <option value="swirl">swirl</option>
+        <option value="ring">ring</option>
+        <option value="glow">glow</option>
+        <option value="dome">dome</option>
+        <option value="cone">cone</option>
+        <option value="arc_bolt">arc_bolt</option>
+      </select>
+      <select class="ctrl-select" id="i-blend">
+        <option value="add">add (HDR)</option>
+        <option value="alpha">alpha (Ink)</option>
+      </select>`;
+      g2.querySelector("#i-shape").value = p.shape;
+      g2.querySelector("#i-blend").value = p.blend;
       g2.querySelector("#i-shape").addEventListener("change", (ev) => { p.shape = ev.target.value; renderGraph(); });
       g2.querySelector("#i-blend").addEventListener("change", (ev) => { p.blend = ev.target.value; renderGraph(); });
       body.appendChild(g2);
-      const cr = document.createElement("div"); cr.className = "prop-row";
-      cr.innerHTML = `<span class="prop-label">Tint</span><input type="color" value="${p.hex}" /><span class="prop-val">${p.hex}</span>`;
-      cr.querySelector("input").addEventListener("input", (ev) => { p.hex = ev.target.value; cr.querySelector(".prop-val").textContent = p.hex; onMut(); });
-      body.appendChild(cr);
-      addProp(body, "Radius", p.radius, 0.5, 2.8, 0.02, (v) => { p.radius = v; });
-      addProp(body, "Width Mul", p.widthMul, 0.3, 1.4, 0.02, (v) => { p.widthMul = v; });
+      addColorProp(body, "Tint", p.hex, (v) => { p.hex = v; onMut(); });
+      addProp(body, "Radius", p.radius, 0.5, 3.0, 0.02, (v) => { p.radius = v; });
+      addProp(body, "Width Mul", p.widthMul, 0.3, 1.5, 0.02, (v) => { p.widthMul = v; });
       addProp(body, "Pitch", p.pitch, -1.57, 1.57, 0.02, (v) => { p.pitch = v; });
       addProp(body, "Roll", p.roll, -1.57, 1.57, 0.02, (v) => { p.roll = v; });
       addProp(body, "Yaw Off", p.yawOff, -3.14, 3.14, 0.02, (v) => { p.yawOff = v; });
+      addProp(body, "Y Off", p.yOff ?? 0, -1.0, 1.0, 0.02, (v) => { p.yOff = v; });
       addProp(body, "Delay (s)", p.delay, 0.0, 0.90, 0.01, (v) => { p.delay = v; renderTimeline(); });
-      addProp(body, "Duration", p.dur, 0.12, 1.15, 0.01, (v) => { p.dur = v; renderTimeline(); });
-      addProp(body, "Intensity", p.intensity, 0.2, 2.5, 0.05, (v) => { p.intensity = v; });
+      addProp(body, "Duration", p.dur, 0.12, 1.20, 0.01, (v) => { p.dur = v; renderTimeline(); });
+      addProp(body, "Intensity", p.intensity, 0.2, 4.0, 0.05, (v) => { p.intensity = v; });
+      addProp(body, "Alpha", p.alpha ?? 1.0, 0.0, 1.0, 0.02, (v) => { p.alpha = v; });
+    } else if (n.type === "particles3d") {
+      const g2 = document.createElement("div");
+      g2.className = "insp-grid2";
+      g2.innerHTML = `<select class="ctrl-select" id="i-pmode">
+        <option value="burst">burst</option>
+        <option value="arc">arc</option>
+        <option value="vortex">vortex</option>
+        <option value="ink_flecks">ink_flecks</option>
+      </select>
+      <select class="ctrl-select" id="i-pblend">
+        <option value="add">add (HDR)</option>
+        <option value="alpha">alpha (Ink)</option>
+      </select>`;
+      g2.querySelector("#i-pmode").value = p.mode || "burst";
+      g2.querySelector("#i-pblend").value = p.blend || "add";
+      g2.querySelector("#i-pmode").addEventListener("change", (ev) => { p.mode = ev.target.value; renderGraph(); });
+      g2.querySelector("#i-pblend").addEventListener("change", (ev) => { p.blend = ev.target.value; renderGraph(); });
+      body.appendChild(g2);
+
+      addAssetPicker(body, p.spriteId, "particles", (id) => {
+        p.spriteId = id;
+        loadLibAsset(id);
+        onMut();
+      });
+
+      addColorProp(body, "Color", p.hex, (v) => { p.hex = v; onMut(); });
+      addProp(body, "Count", p.count ?? 240, 16, 2048, 16, (v) => { p.count = Math.round(v); renderTimeline(); }, 0);
+      addProp(body, "Speed", p.speed ?? 2.8, 0.2, 8.0, 0.1, (v) => { p.speed = v; });
+      addProp(body, "Curl", p.curl ?? 1.4, 0.0, 5.0, 0.1, (v) => { p.curl = v; });
+      addProp(body, "Size", p.size ?? 0.08, 0.01, 0.35, 0.005, (v) => { p.size = v; }, 3);
+      addProp(body, "Stretch", p.stretch ?? 1.6, 0.2, 6.0, 0.1, (v) => { p.stretch = v; });
+      addProp(body, "HDR Boost", p.hdrBoost ?? 2.2, 0.4, 5.0, 0.05, (v) => { p.hdrBoost = v; });
+      addProp(body, "Radius", p.radius ?? 1.2, 0.1, 3.0, 0.05, (v) => { p.radius = v; });
+      addProp(body, "Delay (s)", p.delay ?? 0.0, 0.0, 0.90, 0.01, (v) => { p.delay = v; renderTimeline(); });
+      addProp(body, "Duration", p.dur ?? 0.70, 0.12, 1.20, 0.01, (v) => { p.dur = v; renderTimeline(); });
+    } else if (n.type === "impact_fx") {
+      addProp(body, "Impact Time", p.impactTime ?? 0.18, 0.0, 1.15, 0.01, (v) => { p.impactTime = v; });
+      addProp(body, "Shake Amp", p.shakeAmp ?? 0.12, 0.0, 0.6, 0.01, (v) => { p.shakeAmp = v; });
+      addProp(body, "Flash Amt", p.flashAmt ?? 0.35, 0.0, 1.5, 0.02, (v) => { p.flashAmt = v; });
+      addProp(body, "Chrom Aberr", p.chromAmt ?? 0.012, 0.0, 0.06, 0.001, (v) => { p.chromAmt = v; }, 3);
+      addProp(body, "Bloom Str", p.bloomStrength ?? 0.72, 0.0, 2.0, 0.02, (v) => { p.bloomStrength = v; });
+      addProp(body, "Bloom Thresh", p.bloomThreshold ?? 0.90, 0.1, 2.5, 0.02, (v) => { p.bloomThreshold = v; });
     } else if (n.type === "output3d") {
-      body.innerHTML = `<div style="color:var(--muted);font-size:11px;">Connected: <strong style="color:var(--text);">${getOutputLayers().length}</strong> layers</div>`;
+      body.innerHTML = `<div style="color:var(--muted);font-size:11px;">Layers: <strong style="color:var(--text);">${getOutputLayers().length}</strong> · Emitters: <strong style="color:var(--text);">${getEmitters().length}</strong></div>`;
     }
   }
 
   // ===================== TIMELINE =====================
   let playheadEl = null;
   function renderTimeline() {
-    const wrap = $("tl-tracks"); wrap.innerHTML = "";
+    const wrap = $("tl-tracks");
+    wrap.innerHTML = "";
     const layers = getOutputLayers();
+    const emitters = getEmitters();
     for (const l of layers) {
       const row = document.createElement("div");
       row.className = "tl-row" + (l.id === selectedNodeId ? " selected" : "");
@@ -1342,26 +1425,45 @@
       row.addEventListener("click", () => { selectedNodeId = l.id; renderGraphSelection(); renderInspector(); renderTimeline(); renderOutliner(); });
       wrap.appendChild(row);
     }
-    playheadEl = document.createElement("div"); playheadEl.className = "tl-playhead"; wrap.appendChild(playheadEl);
+    for (const em of emitters) {
+      const row = document.createElement("div");
+      row.className = "tl-row" + (em.id === selectedNodeId ? " selected" : "");
+      const left = clamp(((em.delay || 0) / TL_DUR) * 100, 0, 100);
+      const width = clamp(((em.dur || 0.5) / TL_DUR) * 100, 3, 100 - left);
+      row.innerHTML = `<div class="tl-name">${em.title || em.id}</div><div class="tl-lane"><div class="tl-bar" style="left:${left}%;width:${width}%;background:#6cc490;"></div></div>`;
+      row.addEventListener("click", () => { selectedNodeId = em.id; renderGraphSelection(); renderInspector(); renderTimeline(); renderOutliner(); });
+      wrap.appendChild(row);
+    }
+    playheadEl = document.createElement("div");
+    playheadEl.className = "tl-playhead";
+    wrap.appendChild(playheadEl);
+
+    const pCount = emitters.reduce((s, e) => s + Math.round(e.count || 0), 0);
     const texKB = Math.round((layers.length * TEX_SIZE * TEX_SIZE * 4) / 1024);
-    $("budget-text").textContent = `Layers ${layers.length} · Draw ${layers.length} · Tex ${texKB} KB`;
-    $("budget-flag").textContent = layers.length <= 10 ? "Mobile OK" : "Medium";
-    $("budget-flag").style.color = layers.length <= 10 ? "var(--ok)" : "var(--warn)";
+    $("budget-text").textContent = `Layers ${layers.length} | Particles ${pCount} | Draw ${layers.length + emitters.length} | Tex ${texKB} KB`;
+    const mobileOk = layers.length <= 10 && pCount <= 1200;
+    $("budget-flag").textContent = mobileOk ? "Mobile OK" : "Heavy";
+    $("budget-flag").style.color = mobileOk ? "var(--ok)" : "var(--warn)";
   }
 
   // ===================== ACTIONS =====================
-  $("preset-select").addEventListener("change", (ev) => {
-    activePreset = ev.target.value;
+  function loadPresetInternal(name) {
+    activePreset = BUILTIN_PRESETS.includes(name) ? name : "slash_v6";
     graph = makePresetGraph(activePreset);
+    $("preset-select").value = activePreset;
     const layers = getOutputLayers();
     selectedNodeId = layers[0] ? layers[0].id : (graph.nodes[0]?.id || null);
-    selectedEdgeIdx = -1; playTime = 0.08;
-    markDirty(); renderGraph(); renderInspector(); renderTimeline();
+    selectedEdgeIdx = -1;
+    playTime = 0.22;
+    ensureGraphAssetsLoaded();
+    markDirty();
+    renderGraph();
+    renderInspector();
+    renderTimeline();
     setStatus("Preset: " + activePreset);
-  });
-  $("elem-select").addEventListener("change", (ev) => {
-    elementId = ev.target.value; markDirty(); buildElements(); refreshThumbs();
-  });
+  }
+  $("preset-select").addEventListener("change", (ev) => loadPresetInternal(ev.target.value));
+  $("elem-select").addEventListener("change", (ev) => { elementId = ev.target.value; markDirty(); buildElements(); refreshThumbs(); });
   function applySeed(s) {
     effectSeed = Math.max(0, Math.round(Number(s) || 0));
     $("in-seed").value = String(effectSeed);
@@ -1372,16 +1474,19 @@
   $("btn-rand-seed").addEventListener("click", () => { applySeed(Math.floor(Math.random() * 99999)); setStatus("Seed: " + effectSeed); });
   $("btn-layout").addEventListener("click", () => {
     const cols = { gen: [], mod: [], "3d": [], out: [] };
-    for (const n of graph.nodes) cols[n.type === "output3d" ? "out" : NODE_DEFS[n.type].cat].push(n);
-    const xs = [24, 204, 392, 584];
-    [cols.gen, cols.mod, cols["3d"], cols.out].forEach((list, ci) => list.forEach((n, ri) => { n.x = xs[ci]; n.y = 16 + ri * 120; }));
+    for (const n of graph.nodes) {
+      const cat = n.type === "output3d" ? "out" : (NODE_DEFS[n.type]?.cat || "mod");
+      (cols[cat] || cols.mod).push(n);
+    }
+    const xs = [20, 200, 380, 560];
+    [cols.gen, cols.mod, cols["3d"], cols.out].forEach((list, ci) => list.forEach((n, ri) => { n.x = xs[ci]; n.y = 16 + ri * 116; }));
     renderGraph();
   });
-  $("btn-reset-view").addEventListener("click", () => { panX = 86; panY = 10; zoom = 0.62; applyGraphTransform(); });
+  $("btn-reset-view").addEventListener("click", () => { panX = 56; panY = 10; zoom = 0.58; applyGraphTransform(); });
   $("btn-fs-2").addEventListener("click", () => { $("preview-box").classList.toggle("fullscreen"); resizeCanvas(); });
   $("btn-bg").addEventListener("click", () => { lightBg = !lightBg; });
-  $("btn-replay").addEventListener("click", () => { playTime = 0; playing = true; $("btn-play").textContent = "หยุด"; $("btn-play").classList.add("active"); });
-  $("btn-play").addEventListener("click", () => { playing = !playing; $("btn-play").textContent = playing ? "หยุด" : "เล่น"; $("btn-play").classList.toggle("active", playing); });
+  $("btn-replay").addEventListener("click", () => { playTime = 0; playing = true; $("btn-play").textContent = "Pause"; $("btn-play").classList.add("active"); });
+  $("btn-play").addEventListener("click", () => { playing = !playing; $("btn-play").textContent = playing ? "Pause" : "Play"; $("btn-play").classList.toggle("active", playing); });
   $("btn-loop").addEventListener("click", () => { loopMode = !loopMode; $("btn-loop").classList.toggle("active", loopMode); });
   $("sl-darkness").addEventListener("input", (ev) => { darkness = parseFloat(ev.target.value) || 0; $("val-darkness").textContent = darkness.toFixed(2); });
 
@@ -1398,7 +1503,10 @@
     const n = getNode(selectedNodeId); if (!n || n.type === "output3d") return;
     const id = "n" + (nextId++);
     graph.nodes.push({ id, type: n.type, x: n.x + 24, y: n.y + 24, title: n.title ? (n.title + " Copy") : undefined, p: Object.assign({}, n.p) });
-    if (n.type === "layer3d") { const out = graph.nodes.find((x) => x.type === "output3d"); if (out) graph.edges.push({ from: id, to: out.id, port: "tex" }); }
+    if (n.type === "layer3d" || n.type === "particles3d" || n.type === "impact_fx") {
+      const out = graph.nodes.find((x) => x.type === "output3d");
+      if (out) graph.edges.push({ from: id, to: out.id, port: "tex" });
+    }
     selectedNodeId = id; markDirty(); renderGraph(); renderInspector(); renderTimeline();
   }
   $("btn-del").addEventListener("click", deleteSelected);
@@ -1406,16 +1514,29 @@
   window.addEventListener("keydown", (ev) => {
     if (ev.target && ["INPUT", "TEXTAREA", "SELECT"].includes(ev.target.tagName)) return;
     if (ev.key === "Delete" || ev.key === "Backspace") deleteSelected();
-    else if (ev.code === "Space") { ev.preventDefault(); playing = !playing; $("btn-play").textContent = playing ? "หยุด" : "เล่น"; $("btn-play").classList.toggle("active", playing); }
+    else if (ev.code === "Space") { ev.preventDefault(); playing = !playing; $("btn-play").textContent = playing ? "Pause" : "Play"; $("btn-play").classList.toggle("active", playing); }
     else if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "d") { ev.preventDefault(); duplicateSelected(); }
   });
 
   function exportToramSpecText() {
     const layers = getOutputLayers();
-    return layers.map((l) => {
-      const p = l.p;
-      return `Object.freeze({ hand: "R", yawOff: ${p.yawOff.toFixed(3)}, roll: ${p.roll.toFixed(3)}, pitch: ${p.pitch.toFixed(3)}, spinDir: ${p.spinDir < 0 ? -1 : 1}, radius: ${p.radius.toFixed(2)}, yOff: ${(1.12 + p.yOff).toFixed(2)}, fwdOff: 0.18, shellTier: ${layers.length >= 3 ? 3 : 2}, dur: ${p.dur.toFixed(2)}, widthMul: ${p.widthMul.toFixed(2)}, intensity: ${p.intensity.toFixed(2)} }), // ${l.title || l.id} [seed:${effectSeed}]`;
-    }).join("\n") || "// No layer3d connected to output3d";
+    const emitters = getEmitters();
+    const impact = getImpact();
+    const lines = [];
+    lines.push(`// Toram VFX Studio [preset:${activePreset}] [seed:${effectSeed}] [element:${elementId}]`);
+    lines.push(`const SLASH_SPECS = Object.freeze([`);
+    for (const l of layers) {
+      const r = resolveLayerParams(graph, l, elementId, darkness);
+      lines.push(`  Object.freeze({ hand: "R", shape: "${r.shape}", blend: "${r.blend}", yawOff: ${r.yawOff.toFixed(3)}, roll: ${r.roll.toFixed(3)}, pitch: ${r.pitch.toFixed(3)}, spinDir: ${r.spinDir < 0 ? -1 : 1}, radius: ${r.radius.toFixed(2)}, yOff: ${(1.12 + r.yOff).toFixed(2)}, fwdOff: 0.18, shellTier: ${layers.length >= 3 ? 3 : 2}, delay: ${r.delay.toFixed(2)}, dur: ${r.dur.toFixed(2)}, widthMul: ${r.widthMul.toFixed(2)}, intensity: ${r.intensity.toFixed(2)}, hdrBoost: ${r.hdrBoost.toFixed(2)}, erosion: ${r.erosion.toFixed(2)}, hex: "${r.hex}" }), // ${l.title || l.id}`);
+    }
+    lines.push(`]);`);
+    lines.push(`const VFX_PARTICLES = Object.freeze([`);
+    for (const e of emitters) {
+      lines.push(`  Object.freeze({ id: "${e.id}", mode: "${e.mode}", count: ${Math.round(e.count)}, speed: ${Number(e.speed).toFixed(2)}, curl: ${Number(e.curl).toFixed(2)}, size: ${Number(e.size).toFixed(3)}, stretch: ${Number(e.stretch).toFixed(2)}, blend: "${e.blend}", spriteId: "${e.spriteId}", hex: "${e.hex}", hdrBoost: ${Number(e.hdrBoost).toFixed(2)} }),`);
+    }
+    lines.push(`]);`);
+    lines.push(`const VFX_BLOOM_IMPACT = Object.freeze({ impactTime: ${impact.impactTime.toFixed(3)}, shakeAmp: ${impact.shakeAmp.toFixed(3)}, flashAmt: ${impact.flashAmt.toFixed(3)}, chromAmt: ${impact.chromAmt.toFixed(3)}, bloomStrength: ${impact.bloomStrength.toFixed(2)}, bloomThreshold: ${impact.bloomThreshold.toFixed(2)} });`);
+    return lines.join("\n");
   }
   $("btn-copy-spec").addEventListener("click", () => {
     const txt = exportToramSpecText(); $("export-out").value = txt; $("export-box").style.display = "block";
@@ -1423,25 +1544,25 @@
     setStatus("Copied Toram spec");
   });
   $("btn-export-json").addEventListener("click", () => {
-    const txt = JSON.stringify({ version: 1, preset: activePreset, seed: effectSeed, element: elementId, darkness, graph }, null, 2);
+    const txt = JSON.stringify({ version: 2, preset: activePreset, seed: effectSeed, element: elementId, darkness, graph }, null, 2);
     $("export-out").value = txt; $("export-box").style.display = "block";
     try {
       const blob = new Blob([txt], { type: "application/json" });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement("a"); a.href = url; a.download = "toram_vfx_graph.json";
+      const a = document.createElement("a"); a.href = url; a.download = `${activePreset}_seed${effectSeed}.json`;
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       setStatus("Exported JSON");
     } catch (_e) { setStatus("Copy from Inspector box"); }
   });
 
-  // ===================== WEBGPU 3D RENDERER =====================
+  // ===================== WEBGPU 3D HDR RENDERER =====================
   const canvas = $("vfx-canvas");
   let device = null, ctxGpu = null, fmt = null;
   let hdrTex = null, hdrView = null, depthTex = null, depthView = null;
-  let frameUB = null, layerUBs = [], samp = null;
-  let pipeAdd = null, pipeAlpha = null, pipePost = null, postBGL = null, postBG = null, layerBGL = null, meshes = {};
-  let yaw = 0.55, pitch = 0.34, dist = 4.4, orbit = null;
+  let frameUB = null, layerUBs = [];
+  let layerPipelines = null, meshes = null, particleSys = null, postProc = null;
+  let yaw = 0.55, pitch = 0.34, dist = 5.45, orbit = null;
 
   canvas.addEventListener("pointerdown", (ev) => { orbit = { x: ev.clientX, y: ev.clientY, y0: yaw, p0: pitch }; });
   window.addEventListener("pointermove", (ev) => { if (!orbit) return; yaw = orbit.y0 - (ev.clientX - orbit.x) * 0.008; pitch = clamp(orbit.p0 + (ev.clientY - orbit.y) * 0.008, -0.4, 1.35); });
@@ -1453,7 +1574,7 @@
     return new Float32Array([f / aspect,0,0,0, 0,f,0,0, 0,0,far*nf,-1, 0,0,near*far*nf,0]);
   }
   function mat4LookAt(eye, tgt) {
-    let zx = eye[0]-tgt[0], zy = eye[1]-tgt[1], zz = eye[2]-tgt[2], rl = 1 / Math.hypot(zx, zy, zz);
+    let zx = eye[0]-tgt[0], zy = eye[1]-tgt[1], zz = eye[2]-tgt[2], rl = 1 / (Math.hypot(zx, zy, zz) || 1);
     zx*=rl; zy*=rl; zz*=rl;
     let xx = -zz, xz = zx; rl = 1 / (Math.hypot(xx, 0, xz) || 1); xx*=rl; xz*=rl;
     const yx = zy*xz, yy = zz*xx - zx*xz, yz = -zy*xx;
@@ -1464,190 +1585,247 @@
     for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
     return o;
   }
-  function buildMeshData(shape) {
-    const verts = [], idx = [];
-    if (shape === "crescent") {
-      const segU = 36, segV = 6, a0 = -2.25, a1 = 2.05;
-      for (let i = 0; i <= segU; i++) {
-        const u = i / segU, a = a0 + (a1 - a0) * u, ca = Math.cos(a), sa = Math.sin(a);
-        const rIn = 0.38 + 0.14 * Math.pow(Math.abs(u - 0.5) * 2, 1.4), rOut = 0.96 + 0.04 * Math.sin(u * Math.PI);
-        for (let j = 0; j <= segV; j++) { const v = j / segV, r = lerp(rIn, rOut, v); verts.push(ca*r, Math.sin(u*Math.PI)*0.04, sa*r, u, v); }
-      }
-      for (let i = 0; i < segU; i++) for (let j = 0; j < segV; j++) { const k = i*(segV+1)+j; idx.push(k, k+1, k+segV+1, k+1, k+segV+2, k+segV+1); }
-    } else if (shape === "swirl") {
-      const segU = 40, segV = 8;
-      for (let i = 0; i <= segU; i++) {
-        const u = i / segU, a = u * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
-        for (let j = 0; j <= segV; j++) { const v = j / segV, r = 0.62 + 0.34*Math.sin(v*Math.PI*0.9); verts.push(ca*r, (v-0.5)*1.15, sa*r, u, v); }
-      }
-      for (let i = 0; i < segU; i++) for (let j = 0; j < segV; j++) { const k = i*(segV+1)+j; idx.push(k, k+1, k+segV+1, k+1, k+segV+2, k+segV+1); }
-    } else if (shape === "ring") {
-      const segU = 40;
-      for (let i = 0; i <= segU; i++) { const u = i/segU, a = u*Math.PI*2, ca = Math.cos(a), sa = Math.sin(a); verts.push(ca*0.48, 0, sa*0.48, u, 0, ca, 0, sa, u, 1); }
-      for (let i = 0; i < segU; i++) { const k = i*2; idx.push(k, k+1, k+2, k+1, k+3, k+2); }
-    } else {
-      const segU = 32; verts.push(0, 0, 0, 0.5, 0.5);
-      for (let i = 0; i <= segU; i++) { const a = (i/segU)*Math.PI*2; verts.push(Math.cos(a), 0, Math.sin(a), 0.5+0.5*Math.cos(a), 0.5+0.5*Math.sin(a)); }
-      for (let i = 1; i <= segU; i++) idx.push(0, i, i+1);
-    }
-    const vbo = device.createBuffer({ size: verts.length*4, usage: GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST });
-    device.queue.writeBuffer(vbo, 0, new Float32Array(verts));
-    const ibo = device.createBuffer({ size: idx.length*2, usage: GPUBufferUsage.INDEX|GPUBufferUsage.COPY_DST });
-    device.queue.writeBuffer(ibo, 0, new Uint16Array(idx));
-    return { vbo, ibo, count: idx.length };
-  }
+
   function createHdrTargets(w, h) {
-    if (hdrTex) hdrTex.destroy(); if (depthTex) depthTex.destroy();
-    hdrTex = device.createTexture({ size: [w, h], format: "rgba16float", usage: GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.TEXTURE_BINDING });
+    if (hdrTex) hdrTex.destroy();
+    if (depthTex) depthTex.destroy();
+    hdrTex = device.createTexture({
+      size: [w, h],
+      format: "rgba16float",
+      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
+    });
     hdrView = hdrTex.createView();
-    depthTex = device.createTexture({ size: [w, h], format: "depth24plus", usage: GPUTextureUsage.RENDER_ATTACHMENT });
+    depthTex = device.createTexture({
+      size: [w, h],
+      format: "depth24plus",
+      usage: GPUTextureUsage.RENDER_ATTACHMENT,
+    });
     depthView = depthTex.createView();
-    postBG = device.createBindGroup({ layout: postBGL, entries: [{ binding: 0, resource: hdrView }, { binding: 1, resource: samp }] });
+    if (postProc) postProc.resize(w, h);
   }
+
   function resizeCanvas() {
     if (!device) return;
-    const box = $("preview-box"), dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = Math.max(2, Math.floor(box.clientWidth * dpr)), h = Math.max(2, Math.floor(box.clientHeight * dpr));
-    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; createHdrTargets(w, h); }
+    const box = $("preview-box");
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(2, Math.floor(box.clientWidth * dpr));
+    const h = Math.max(2, Math.floor(box.clientHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+      createHdrTargets(w, h);
+    }
   }
+
   function uploadLayerTex(l) {
+    const evalRes = evalMaskCached(l.id);
+    const w = evalRes ? evalRes.width : TEX_SIZE;
+    const h = evalRes ? evalRes.height : TEX_SIZE;
+    const isPacked = evalRes ? Boolean(evalRes.isPacked) : false;
+
     let e = gpuTexCache.get(l.id);
-    if (!e) {
-      const tex = device.createTexture({ size: [TEX_SIZE, TEX_SIZE], format: "rgba8unorm", usage: GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST });
-      e = { tex, view: tex.createView(), data: new Uint8Array(TEX_SIZE*TEX_SIZE*4) };
+    if (!e || e.width !== w || e.height !== h) {
+      if (e && e.tex) e.tex.destroy();
+      const tex = device.createTexture({
+        size: [w, h],
+        format: "rgba8unorm",
+        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+      });
+      e = { tex, view: tex.createView(), width: w, height: h, isPacked };
       gpuTexCache.set(l.id, e);
     }
-    const m = evalMask(l.id), d = e.data;
-    for (let i = 0; i < TEX_SIZE*TEX_SIZE; i++) { const v = Math.round(clamp(m ? m[i] : 0, 0, 1)*255); d[i*4]=v; d[i*4+1]=v; d[i*4+2]=v; d[i*4+3]=255; }
-    device.queue.writeTexture({ texture: e.tex }, d, { bytesPerRow: TEX_SIZE*4 }, [TEX_SIZE, TEX_SIZE]);
+    e.isPacked = isPacked;
+    if (evalRes && evalRes.rgba) {
+      device.queue.writeTexture(
+        { texture: e.tex },
+        evalRes.rgba,
+        { bytesPerRow: w * 4, rowsPerImage: h },
+        [w, h]
+      );
+    }
     return e;
   }
 
-  const LAYER_WGSL = /* wgsl */`
-    struct FrameUni { viewProj : mat4x4<f32>, timeBg : vec4<f32> };
-    struct LayerUni { colorInt : vec4<f32>, params0 : vec4<f32>, params1 : vec4<f32>, params2 : vec4<f32> };
-    @group(0) @binding(0) var<uniform> uFrame : FrameUni;
-    @group(0) @binding(1) var<uniform> uLayer : LayerUni;
-    @group(0) @binding(2) var maskTex : texture_2d<f32>;
-    @group(0) @binding(3) var maskSamp : sampler;
-    struct VOut { @builtin(position) pos : vec4<f32>, @location(0) uv : vec2<f32> };
-    fn rotX(p : vec3<f32>, a : f32) -> vec3<f32> { let c=cos(a); let s=sin(a); return vec3<f32>(p.x, p.y*c-p.z*s, p.y*s+p.z*c); }
-    fn rotY(p : vec3<f32>, a : f32) -> vec3<f32> { let c=cos(a); let s=sin(a); return vec3<f32>(p.x*c+p.z*s, p.y, -p.x*s+p.z*c); }
-    fn rotZ(p : vec3<f32>, a : f32) -> vec3<f32> { let c=cos(a); let s=sin(a); return vec3<f32>(p.x*c-p.y*s, p.x*s+p.y*c, p.z); }
-    @vertex fn vsMain(@location(0) pos : vec3<f32>, @location(1) uv : vec2<f32>) -> VOut {
-      var o : VOut; let life = uLayer.params0.z; let spin = uLayer.params0.w; let shapeId = uLayer.params2.w;
-      let twist = select(life * 2.2 * spin, (life * 1.4 - 0.5) * spin, shapeId < 0.5);
-      var p = pos * uLayer.params0.x;
-      if (shapeId < 0.5) { p = p * vec3<f32>(1.0, 1.0, 0.72 + 0.35 * uLayer.params0.y); }
-      p = rotY(p, twist); p = rotX(p, uLayer.params1.z); p = rotZ(p, uLayer.params1.y); p = rotY(p, uLayer.params1.x);
-      p.y += uLayer.params1.w; o.pos = uFrame.viewProj * vec4<f32>(p, 1.0); o.uv = uv; return o;
-    }
-    @fragment fn fsMain(in : VOut) -> @location(0) vec4<f32> {
-      let life = clamp(uLayer.params0.z, 0.0, 1.0);
-      let env = smoothstep(0.0, 0.14, life) * (1.0 - smoothstep(0.62, 1.0, life));
-      let shapeId = uLayer.params2.w;
-      let scrollU = in.uv.x - life * select(0.9, 0.45, shapeId < 0.5);
-      let m = textureSampleLevel(maskTex, maskSamp, vec2<f32>(fract(scrollU), in.uv.y), 0.0).r;
-      var win = 1.0;
-      if (shapeId < 0.5) {
-        let head = smoothstep(0.0, 0.25, life) * 1.15; let tail = smoothstep(0.28, 1.0, life) * 0.95;
-        win = (1.0 - smoothstep(head - 0.18, head + 0.04, in.uv.x)) * smoothstep(tail - 0.22, tail + 0.06, in.uv.x);
-      } else if (shapeId > 2.5) { win = pow(max(0.0, 1.0 - length(in.uv - vec2<f32>(0.5)) * 2.0), 1.8); }
-      let a = clamp(m * win * env * uLayer.params2.x, 0.0, 1.0);
-      if (a < 0.008) { discard; }
-      let baseCol = uLayer.colorInt.rgb;
-      let hdrCol = mix(baseCol, vec3<f32>(1.0, 0.96, 1.0), smoothstep(0.58, 0.96, m) * 0.72) * uLayer.colorInt.w;
-      let inkCol = mix(baseCol * 0.22, vec3<f32>(0.02, 0.015, 0.03), 0.65 + uLayer.params2.z * 0.35);
-      return vec4<f32>(select(hdrCol, inkCol, uLayer.params2.y > 0.5) * a, a);
-    }
-  `;
-  const POST_WGSL = /* wgsl */`
-    @group(0) @binding(0) var hdrTex : texture_2d<f32>;
-    @group(0) @binding(1) var hdrSamp : sampler;
-    struct VOut { @builtin(position) pos : vec4<f32>, @location(0) uv : vec2<f32> };
-    @vertex fn vsMain(@builtin(vertex_index) vid : u32) -> VOut {
-      var o : VOut; let x = f32((vid << 1u) & 2u); let y = f32(vid & 2u);
-      o.pos = vec4<f32>(x * 2.0 - 1.0, 1.0 - y * 2.0, 0.0, 1.0); o.uv = vec2<f32>(x, y); return o;
-    }
-    fn aces(x : vec3<f32>) -> vec3<f32> { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), vec3<f32>(0.0), vec3<f32>(1.0)); }
-    @fragment fn fsMain(in : VOut) -> @location(0) vec4<f32> {
-      let c = textureSampleLevel(hdrTex, hdrSamp, in.uv, 0.0).rgb;
-      let t = vec2<f32>(0.0045, 0.0065);
-      let b = textureSampleLevel(hdrTex, hdrSamp, in.uv + vec2<f32>(t.x,0.0), 0.0).rgb + textureSampleLevel(hdrTex, hdrSamp, in.uv - vec2<f32>(t.x,0.0), 0.0).rgb + textureSampleLevel(hdrTex, hdrSamp, in.uv + vec2<f32>(0.0,t.y), 0.0).rgb + textureSampleLevel(hdrTex, hdrSamp, in.uv - vec2<f32>(0.0,t.y), 0.0).rgb;
-      return vec4<f32>(pow(aces(c + max(b * 0.25 - vec3<f32>(0.65), vec3<f32>(0.0)) * 0.36), vec3<f32>(1.0 / 2.2)), 1.0);
-    }
-  `;
-
   async function initGpu() {
-    if (!navigator.gpu) throw new Error("WebGPU not supported");
+    if (!navigator.gpu) throw new Error("WebGPU not supported in this browser");
     const adapter = await navigator.gpu.requestAdapter();
-    if (!adapter) throw new Error("No WebGPU adapter");
+    if (!adapter) throw new Error("No WebGPU adapter available");
     device = await adapter.requestDevice();
-    device.addEventListener("uncapturederror", (ev) => { const b = $("err-banner"); b.style.display = "block"; b.textContent = "WebGPU Error: " + (ev.error?.message || String(ev.error)); });
-    ctxGpu = canvas.getContext("webgpu"); fmt = navigator.gpu.getPreferredCanvasFormat();
+    device.addEventListener("uncapturederror", (ev) => {
+      const msg = ev.error ? (ev.error.message || String(ev.error)) : "WebGPU uncaptured error";
+      gpuErrors.push(msg);
+      if (gpuErrors.length > 32) gpuErrors.shift();
+      const b = $("err-banner");
+      b.style.display = "block";
+      b.textContent = "WebGPU Error: " + msg;
+    });
+    ctxGpu = canvas.getContext("webgpu");
+    fmt = navigator.gpu.getPreferredCanvasFormat();
     ctxGpu.configure({ device, format: fmt, alphaMode: "opaque" });
-    samp = device.createSampler({ magFilter: "linear", minFilter: "linear", addressModeU: "repeat", addressModeV: "clamp-to-edge" });
-    frameUB = device.createBuffer({ size: 80, usage: GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST });
-    layerBGL = device.createBindGroupLayout({ entries: [
-      { binding: 0, visibility: GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT, buffer: { type: "uniform" } },
-      { binding: 1, visibility: GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT, buffer: { type: "uniform" } },
-      { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: "float" } },
-      { binding: 3, visibility: GPUShaderStage.FRAGMENT, sampler: { type: "filtering" } },
-    ]});
-    postBGL = device.createBindGroupLayout({ entries: [
-      { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: "float" } },
-      { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: { type: "filtering" } },
-    ]});
-    const lm = device.createShaderModule({ code: LAYER_WGSL }), pm = device.createShaderModule({ code: POST_WGSL });
-    const vBuf = [{ arrayStride: 20, attributes: [{ shaderLocation: 0, offset: 0, format: "float32x3" }, { shaderLocation: 1, offset: 12, format: "float32x2" }] }];
-    const base = { layout: device.createPipelineLayout({ bindGroupLayouts: [layerBGL] }), vertex: { module: lm, entryPoint: "vsMain", buffers: vBuf }, primitive: { topology: "triangle-list", cullMode: "none" }, depthStencil: { format: "depth24plus", depthWriteEnabled: false, depthCompare: "less-equal" } };
-    pipeAdd = device.createRenderPipeline({ ...base, fragment: { module: lm, entryPoint: "fsMain", targets: [{ format: "rgba16float", blend: { color: { srcFactor: "one", dstFactor: "one" }, alpha: { srcFactor: "one", dstFactor: "one" } } }] } });
-    pipeAlpha = device.createRenderPipeline({ ...base, fragment: { module: lm, entryPoint: "fsMain", targets: [{ format: "rgba16float", blend: { color: { srcFactor: "one", dstFactor: "one-minus-src-alpha" }, alpha: { srcFactor: "one", dstFactor: "one-minus-src-alpha" } } }] } });
-    pipePost = device.createRenderPipeline({ layout: device.createPipelineLayout({ bindGroupLayouts: [postBGL] }), vertex: { module: pm, entryPoint: "vsMain" }, fragment: { module: pm, entryPoint: "fsMain", targets: [{ format: fmt }] }, primitive: { topology: "triangle-list" } });
-    meshes.crescent = buildMeshData("crescent"); meshes.swirl = buildMeshData("swirl"); meshes.ring = buildMeshData("ring"); meshes.glow = buildMeshData("glow");
-    resizeCanvas(); $("gpu-cap").textContent = "WebGPU HDR";
+
+    frameUB = device.createBuffer({ size: FRAME_UNI_BYTES, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    layerPipelines = createLayerPipelines(device, "rgba16float", "depth24plus");
+    meshes = buildAllMeshes(device);
+    particleSys = createParticleSystem(device, "rgba16float", "depth24plus");
+    postProc = createPostProcess(device, fmt);
+
+    resizeCanvas();
+    ensureGraphAssetsLoaded();
+    $("gpu-cap").textContent = "WebGPU HDR";
   }
 
   let lastTs = performance.now();
-  const shapeToId = { crescent: 0, swirl: 1, ring: 2, glow: 3 };
-  const frameBuf = new Float32Array(20), layerBuf = new Float32Array(16);
+  let lastBadgeTs = 0;
+  const frameBuf = new Float32Array(FRAME_UNI_BYTES / 4);
+  const layerBuf = new Float32Array(LAYER_UNI_BYTES / 4);
+  const camRight = new Float32Array(3);
+  const camUp = new Float32Array(3);
 
   function frame(ts) {
-    const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) * 0.001)); lastTs = ts;
+    const rawDtMs = Math.max(0.1, ts - lastTs);
+    lastTs = ts;
+    frameMsSmooth = frameMsSmooth * 0.9 + rawDtMs * 0.1;
+    fpsSmooth = frameMsSmooth > 0 ? (1000 / frameMsSmooth) : 0;
+    const dt = Math.min(0.05, Math.max(0.001, rawDtMs * 0.001));
+
+    if (ts - lastBadgeTs > 250) {
+      lastBadgeTs = ts;
+      $("fps-badge").textContent = `${Math.round(fpsSmooth)} fps`;
+    }
+
     if (playing) {
       playTime += dt;
-      if (playTime >= TL_DUR) { if (loopMode) playTime %= TL_DUR; else { playTime = TL_DUR; playing = false; $("btn-play").textContent = "เล่น"; $("btn-play").classList.remove("active"); } }
+      if (playTime >= TL_DUR) {
+        if (loopMode) playTime %= TL_DUR;
+        else { playTime = TL_DUR; playing = false; $("btn-play").textContent = "Play"; $("btn-play").classList.remove("active"); }
+      }
     }
     if (playheadEl) playheadEl.style.left = `calc(104px + (100% - 104px) * ${clamp(playTime / TL_DUR, 0, 1)})`;
 
-    if (device && hdrView) {
+    if (device && hdrView && layerPipelines && meshes && postProc) {
       resizeCanvas();
       const layers = getOutputLayers();
-      if (graphDirty) { for (const l of layers) uploadLayerTex(l); graphDirty = false; }
-      const eye = [Math.sin(yaw)*Math.cos(pitch)*dist, Math.sin(pitch)*dist + 0.1, Math.cos(yaw)*Math.cos(pitch)*dist];
-      frameBuf.set(mat4Mul(mat4Perspective(0.75, canvas.width/Math.max(1, canvas.height), 0.1, 40.0), mat4LookAt(eye, [0,0,0])), 0);
-      frameBuf[16] = playTime; device.queue.writeBuffer(frameUB, 0, frameBuf);
-      const bg = lightBg ? [0.72, 0.75, 0.80, 1] : [0.025, 0.026, 0.032, 1];
+      const emitters = getEmitters();
+      const impact = getImpact();
+
+      if (graphDirty) {
+        for (const l of layers) uploadLayerTex(l);
+        graphDirty = false;
+      }
+
+      const impactParams = {
+        bloomStrength: impact.bloomStrength,
+        bloomThreshold: impact.bloomThreshold,
+        bloomKnee: impact.bloomKnee ?? 0.35,
+        impactTime: impact.impactTime,
+        shakeAmp: impact.shakeAmp,
+        flashAmt: impact.flashAmt,
+        chromAmt: impact.chromAmt,
+        playTime,
+        lightBg: lightBg ? 1 : 0,
+      };
+      const shake = postProc.getCameraShakeOffset(playTime, impactParams);
+      const eye = [
+        Math.sin(yaw) * Math.cos(pitch) * dist + shake[0],
+        Math.sin(pitch) * dist + 0.12 + shake[1],
+        Math.cos(yaw) * Math.cos(pitch) * dist + shake[2],
+      ];
+      const view = mat4LookAt(eye, [0, 0, 0]);
+      const proj = mat4Perspective(0.75, canvas.width / Math.max(1, canvas.height), 0.1, 40.0);
+      const viewProj = mat4Mul(proj, view);
+
+      camRight[0] = view[0]; camRight[1] = view[4]; camRight[2] = view[8];
+      camUp[0] = view[1]; camUp[1] = view[5]; camUp[2] = view[9];
+
+      frameBuf.set(viewProj, 0);
+      frameBuf[16] = eye[0]; frameBuf[17] = eye[1]; frameBuf[18] = eye[2]; frameBuf[19] = 1.0;
+      frameBuf[20] = playTime; frameBuf[21] = lightBg ? 1.0 : 0.0; frameBuf[22] = effectSeed; frameBuf[23] = darkness;
+      device.queue.writeBuffer(frameUB, 0, frameBuf);
+
+      const bg = lightBg ? [0.72, 0.75, 0.80, 1] : [0.022, 0.023, 0.030, 1];
       const enc = device.createCommandEncoder();
-      const rp = enc.beginRenderPass({ colorAttachments: [{ view: hdrView, loadOp: "clear", storeOp: "store", clearValue: { r: bg[0], g: bg[1], b: bg[2], a: 1 } }], depthStencilAttachment: { view: depthView, depthLoadOp: "clear", depthStoreOp: "store", depthClearValue: 1.0 } });
+
+      // Compute pass BEFORE render pass
+      if (particleSys && emitters.length > 0) {
+        particleSys.prepare(enc, dt, playTime, effectSeed, emitters);
+      }
+
+      const rp = enc.beginRenderPass({
+        colorAttachments: [{
+          view: hdrView,
+          loadOp: "clear",
+          storeOp: "store",
+          clearValue: { r: bg[0], g: bg[1], b: bg[2], a: 1 },
+        }],
+        depthStencilAttachment: {
+          view: depthView,
+          depthLoadOp: "clear",
+          depthStoreOp: "store",
+          depthClearValue: 1.0,
+        },
+      });
+
       const sorted = layers.slice().sort((a, b) => (a.p.blend === "alpha" ? -1 : 1) - (b.p.blend === "alpha" ? -1 : 1));
       sorted.forEach((l, li) => {
-        const life = (playTime - l.p.delay) / Math.max(0.05, l.p.dur); if (life < 0 || life > 1) return;
-        const m = meshes[l.p.shape] || meshes.crescent, te = gpuTexCache.get(l.id) || uploadLayerTex(l);
-        while (layerUBs.length <= li) layerUBs.push(device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST }));
-        const ub = layerUBs[li], col = resolveLayerColor(l);
-        layerBuf[0]=col[0]; layerBuf[1]=col[1]; layerBuf[2]=col[2]; layerBuf[3]=l.p.intensity;
-        layerBuf[4]=l.p.radius; layerBuf[5]=l.p.widthMul; layerBuf[6]=life; layerBuf[7]=l.p.spinDir<0?-1:1;
-        layerBuf[8]=l.p.yawOff; layerBuf[9]=l.p.roll; layerBuf[10]=l.p.pitch; layerBuf[11]=l.p.yOff;
-        layerBuf[12]=l.p.alpha; layerBuf[13]=l.p.blend==="alpha"?1:0; layerBuf[14]=darkness; layerBuf[15]=shapeToId[l.p.shape]??0;
+        const r = resolveLayerParams(graph, l, elementId, darkness);
+        const life = (playTime - r.delay) / Math.max(0.05, r.dur);
+        if (life < 0 || life > 1) return;
+        const m = meshes[r.shape] || meshes.crescent;
+        const te = gpuTexCache.get(l.id) || uploadLayerTex(l);
+        while (layerUBs.length <= li) {
+          layerUBs.push(device.createBuffer({ size: LAYER_UNI_BYTES, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }));
+        }
+        const ub = layerUBs[li];
+
+        // color0 (darkInk.rgb, hdrBoost)
+        layerBuf[0] = r.darkInk[0]; layerBuf[1] = r.darkInk[1]; layerBuf[2] = r.darkInk[2]; layerBuf[3] = r.hdrBoost;
+        // color1 (midTone.rgb, rampMode)
+        layerBuf[4] = r.midTone[0]; layerBuf[5] = r.midTone[1]; layerBuf[6] = r.midTone[2]; layerBuf[7] = r.rampMode;
+        // color2 (brightEdge.rgb, coreBias)
+        layerBuf[8] = r.brightEdge[0]; layerBuf[9] = r.brightEdge[1]; layerBuf[10] = r.brightEdge[2]; layerBuf[11] = r.coreBias;
+        // color3 (hotCore.rgb, alpha)
+        layerBuf[12] = r.hotCore[0]; layerBuf[13] = r.hotCore[1]; layerBuf[14] = r.hotCore[2]; layerBuf[15] = r.alpha;
+        // params0 (radius, widthMul, life, spinDir)
+        layerBuf[16] = r.radius; layerBuf[17] = r.widthMul; layerBuf[18] = life; layerBuf[19] = r.spinDir;
+        // params1 (yawOff, roll, pitch, yOff)
+        layerBuf[20] = r.yawOff; layerBuf[21] = r.roll; layerBuf[22] = r.pitch; layerBuf[23] = r.yOff;
+        // params2 (erosion, erosionSoft, distort, shapeId)
+        layerBuf[24] = r.erosion; layerBuf[25] = r.erosionSoft; layerBuf[26] = r.distort; layerBuf[27] = r.shapeId;
+        // params3 (scrollU, scrollV, fresnelPow, fresnelAmt)
+        layerBuf[28] = r.scrollU; layerBuf[29] = r.scrollV; layerBuf[30] = r.fresnelPow; layerBuf[31] = r.fresnelAmt;
+        // params4 (blendMode, darkness, packedMode, groundFade)
+        layerBuf[32] = r.blendMode; layerBuf[33] = r.darkness; layerBuf[34] = te.isPacked ? 1.0 : 0.0; layerBuf[35] = r.groundFade;
+        // params5 (seed, playTime, uvScaleU, uvScaleV)
+        layerBuf[36] = effectSeed * 0.001; layerBuf[37] = playTime; layerBuf[38] = r.uvScaleU; layerBuf[39] = r.uvScaleV;
+
         device.queue.writeBuffer(ub, 0, layerBuf);
-        rp.setPipeline(l.p.blend === "alpha" ? pipeAlpha : pipeAdd);
-        rp.setBindGroup(0, device.createBindGroup({ layout: layerBGL, entries: [{ binding: 0, resource: { buffer: frameUB } }, { binding: 1, resource: { buffer: ub } }, { binding: 2, resource: te.view }, { binding: 3, resource: samp }] }));
-        rp.setVertexBuffer(0, m.vbo); rp.setIndexBuffer(m.ibo, "uint16"); rp.drawIndexed(m.count);
+        rp.setPipeline(r.blendMode > 0.5 ? layerPipelines.pipeAlpha : layerPipelines.pipeAdd);
+        const samp = (r.shape === "swirl" || r.shape === "ring" || r.shape === "dome" || r.shape === "cone")
+          ? layerPipelines.sampRepeat
+          : layerPipelines.sampClamp;
+        const bgLayer = device.createBindGroup({
+          layout: layerPipelines.layerBGL,
+          entries: [
+            { binding: 0, resource: { buffer: frameUB } },
+            { binding: 1, resource: { buffer: ub } },
+            { binding: 2, resource: te.view },
+            { binding: 3, resource: samp },
+          ],
+        });
+        rp.setBindGroup(0, bgLayer);
+        rp.setVertexBuffer(0, m.vb);
+        rp.setIndexBuffer(m.ib, "uint16");
+        rp.drawIndexed(m.count);
       });
+
+      if (particleSys && emitters.length > 0) {
+        particleSys.draw(rp, viewProj, camRight, camUp, emitters);
+      }
+
       rp.end();
-      const pr = enc.beginRenderPass({ colorAttachments: [{ view: ctxGpu.getCurrentTexture().createView(), loadOp: "clear", storeOp: "store", clearValue: { r: 0.05, g: 0.05, b: 0.06, a: 1 } }] });
-      pr.setPipeline(pipePost); pr.setBindGroup(0, postBG); pr.draw(3); pr.end();
+
+      const outView = ctxGpu.getCurrentTexture().createView();
+      postProc.render(enc, hdrView, outView, impactParams);
       device.queue.submit([enc.finish()]);
     }
     requestAnimationFrame(frame);
@@ -1656,53 +1834,131 @@
   // ===================== AGENT API & BOOT =====================
   function getBudget() {
     const layers = getOutputLayers();
-    return { layers: layers.length, drawCalls: layers.length, texKB: Math.round((layers.length*TEX_SIZE*TEX_SIZE*4)/1024), mobileOk: layers.length <= 10, nodes: graph.nodes.length, edges: graph.edges.length };
+    const emitters = getEmitters();
+    const pCount = emitters.reduce((s, e) => s + Math.round(e.count || 0), 0);
+    return {
+      layers: layers.length,
+      emitters: emitters.length,
+      particleCount: pCount,
+      drawCalls: layers.length + emitters.length,
+      texKB: Math.round((layers.length * TEX_SIZE * TEX_SIZE * 4) / 1024),
+      mobileOk: layers.length <= 10 && pCount <= 1200,
+      nodes: graph.nodes.length,
+      edges: graph.edges.length,
+    };
+  }
+  function getStats() {
+    const layers = getOutputLayers();
+    const pCount = particleSys ? particleSys.getActiveCount() : getEmitters().reduce((s, e) => s + Math.round(e.count || 0), 0);
+    return {
+      fps: Math.round(fpsSmooth * 10) / 10,
+      frameMs: Math.round(frameMsSmooth * 100) / 100,
+      particleCount: pCount,
+      layerCount: layers.length,
+      gpuErrors: gpuErrors.slice(),
+      activePreset,
+      seed: effectSeed,
+    };
   }
   function loadStateObj(obj) {
     if (!obj || typeof obj !== "object") return false;
-    if (obj.graph && Array.isArray(obj.graph.nodes) && Array.isArray(obj.graph.edges)) { graph = obj.graph; if (obj.preset) activePreset = String(obj.preset); }
-    else if (obj.preset) { activePreset = String(obj.preset); graph = makePresetGraph(activePreset); }
+    if (obj.graph && Array.isArray(obj.graph.nodes) && Array.isArray(obj.graph.edges)) {
+      graph = obj.graph;
+      if (obj.preset) activePreset = String(obj.preset);
+    } else if (obj.preset) {
+      activePreset = BUILTIN_PRESETS.includes(obj.preset) ? obj.preset : "slash_v6";
+      graph = makePresetGraph(activePreset);
+    }
     if (Number.isFinite(obj.seed)) effectSeed = Math.max(0, Math.round(obj.seed));
     if (obj.element && ELEMENTS.some((e) => e.id === obj.element)) elementId = obj.element;
     if (Number.isFinite(obj.darkness)) darkness = clamp(obj.darkness, 0, 1);
     $("preset-select").value = activePreset;
     $("in-seed").value = String(effectSeed);
-    $("sl-darkness").value = String(darkness); $("val-darkness").textContent = darkness.toFixed(2);
+    $("sl-darkness").value = String(darkness);
+    $("val-darkness").textContent = darkness.toFixed(2);
     const layers = getOutputLayers();
-    selectedNodeId = layers[0] ? layers[0].id : (graph.nodes[0]?.id || null); selectedEdgeIdx = -1;
-    markDirty(); buildElements(); renderGraph(); renderInspector(); renderTimeline();
+    selectedNodeId = layers[0] ? layers[0].id : (graph.nodes[0]?.id || null);
+    selectedEdgeIdx = -1;
+    ensureGraphAssetsLoaded();
+    markDirty();
+    buildElements();
+    renderGraph();
+    renderInspector();
+    renderTimeline();
     return true;
   }
+
   window.__VFX_STUDIO__ = {
     loadState: loadStateObj,
-    getState: () => ({ version: 1, preset: activePreset, seed: effectSeed, element: elementId, darkness, graph }),
-    setPreset(name) { return loadStateObj({ preset: name, seed: effectSeed }); },
+    getState: () => ({ version: 2, preset: activePreset, seed: effectSeed, element: elementId, darkness, graph }),
+    loadPreset(name) { loadPresetInternal(name); return activePreset; },
+    setPreset(name) { loadPresetInternal(name); return activePreset; },
     setSeed(s) { applySeed(s); return effectSeed; },
     setElement(id) { if (ELEMENTS.some((e) => e.id === id)) { elementId = id; markDirty(); buildElements(); refreshThumbs(); } return elementId; },
-    setDarkness(d) { darkness = clamp(Number(d)||0, 0, 1); $("sl-darkness").value = String(darkness); $("val-darkness").textContent = darkness.toFixed(2); return darkness; },
-    setTime(t, pause = true) { playTime = clamp(Number(t)||0, 0, TL_DUR); if (pause) { playing = false; $("btn-play").textContent = "เล่น"; $("btn-play").classList.remove("active"); } return playTime; },
+    setDarkness(d) { darkness = clamp(Number(d) || 0, 0, 1); $("sl-darkness").value = String(darkness); $("val-darkness").textContent = darkness.toFixed(2); return darkness; },
+    setTime(t, pause = true) { playTime = clamp(Number(t) || 0, 0, TL_DUR); if (pause) { playing = false; $("btn-play").textContent = "Play"; $("btn-play").classList.remove("active"); } return playTime; },
     getBudget,
+    getStats,
+    exportToram: exportToramSpecText,
     exportToramSpec: exportToramSpecText,
   };
 
-  buildPalette(); buildElements();
+  buildPalette();
+  buildElements();
   fetch("assets/vfx_library/index.json").then((r) => r.json()).then((idx) => {
-    if (idx && Array.isArray(idx.assets)) { libCatalog = idx.assets; renderInspector(); }
+    if (idx && Array.isArray(idx.assets)) { libCatalog = idx.assets; renderInspector(); ensureGraphAssetsLoaded(); }
   }).catch(() => {});
+
   const qs = new URLSearchParams(window.location.search);
-  if (qs.get("preset")) { activePreset = qs.get("preset"); $("preset-select").value = activePreset; graph = makePresetGraph(activePreset); const ls = getOutputLayers(); selectedNodeId = ls[0] ? ls[0].id : (graph.nodes[0]?.id || null); }
-  if (qs.get("seed") !== null && Number.isFinite(Number(qs.get("seed")))) { effectSeed = Math.max(0, Math.round(Number(qs.get("seed")))); $("in-seed").value = String(effectSeed); }
-  if (qs.get("element") && ELEMENTS.some((e) => e.id === qs.get("element"))) { elementId = qs.get("element"); buildElements(); }
-  if (qs.get("darkness") !== null && Number.isFinite(Number(qs.get("darkness")))) { darkness = clamp(Number(qs.get("darkness")), 0, 1); $("sl-darkness").value = String(darkness); $("val-darkness").textContent = darkness.toFixed(2); }
-  if (qs.get("t") !== null && Number.isFinite(Number(qs.get("t")))) { playTime = clamp(Number(qs.get("t")), 0, TL_DUR); playing = false; $("btn-play").textContent = "เล่น"; $("btn-play").classList.remove("active"); }
-  if (qs.get("fullscreen") === "1") $("preview-box").classList.add("fullscreen");
-  renderGraph(); renderInspector(); renderTimeline();
-  if (qs.get("load")) {
-    fetch(qs.get("load")).then((r) => r.json()).then((obj) => { loadStateObj(obj); if (qs.get("t") !== null && Number.isFinite(Number(qs.get("t")))) window.__VFX_STUDIO__.setTime(Number(qs.get("t")), true); }).catch((err) => setStatus("Load failed: " + err.message));
+  if (qs.get("preset") && BUILTIN_PRESETS.includes(qs.get("preset"))) {
+    activePreset = qs.get("preset");
+    $("preset-select").value = activePreset;
+    graph = makePresetGraph(activePreset);
   }
+  const initLayers = getOutputLayers();
+  selectedNodeId = initLayers[0] ? initLayers[0].id : (graph.nodes[0]?.id || null);
+
+  if (qs.get("seed") !== null && Number.isFinite(Number(qs.get("seed")))) {
+    effectSeed = Math.max(0, Math.round(Number(qs.get("seed"))));
+    $("in-seed").value = String(effectSeed);
+  }
+  if (qs.get("element") && ELEMENTS.some((e) => e.id === qs.get("element"))) {
+    elementId = qs.get("element");
+    buildElements();
+  }
+  if (qs.get("darkness") !== null && Number.isFinite(Number(qs.get("darkness")))) {
+    darkness = clamp(Number(qs.get("darkness")), 0, 1);
+    $("sl-darkness").value = String(darkness);
+    $("val-darkness").textContent = darkness.toFixed(2);
+  }
+  if (qs.get("t") !== null && Number.isFinite(Number(qs.get("t")))) {
+    playTime = clamp(Number(qs.get("t")), 0, TL_DUR);
+    playing = false;
+    $("btn-play").textContent = "Play";
+    $("btn-play").classList.remove("active");
+  }
+  if (qs.get("fullscreen") === "1") $("preview-box").classList.add("fullscreen");
+
+  renderGraph();
+  renderInspector();
+  renderTimeline();
+
+  if (qs.get("load")) {
+    fetch(qs.get("load")).then((r) => r.json()).then((obj) => {
+      loadStateObj(obj);
+      if (qs.get("t") !== null && Number.isFinite(Number(qs.get("t")))) window.__VFX_STUDIO__.setTime(Number(qs.get("t")), true);
+    }).catch((err) => setStatus("Load failed: " + err.message));
+  }
+
   window.addEventListener("resize", resizeCanvas);
-  initGpu().catch((err) => { const b = $("err-banner"); b.style.display = "block"; b.textContent = "WebGPU Init Failed: " + (err?.message || String(err)); $("gpu-cap").textContent = "No WebGPU"; }).finally(() => requestAnimationFrame(frame));
-})();
+  initGpu()
+    .catch((err) => {
+      const b = $("err-banner");
+      b.style.display = "block";
+      b.textContent = "WebGPU Init Failed: " + (err?.message || String(err));
+      $("gpu-cap").textContent = "No WebGPU";
+    })
+    .finally(() => requestAnimationFrame(frame));
 </script>
 </body>
 </html>

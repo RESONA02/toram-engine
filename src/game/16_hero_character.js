@@ -1933,25 +1933,29 @@
           tp.hRRz  = -0.05 * idleMix - Math.cos(wc - 0.85) * 0.06 * smoothSpd;
           resolvedLeftHandPose = smoothRun > 0.35 ? "Fist" : "Relaxed";
         } else if (inCarryPose) {
-          // Exact 1:1 Armed Greatsword Carry / Ground-Drag Pose (lines 18614-18646)
+          // Dual-Sword Heroic Carry (upright chest, horizon-locked gaze)
           const dragBlend = Math.min(1.0, smoothSpd / 0.28);
           const sway = Math.sin(time * 2.2) * (0.018 + 0.025 * smoothSpd);
           const idleStanceMix = 1.0 - Math.min(1.0, smoothSpd / 0.20);
 
-          tp.hipY -= 0.025 + (0.028 + 0.018 * smoothSpd) * dragBlend;
-          tp.hipRx += 0.04 + (0.08 + 0.08 * smoothSpd) * dragBlend;
+          tp.hipY -= 0.015 + (0.018 + 0.010 * smoothSpd) * dragBlend;
+          tp.hipRx += 0.01 + (0.02 + 0.02 * smoothSpd) * dragBlend;
           tp.hipRy = tp.hipRy * (1.0 - 0.55 * dragBlend) - 0.04 * idleStanceMix;
-          tp.chRx += 0.05 + (0.10 + 0.09 * smoothSpd) * dragBlend;
+          tp.chRx += -0.02 - (0.03 + 0.02 * smoothSpd) * dragBlend;
           tp.chRy  = tp.chRy * (1.0 - 0.35 * dragBlend) - 0.10 - (0.08 + 0.05 * smoothSpd) * dragBlend;
 
           const carryTorsoYaw = tp.hipRy + tp.chRy;
-          tp.nkRx -= 0.03 * dragBlend;
+          // Horizon gaze lock: neck+head cancel spine pitch so eyes stay ~3deg below horizon
+          const carrySpinePitch = tp.hipRx + tp.chRx;
+          const gazeNeed = 0.05 - carrySpinePitch;
+          const gazeBob = (bounceLag - 0.5) * 0.03 * smoothSpd;
+          tp.nkRx = clamp(gazeNeed * 0.40, -0.40, 0.15) + gazeBob * 0.35;
           tp.nkRy  = bank * 0.22 - carryTorsoYaw * 0.35;
-          tp.hdRx -= 0.06 * dragBlend;
+          tp.hdRx = clamp(gazeNeed * 0.60, -0.50, 0.15) + gazeBob * 0.65 + (0.010 + Math.sin(time * 2.1 - 0.8) * 0.015) * idleMix;
           tp.hdRy  = bank * 0.48 - carryTorsoYaw * 0.65;
 
-          tp.lLRx -= (0.05 + 0.03 * smoothSpd) * dragBlend;
-          tp.lRRx -= (0.05 + 0.03 * smoothSpd) * dragBlend;
+          tp.lLRx -= (0.010 + 0.006 * smoothSpd) * dragBlend;
+          tp.lRRx -= (0.010 + 0.006 * smoothSpd) * dragBlend;
 
           // Balanced Dual Swords carry (keeps both blades angled forward-out, zero ground clipping or jitter)
           const carryTorsoLean = tp.hipRx + tp.chRx;

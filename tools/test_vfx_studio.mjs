@@ -27,6 +27,8 @@ import {
   evalCurveTable,
   evaluateGraph,
 } from "../src/vfx_studio/node_eval.js";
+import { createBladeRibbonRenderer } from "../src/vfx_studio/ribbon.js";
+import { PARTICLE_MODES } from "../src/vfx_studio/particles.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -403,7 +405,9 @@ try {
 
   test("static: zero layout:'auto' and zero UI emojis in vfx_studio.html + src/vfx_studio/*.js", () => {
     const dir = path.join(ROOT, "src", "vfx_studio");
-    const files = [path.join(ROOT, "vfx_studio.html"), ...fs.readdirSync(dir).filter((f) => f.endsWith(".js")).map((f) => path.join(dir, f))];
+    const jsFiles = fs.readdirSync(dir).filter((f) => f.endsWith(".js"));
+    assert.ok(jsFiles.includes("ribbon.js"), "expected src/vfx_studio/ribbon.js to exist");
+    const files = [path.join(ROOT, "vfx_studio.html"), ...jsFiles.map((f) => path.join(dir, f))];
     const emojiRe = /\p{Extended_Pictographic}/u;
     const autoRe = /layout\s*:\s*['"]auto['"]/;
     for (const f of files) {
@@ -412,6 +416,29 @@ try {
       const m = src.match(emojiRe);
       assert.ok(!m, "emoji found in " + path.basename(f) + ": " + (m && m[0]));
     }
+  });
+
+  // ---- Round 5: Blade-tip ribbon renderer, sparks_trail mode, Studio UI wiring ----
+  test("round 5: src/vfx_studio/ribbon.js exports createBladeRibbonRenderer", () => {
+    assert.equal(typeof createBladeRibbonRenderer, "function", "createBladeRibbonRenderer must be a function");
+  });
+
+  test("round 5: src/vfx_studio/particles.js supports sparks_trail mode", () => {
+    assert.ok(PARTICLE_MODES && typeof PARTICLE_MODES === "object", "PARTICLE_MODES export missing");
+    assert.equal(PARTICLE_MODES.burst, 0);
+    assert.equal(PARTICLE_MODES.arc, 1);
+    assert.equal(PARTICLE_MODES.vortex, 2);
+    assert.equal(PARTICLE_MODES.ink_flecks, 3);
+    assert.equal(PARTICLE_MODES.sparks_trail, 4);
+  });
+
+  test("round 5: vfx_studio.html wires blade ribbon, #btn-ribbon, setShowRibbon & sparks_trail", () => {
+    const html = fs.readFileSync(path.join(ROOT, "vfx_studio.html"), "utf8");
+    assert.ok(html.includes('createBladeRibbonRenderer'), "missing createBladeRibbonRenderer import/init");
+    assert.ok(html.includes('id="btn-ribbon"'), "missing #btn-ribbon button");
+    assert.ok(html.includes("setShowRibbon("), "missing setShowRibbon in __VFX_STUDIO__");
+    assert.ok(html.includes('qs.get("ribbon")'), "missing ?ribbon= URL param handling");
+    assert.ok(html.includes('<option value="sparks_trail">sparks_trail</option>'), "missing sparks_trail dropdown option");
   });
 
   test("cli: --env / --anim reject invalid values and are documented", () => {

@@ -687,6 +687,11 @@
                 <circle cx="12" cy="5.5" r="2.2"/><path d="M12 8.5v6.5M8.5 11l3.5-1.5 3.5 1.5M9.5 21l2.5-6 2.5 6"/>
               </svg>
             </button>
+            <button class="btn btn-icon active" id="btn-ribbon" title="Toggle Blade Ribbon Trail" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 18C7 10 13 6 20 5c-3 4-6 8-12 13"/><path d="M6 19c4-3 9-5 14-10"/>
+              </svg>
+            </button>
             <button class="btn btn-icon active" id="btn-refract" title="Toggle Screen-Space Refraction" type="button">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 3L4 20l8-4 8 4L12 3z"/><path d="M12 3v13"/>
@@ -853,6 +858,7 @@
   import { createParticleSystem } from "./src/vfx_studio/particles.js";
   import { createPostProcess } from "./src/vfx_studio/postprocess.js";
   import { createRefractionPass } from "./src/vfx_studio/refraction.js";
+  import { createBladeRibbonRenderer } from "./src/vfx_studio/ribbon.js";
   import { createStageRenderer, getDummyBladePose } from "./src/vfx_studio/stage.js";
   import {
     TEX_SIZE,
@@ -901,6 +907,7 @@
 
   let showGrid = true;
   let showDummy = true;
+  let showRibbon = true;
   let refractionEnabled = true;
   let colorGradeOverride = null;
   let loopMode = true;
@@ -949,6 +956,7 @@
       darkness,
       exposure,
       bloomMul,
+      showRibbon,
       refractionEnabled,
       colorGradeOverride,
       stageEnvOverride,
@@ -984,6 +992,7 @@
     darkness = clamp(Number(snap.darkness ?? 0), 0, 1);
     exposure = clamp(Number(snap.exposure ?? 1), 0.5, 1.8);
     bloomMul = clamp(Number(snap.bloomMul ?? 1), 0.0, 2.0);
+    if (typeof snap.showRibbon === "boolean") showRibbon = snap.showRibbon;
     if (typeof snap.refractionEnabled === "boolean") refractionEnabled = snap.refractionEnabled;
     colorGradeOverride = snap.colorGradeOverride ? normalizeColorGrade(snap.colorGradeOverride) : null;
     stageEnvOverride = snap.stageEnvOverride ? normalizeStageEnv(snap.stageEnvOverride) : null;
@@ -1030,6 +1039,7 @@
     $("val-bloom-mul").textContent = bloomMul.toFixed(2);
     $("btn-stage-grid").classList.toggle("active", showGrid);
     $("btn-stage-dummy").classList.toggle("active", showDummy);
+    $("btn-ribbon").classList.toggle("active", showRibbon);
     $("btn-refract").classList.toggle("active", refractionEnabled);
     $("sel-color-grade").value = getEffectiveColorGrade();
     $("sel-stage-env").value = getEffectiveStageEnv();
@@ -1810,6 +1820,7 @@
         <option value="arc">arc</option>
         <option value="vortex">vortex</option>
         <option value="ink_flecks">ink_flecks</option>
+        <option value="sparks_trail">sparks_trail</option>
       </select>
       <select class="ctrl-select" id="i-pblend">
         <option value="add">add (HDR)</option>
@@ -2059,6 +2070,11 @@
     showDummy = !showDummy;
     $("btn-stage-dummy").classList.toggle("active", showDummy);
   });
+  $("btn-ribbon").addEventListener("click", () => {
+    showRibbon = !showRibbon;
+    $("btn-ribbon").classList.toggle("active", showRibbon);
+    setStatus("Blade Ribbon: " + (showRibbon ? "ON" : "OFF"));
+  });
   $("btn-refract").addEventListener("click", () => {
     refractionEnabled = !refractionEnabled;
     $("btn-refract").classList.toggle("active", refractionEnabled);
@@ -2265,7 +2281,7 @@
     setStatus("Copied Toram spec");
   });
   $("btn-export-json").addEventListener("click", () => {
-    const txt = JSON.stringify({ version: 2, preset: activePreset, seed: effectSeed, element: elementId, darkness, exposure, bloomMul, refractionEnabled, colorGrade: getEffectiveColorGrade(), stageEnv: getEffectiveStageEnv(), dummyAnim: getEffectiveDummyAnim(), graph }, null, 2);
+    const txt = JSON.stringify({ version: 2, preset: activePreset, seed: effectSeed, element: elementId, darkness, exposure, bloomMul, showRibbon, refractionEnabled, colorGrade: getEffectiveColorGrade(), stageEnv: getEffectiveStageEnv(), dummyAnim: getEffectiveDummyAnim(), graph }, null, 2);
     $("export-out").value = txt; $("export-box").style.display = "block";
     try {
       const blob = new Blob([txt], { type: "application/json" });
@@ -2282,7 +2298,7 @@
   let device = null, ctxGpu = null, fmt = null;
   let hdrTex = null, hdrView = null, opaqueSnapTex = null, opaqueSnapView = null, depthTex = null, depthView = null;
   let frameUB = null, layerUBs = [];
-  let layerPipelines = null, meshes = null, particleSys = null, postProc = null, refractionPass = null, stageRenderer = null;
+  let layerPipelines = null, meshes = null, particleSys = null, postProc = null, refractionPass = null, stageRenderer = null, bladeRibbon = null;
   let gpuLost = false;
   let gpuRecovering = false;
   let yaw = 0.55, pitch = 0.34, dist = 5.45, orbit = null;
@@ -2401,6 +2417,10 @@
       try { stageRenderer.destroy(); } catch (_e) {}
     }
     stageRenderer = null;
+    if (bladeRibbon && typeof bladeRibbon.destroy === "function") {
+      try { bladeRibbon.destroy(); } catch (_e) {}
+    }
+    bladeRibbon = null;
     if (hdrTex) { try { hdrTex.destroy(); } catch (_e) {} hdrTex = null; hdrView = null; }
     if (opaqueSnapTex) { try { opaqueSnapTex.destroy(); } catch (_e) {} opaqueSnapTex = null; opaqueSnapView = null; }
     if (depthTex) { try { depthTex.destroy(); } catch (_e) {} depthTex = null; depthView = null; }
@@ -2462,6 +2482,7 @@
     postProc = createPostProcess(device, fmt);
     refractionPass = createRefractionPass(device, "rgba16float", "depth24plus");
     stageRenderer = createStageRenderer(device, "rgba16float", "depth24plus");
+    bladeRibbon = createBladeRibbonRenderer(device, "rgba16float", "depth24plus");
 
     resizeCanvas();
     // Re-upload cached library bitmaps onto the new GPU device
@@ -2622,6 +2643,8 @@
     });
 
     const envName = getEffectiveStageEnv();
+    const meta = getGraphMeta(graph);
+    const animName = getEffectiveDummyAnim();
     const bg = lightBg
       ? [0.72, 0.75, 0.80, 1]
       : (envName === "daylight" && (showGrid || showDummy))
@@ -2652,8 +2675,6 @@
       },
     });
     if (stageRenderer && (showGrid || showDummy)) {
-      const meta = getGraphMeta(graph);
-      const animName = getEffectiveDummyAnim();
       stageOpts.showGrid = showGrid; stageOpts.showDummy = showDummy; stageOpts.lightBg = lightBg;
       stageOpts.envMode = envName; stageOpts.animMode = animName; stageOpts.t = playTime;
       // Dynamic VFX point light follows the katana tip, pulsing with active layer envelopes
@@ -2719,6 +2740,17 @@
       rp2.setVertexBuffer(0, d.mesh.vb);
       rp2.setIndexBuffer(d.mesh.ib, "uint16");
       rp2.drawIndexed(d.mesh.count);
+    }
+
+    if (bladeRibbon && showDummy && showRibbon && animName !== "idle") {
+      const ribbonHex = (meta.vfxLight && meta.vfxLight.color) || (layers[0] ? resolveLayerParams(graph, layers[0], elementId, darkness).hex : "#ffaa44");
+      bladeRibbon.draw(rp2, viewProj, {
+        t: playTime,
+        animMode: animName,
+        color: hexToRgb(ribbonHex),
+        intensity: 2.2,
+        alpha: 0.9,
+      });
     }
 
     if (particleSys && emitters.length > 0) {
@@ -2826,6 +2858,7 @@
       activePreset,
       seed: effectSeed,
       colorGrade: getEffectiveColorGrade(),
+      showRibbon,
       refractionEnabled,
       stageEnv: getEffectiveStageEnv(),
       dummyAnim: getEffectiveDummyAnim(),
@@ -2845,6 +2878,7 @@
     if (Number.isFinite(obj.darkness)) darkness = clamp(obj.darkness, 0, 1);
     if (Number.isFinite(obj.exposure)) exposure = clamp(obj.exposure, 0.5, 1.8);
     if (Number.isFinite(obj.bloomMul)) bloomMul = clamp(obj.bloomMul, 0.0, 2.0);
+    if (typeof obj.showRibbon === "boolean") showRibbon = obj.showRibbon;
     if (typeof obj.refractionEnabled === "boolean") refractionEnabled = obj.refractionEnabled;
     if (obj.colorGrade !== undefined) colorGradeOverride = normalizeColorGrade(obj.colorGrade);
     else colorGradeOverride = null;
@@ -2865,7 +2899,7 @@
 
   window.__VFX_STUDIO__ = {
     loadState: loadStateObj,
-    getState: () => ({ version: 2, preset: activePreset, seed: effectSeed, element: elementId, darkness, exposure, bloomMul, refractionEnabled, colorGrade: getEffectiveColorGrade(), stageEnv: getEffectiveStageEnv(), dummyAnim: getEffectiveDummyAnim(), graph }),
+    getState: () => ({ version: 2, preset: activePreset, seed: effectSeed, element: elementId, darkness, exposure, bloomMul, showRibbon, refractionEnabled, colorGrade: getEffectiveColorGrade(), stageEnv: getEffectiveStageEnv(), dummyAnim: getEffectiveDummyAnim(), graph }),
     setStageEnv(env) {
       stageEnvOverride = normalizeStageEnv(env);
       $("sel-stage-env").value = stageEnvOverride;
@@ -2888,6 +2922,11 @@
       $("sel-color-grade").value = colorGradeOverride;
       return colorGradeOverride;
     },
+    setShowRibbon(bool) {
+      showRibbon = Boolean(bool);
+      $("btn-ribbon").classList.toggle("active", showRibbon);
+      return showRibbon;
+    },
     setRefractionEnabled(bool) {
       refractionEnabled = Boolean(bool);
       $("btn-refract").classList.toggle("active", refractionEnabled);
@@ -2897,9 +2936,11 @@
     setStage(opts = {}) {
       if (typeof opts.showGrid === "boolean") showGrid = opts.showGrid;
       if (typeof opts.showDummy === "boolean") showDummy = opts.showDummy;
+      if (typeof opts.showRibbon === "boolean") showRibbon = opts.showRibbon;
       $("btn-stage-grid").classList.toggle("active", showGrid);
       $("btn-stage-dummy").classList.toggle("active", showDummy);
-      return { showGrid, showDummy };
+      $("btn-ribbon").classList.toggle("active", showRibbon);
+      return { showGrid, showDummy, showRibbon };
     },
     setTime(t, pause = true) { playTime = clamp(Number(t) || 0, 0, TL_DUR); if (pause) { playing = false; $("btn-play").textContent = "Play"; $("btn-play").classList.remove("active"); } return playTime; },
     getBudget,
@@ -2948,6 +2989,11 @@
   } else if (qs.get("stage") === "1") {
     showGrid = true;
     showDummy = true;
+  }
+  if (qs.get("ribbon") === "0") {
+    showRibbon = false;
+  } else if (qs.get("ribbon") === "1") {
+    showRibbon = true;
   }
   if (qs.get("refract") === "0") {
     refractionEnabled = false;

@@ -15,7 +15,10 @@ export const EMITTER_MODES = {
   arc: 1,
   vortex: 2,
   ink_flecks: 3,
+  sparks_trail: 4,
 };
+
+export const PARTICLE_MODES = EMITTER_MODES;
 
 function parseHexToLinear(hex) {
   if (typeof hex !== 'string') return [1.0, 1.0, 1.0];
@@ -37,12 +40,23 @@ function parseHexToLinear(hex) {
 
 function resolveMode(mode) {
   if (typeof mode === 'number' && Number.isFinite(mode)) {
-    return Math.max(0, Math.min(3, Math.floor(mode)));
+    return Math.max(0, Math.min(4, Math.floor(mode)));
   }
   const m = String(mode || 'burst').toLowerCase();
   if (m === 'arc' || m === 'slash' || m === 'slash_arc') return 1;
   if (m === 'vortex' || m === 'swirl' || m === 'orbit') return 2;
   if (m === 'ink_flecks' || m === 'ink' || m === 'splatter') return 3;
+  if (
+    m === 'sparks_trail' ||
+    m === 'spark_trail' ||
+    m === 'sparks' ||
+    m === 'spark' ||
+    m === 'trails' ||
+    m === 'trail' ||
+    m === 'ember_trail'
+  ) {
+    return 4;
+  }
   return 0;
 }
 
@@ -62,7 +76,7 @@ struct Particle {
 
 struct EmitterUni {
   // offset 0
-  p0 : vec4<f32>, // x = startIdx, y = count, z = mode (0:burst,1:arc,2:vortex,3:ink), w = seed
+  p0 : vec4<f32>, // x = startIdx, y = count, z = mode (0:burst,1:arc,2:vortex,3:ink,4:sparks_trail), w = seed
   // offset 16
   p1 : vec4<f32>, // x = playTime, y = delay, z = dur, w = speed
   // offset 32
@@ -208,7 +222,7 @@ fn main(@builtin(global_invocation_id) gid : vec3<u32>) {
     return;
   }
 
-  let mode     = i32(sanitizeF32(uEmit.p0.z, 0.0, 0.0, 3.0) + 0.5);
+  let mode     = i32(sanitizeF32(uEmit.p0.z, 0.0, 0.0, 4.0) + 0.5);
   let seed     = sanitizeF32(uEmit.p0.w, 1337.0, -100000.0, 100000.0);
   let playTime = sanitizeF32(uEmit.p1.x, 0.0, -1000.0, 1000.0);
   let delay    = sanitizeF32(uEmit.p1.y, 0.0, -100.0, 100.0);
@@ -228,18 +242,23 @@ fn main(@builtin(global_invocation_id) gid : vec3<u32>) {
   );
   let baseAlp  = sanitizeF32(uEmit.p4.w, 1.0, 0.0, 1.0);
   let isAlpha  = uEmit.p5.x;
+  let hdrBoost = sanitizeF32(uEmit.p5.y, 2.2, 0.25, 16.0);
 
   let MAX_SPEED = 48.0;
   let MAX_POS = 60.0;
-  let GROUND_Y = -0.60;
-  let RESTITUTION = 0.38;
+  let GROUND_Y = -0.600;
 
   let fi = f32(localIdx);
   let r0 = hash33(vec3<f32>(fi * 0.731, seed * 0.137, f32(mode) * 1.91));
   let r1 = hash33(vec3<f32>(fi * 1.193, seed * 0.419 + 19.7, 7.3));
 
   // Deterministic spawn offset within the emitter duration window
-  let spawnSpread = select(0.38, 0.24, mode == 3);
+  var spawnSpread = 0.38;
+  if (mode == 3) {
+    spawnSpread = 0.24;
+  } else if (mode == 4) {
+    spawnSpread = 0.28;
+  }
   let spawnFrac = r0.x * spawnSpread;
   let spawnTime = delay + spawnFrac * dur;
   let lifeDur   = max(dur * (0.48 + r0.y * 0.52), 0.08);
@@ -260,9 +279,12 @@ fn main(@builtin(global_invocation_id) gid : vec3<u32>) {
   var drag = 1.6;
   var gravity = -1.2;
   var curlMul = 2.4;
+  var modeRest = 0.42;
+  var modeFric = 0.76;
+  var settleThresh = 0.16;
 
   if (mode == 0) {
-    // 0: burst — radial impulse + exponential air drag + gravity + ground plane bounce (y = -0.60, e = 0.38)
+    // 0: burst — radial impulse + exponential air drag + gravity + ground plane bounce (y = -0.600)
     let theta = r0.z * 2.0 * PI;
     let cosPhi = mix(-0.40, 0.96, r1.x);
     let sinPhi = sqrt(max(0.0, 1.0 - cosPhi * cosPhi));
@@ -273,8 +295,11 @@ fn main(@builtin(global_invocation_id) gid : vec3<u32>) {
     drag = 1.85;
     gravity = -9.8;
     curlMul = 1.2;
+    modeRest = 0.42;
+    modeFric = 0.76;
+    settleThresh = 0.16;
   } else if (mode == 1) {
-    // 1: arc — tangential blade-sweep spray along slash radius + air drag + subtle lift
+    // 1: arc — tangential blade-sweep spray along slash radius + air drag + subtle lift + floor bounce
     let arcSpan = 2.55;
     let angle = mix(-arcSpan * 0.5, arcSpan * 0.5, clamp(r1.x * 0.85 + r0.x * 0.15, 0.0, 1.0));
     let radJit = radius * (0.80 + 0.38 * r1.y);
@@ -290,8 +315,11 @@ fn main(@builtin(global_invocation_id) gid : vec3<u32>) {
     drag = 2.15;
     gravity = 0.42;
     curlMul = 1.6;
+    modeRest = 0.34;
+    modeFric = 0.80;
+    settleThresh = 0.15;
   } else if (mode == 2) {
-    // 2: vortex — helical orbital swirl + 3D curl noise turbulence
+    // 2: vortex — helical orbital swirl + 3D curl noise turbulence + floor containment
     let theta0 = r1.x * 2.0 * PI;
     let rStart = radius * (0.42 + 0.72 * r1.y);
     let yStart = (r0.z - 0.5) * 0.58 * radius;
@@ -306,7 +334,10 @@ fn main(@builtin(global_invocation_id) gid : vec3<u32>) {
     drag = 0.95;
     gravity = 0.48;
     curlMul = 2.6;
-  } else {
+    modeRest = 0.28;
+    modeFric = 0.86;
+    settleThresh = 0.12;
+  } else if (mode == 3) {
     // 3: ink_flecks — high-drag sumi-e ink splatters that burst out fast and decelerate sharply in midair
     let angle = mix(-2.05, 2.05, r1.x);
     let radJit = radius * (0.64 + 0.48 * r1.y);
@@ -320,6 +351,27 @@ fn main(@builtin(global_invocation_id) gid : vec3<u32>) {
     drag = 4.8;
     gravity = -1.35;
     curlMul = 0.85;
+    modeRest = 0.12;
+    modeFric = 0.42;
+    settleThresh = 0.20;
+  } else {
+    // 4: sparks_trail — crisp high-speed velocity-stretched ember/spark streaks with floor-bounce scatter & impact flash
+    let theta = r0.z * 2.0 * PI;
+    let cosPhi = mix(-0.18, 0.88, r1.x);
+    let sinPhi = sqrt(max(0.0, 1.0 - cosPhi * cosPhi));
+    let dir = vec3<f32>(cos(theta) * sinPhi, cosPhi, sin(theta) * sinPhi);
+    let localPos = dir * (radius * (0.06 + 0.24 * r1.y));
+    let launchSpd = max(abs(speed), 1.0) * (1.25 + 1.35 * r1.z);
+    var localVel = dir * launchSpd;
+    localVel.y += max(abs(speed), 1.0) * (0.32 + 0.28 * r0.y);
+    pos = rotateEuler(localPos, pitch, roll, yawOff);
+    vel = rotateEuler(localVel, pitch, roll, yawOff);
+    drag = 0.88;
+    gravity = -14.8;
+    curlMul = 0.65;
+    modeRest = 0.54;
+    modeFric = 0.82;
+    settleThresh = 0.22;
   }
 
   pos.y += yOff;
@@ -327,13 +379,17 @@ fn main(@builtin(global_invocation_id) gid : vec3<u32>) {
   pos = clampPos(pos, MAX_POS);
 
   // Deterministic multi-step integration (timeline-scrub safe)
-  let STEPS = 12;
+  let STEPS = 16;
   let stepDt = clamp(age / f32(STEPS), 0.0, 0.25);
   let noiseScale = select(1.15, 1.45, mode == 2);
   let damp = exp(-drag * stepDt);
+  let flashDecay = exp(-9.5 * stepDt);
+  var bounceFlash = 0.0;
+  var bounceCount = 0;
 
   for (var s = 0; s < STEPS; s = s + 1) {
     let tNow = spawnTime + f32(s) * stepDt;
+    bounceFlash *= flashDecay;
     if (curlAmt > 0.001) {
       let c = curlNoise(pos * noiseScale + vec3<f32>(seed * 0.17, tNow * 0.65, -seed * 0.11));
       vel += c * (curlAmt * curlMul * stepDt);
@@ -351,38 +407,75 @@ fn main(@builtin(global_invocation_id) gid : vec3<u32>) {
     vel = clampVel(vel, MAX_SPEED);
     pos += vel * stepDt;
 
-    if (mode == 0 && pos.y < GROUND_Y) {
-      pos.y = GROUND_Y + (GROUND_Y - pos.y) * RESTITUTION;
+    if (pos.y < GROUND_Y) {
+      let pen = GROUND_Y - pos.y;
+      pos.y = GROUND_Y + pen * modeRest;
       if (vel.y < 0.0) {
-        vel.y = -vel.y * RESTITUTION;
-        vel.x *= 0.72;
-        vel.z *= 0.72;
+        let impactSpeed = -vel.y;
+        vel.y = impactSpeed * modeRest;
+        vel.x *= modeFric;
+        vel.z *= modeFric;
+        if (mode == 4 && impactSpeed > 0.6) {
+          // Brief incandescent impact flash boost + deterministic spark scatter
+          let bHash = hash33(vec3<f32>(fi * 1.73 + f32(bounceCount) * 13.7, seed * 0.31, f32(s) * 2.19));
+          let scatterAng = bHash.x * 2.0 * PI;
+          let scatterMag = min(impactSpeed * (0.28 + 0.34 * bHash.y), 6.5);
+          vel.x += cos(scatterAng) * scatterMag;
+          vel.z += sin(scatterAng) * scatterMag;
+          vel.y += impactSpeed * (0.08 + 0.14 * bHash.z);
+          bounceFlash = max(bounceFlash, clamp(impactSpeed * 0.24, 0.35, 1.35));
+          bounceCount = bounceCount + 1;
+        } else if (mode == 0 && impactSpeed > 0.8) {
+          bounceFlash = max(bounceFlash, clamp(impactSpeed * 0.08, 0.0, 0.45));
+          bounceCount = bounceCount + 1;
+        }
       }
-      if (abs(vel.y) < 0.18) {
+      if (abs(vel.y) < settleThresh && pos.y <= GROUND_Y + 0.025) {
         vel.y = 0.0;
         pos.y = GROUND_Y;
+        let slideDamp = select(0.92, 0.72, mode == 3);
+        vel.x *= slideDamp;
+        vel.z *= slideDamp;
       }
+      vel = clampVel(vel, MAX_SPEED);
     }
     pos = clampPos(pos, MAX_POS);
   }
 
-  // Per-particle size variation + smooth pop-in / tail-fade curves
+  // Per-particle size variation + smooth C1 ease-out taper over life
+  let rem = max(1.0 - lifeN, 0.0);
   let sizeSpreadVar = mix(0.45, 1.55, pow(r0.y, 1.35));
-  let modeSizeBias = select(1.0, 1.18, mode == 3);
-  let popIn = smoothstep(0.0, 0.07, lifeN);
-  let popPulse = 1.0 + 0.16 * smoothstep(0.0, 0.06, lifeN) * (1.0 - smoothstep(0.06, 0.22, lifeN));
-  let tailShrink = 1.0 - smoothstep(0.48, 1.0, lifeN);
-  let sizeEnv = popIn * popPulse * mix(0.18, 1.0, tailShrink);
+  var modeSizeBias = 1.0;
+  if (mode == 3) {
+    modeSizeBias = 1.18;
+  } else if (mode == 4) {
+    modeSizeBias = 0.82;
+  }
+  let popIn = smoothstep(0.0, 0.06, lifeN);
+  let popPulse = 1.0 + 0.14 * smoothstep(0.0, 0.05, lifeN) * (1.0 - smoothstep(0.05, 0.20, lifeN));
+  let easeOutTaper = mix(pow(rem, 1.35), 1.0 - pow(lifeN, 2.2), 0.45);
+  let sparkTaper = pow(rem, 0.75) * (1.0 + bounceFlash * 0.28);
+  let taper = select(mix(0.04, 1.0, easeOutTaper), mix(0.05, 1.0, sparkTaper), mode == 4);
+  let sizeEnv = popIn * popPulse * taper;
   let finalSize = clamp(baseSize * sizeSpreadVar * modeSizeBias * sizeEnv, 0.0, 6.0);
 
   let fadeIn = smoothstep(0.0, 0.05, lifeN);
-  let fadeOutPow = select(1.55, 1.25, isAlpha > 0.5);
+  let fadeOutPow = select(1.45, 1.25, isAlpha > 0.5);
   let tailFade = pow(max(1.0 - smoothstep(0.18, 1.0, lifeN), 0.0), fadeOutPow);
-  let alpha = clamp(baseAlp * fadeIn * tailFade, 0.0, 1.0);
+  let alpha = clamp(baseAlp * fadeIn * tailFade * (1.0 + bounceFlash * 0.35), 0.0, 1.0);
 
-  // Subtle brightness ramp for additive embers/sparks
-  let heat = mix(0.75, 1.28, (1.0 - lifeN) * r1.z);
-  let col = select(baseCol * heat, baseCol, isAlpha > 0.5);
+  // Brightness ramp + incandescent bounce flash for additive embers/sparks
+  let heat = mix(0.75, 1.28, rem * r1.z);
+  var col = select(baseCol * heat, baseCol, isAlpha > 0.5);
+  if (isAlpha <= 0.5) {
+    if (mode == 4) {
+      let sparkHeat = mix(0.85, 1.45, pow(rem, 0.65) * (0.55 + 0.45 * r1.z));
+      let hotWhite = vec3<f32>(1.0, 0.96, 0.88) * max(hdrBoost, 1.4);
+      col = baseCol * sparkHeat + hotWhite * (bounceFlash * 0.85);
+    } else if (bounceFlash > 0.001) {
+      col = col * (1.0 + bounceFlash * 0.45);
+    }
+  }
 
   particles[dstIdx].posLife  = vec4<f32>(pos, lifeN);
   particles[dstIdx].velSize  = vec4<f32>(vel, finalSize);
@@ -427,6 +520,7 @@ struct VSOut {
   @location(1) color       : vec3<f32>,
   @location(2) alpha       : f32,
   @location(3) lifeN       : f32,
+  @location(4) streakAmt   : f32,
 };
 
 @vertex
@@ -444,6 +538,7 @@ fn vs_main(
     out.color = vec3<f32>(0.0);
     out.alpha = 0.0;
     out.lifeN = 1.0;
+    out.streakAmt = 0.0;
     return out;
   }
 
@@ -460,6 +555,7 @@ fn vs_main(
     out.color = vec3<f32>(0.0);
     out.alpha = 0.0;
     out.lifeN = 1.0;
+    out.streakAmt = 0.0;
     return out;
   }
 
@@ -477,12 +573,16 @@ fn vs_main(
 
   let camRight = uFrame.camRight.xyz;
   let camUp    = uFrame.camUp.xyz;
-  let stretch  = max(uEmit.p2.z, 0.0);
+  let mode     = i32(uEmit.p0.z + 0.5);
+  let baseStretch = max(uEmit.p2.z, 0.0);
+  let stretch  = select(baseStretch, max(baseStretch, 1.35), mode == 4);
 
   var axisX = camRight;
   var axisY = camUp;
   var halfW = size;
   var halfH = size;
+  var trailShift = 0.0;
+  var streakAmt = 0.0;
 
   if (stretch > 0.01) {
     let vel = p.velSize.xyz;
@@ -495,34 +595,74 @@ fn vs_main(
       let perp2 = vec2<f32>(-dir2.y, dir2.x);
       axisY = camRight * dir2.x + camUp * dir2.y;
       axisX = camRight * perp2.x + camUp * perp2.y;
-      halfW = size * 0.55;
-      halfH = size * (1.0 + clamp(vLen * stretch * 0.22, 0.0, 9.0));
+      if (mode == 4) {
+        let stretchFactor = 1.2 + clamp(vLen * stretch * 0.38, 0.0, 14.0);
+        halfW = size * 0.34;
+        halfH = size * stretchFactor;
+        // Anchor leading head near the physical spark tip so floor bounces kiss y = -0.600 cleanly
+        trailShift = -halfH * 0.35;
+        streakAmt = clamp((stretchFactor - 1.0) * 0.35, 0.25, 1.0);
+      } else {
+        halfW = size * 0.55;
+        halfH = size * (1.0 + clamp(vLen * stretch * 0.22, 0.0, 9.0));
+      }
+    } else if (mode == 4) {
+      halfW = size * 0.42;
+      halfH = size * 0.85;
+      streakAmt = 0.25;
     }
   }
 
-  let worldPos = p.posLife.xyz + axisX * (c.x * halfW) + axisY * (c.y * halfH);
-  out.pos   = uFrame.viewProj * vec4<f32>(worldPos, 1.0);
-  out.color = p.colAlpha.rgb;
-  out.alpha = p.colAlpha.a;
-  out.lifeN = lifeN;
+  let worldPos = p.posLife.xyz + axisX * (c.x * halfW) + axisY * (c.y * halfH + trailShift);
+  out.pos       = uFrame.viewProj * vec4<f32>(worldPos, 1.0);
+  out.color     = p.colAlpha.rgb;
+  out.alpha     = p.colAlpha.a;
+  out.lifeN     = lifeN;
+  out.streakAmt = streakAmt;
   return out;
 }
 
 @fragment
 fn fs_main(in : VSOut) -> @location(0) vec4<f32> {
+  // Sample in uniform control flow before any discard
+  let tex = textureSample(spriteTex, spriteSamp, in.uv);
   if (in.alpha <= 1e-4) {
     discard;
   }
-  let tex = textureSample(spriteTex, spriteSamp, in.uv);
-  // Support both alpha-masked sprites and luminance-on-black CC0 sprites
+
   let luma = max(tex.r, max(tex.g, tex.b));
+  let isAlpha = uEmit.p5.x;
+  let mode = i32(uEmit.p0.z + 0.5);
+
+  if (mode == 4 && isAlpha <= 0.5) {
+    // Crisp velocity-stretched incandescent ember/spark streak: bright hot core + tinted tail
+    let dx = abs(in.uv.x - 0.5) * 2.0;
+    let headT = in.uv.y;
+    let coreX = exp(-dx * dx * 18.0);
+    let haloX = exp(-dx * dx * 4.5);
+    let nose = smoothstep(1.0, 0.84, headT);
+    let tail = pow(clamp(headT / 0.86, 0.0, 1.0), 1.35);
+    let streakEnv = nose * tail;
+    let hotHead = smoothstep(0.32, 0.90, headT) * nose;
+    let coreMask = coreX * hotHead;
+    let tailMask = haloX * streakEnv;
+    let texMod = mix(1.0, max(luma, 0.35), 0.25);
+    let streakA = clamp((tailMask * 0.85 + coreMask * 0.95) * texMod * in.alpha, 0.0, 1.0);
+    if (streakA <= 0.008) {
+      discard;
+    }
+    let hotCore = in.color * 0.65 + vec3<f32>(1.05, 0.98, 0.88);
+    let finalRgb = (in.color * (tailMask * 1.15) + hotCore * (coreMask * 1.45)) * texMod;
+    return vec4<f32>(finalRgb, streakA);
+  }
+
+  // Support both alpha-masked sprites and luminance-on-black CC0 sprites
   let mask = max(tex.a * luma, luma * 0.85);
   let a = mask * in.alpha;
   if (a <= 0.008) {
     discard;
   }
 
-  let isAlpha = uEmit.p5.x;
   if (isAlpha > 0.5) {
     // Sumi-e ink splatter alpha blend: solid dark ink silhouette
     return vec4<f32>(in.color, clamp(a * 1.15, 0.0, 1.0));
@@ -825,8 +965,9 @@ export function createParticleSystem(
       const mode = resolveMode(e.mode);
       const blend = resolveBlend(e.blend);
       const isAlpha = blend === 1;
-      const hdrBoost = Number(e.hdrBoost ?? (isAlpha ? 1.0 : 2.2));
-      const [cr, cg, cb] = parseHexToLinear(e.hex || (isAlpha ? '#0b0b0e' : '#bfe8ff'));
+      const hdrBoost = Number(e.hdrBoost ?? (isAlpha ? 1.0 : (mode === 4 ? 2.6 : 2.2)));
+      const defaultHex = isAlpha ? '#0b0b0e' : (mode === 4 ? '#ffb85c' : '#bfe8ff');
+      const [cr, cg, cb] = parseHexToLinear(e.hex || defaultHex);
       const colScale = isAlpha ? 1.0 : hdrBoost;
 
       const base = slotCount * strideF;
@@ -843,7 +984,7 @@ export function createParticleSystem(
       // p2: curl, size, stretch, radius
       emitterStaging[base + 8] = Number(e.curl ?? 1.2);
       emitterStaging[base + 9] = Number(e.size ?? 0.14);
-      emitterStaging[base + 10] = Number(e.stretch ?? 0.0);
+      emitterStaging[base + 10] = Number(e.stretch ?? (mode === 4 ? 1.6 : 0.0));
       emitterStaging[base + 11] = Number(e.radius ?? 1.3);
       // p3: yOff, pitch, roll, yawOff
       emitterStaging[base + 12] = Number(e.yOff ?? 0);
@@ -996,5 +1137,6 @@ export function createParticleSystem(
     updateAndDraw,
     getActiveCount,
     dispose,
+    destroy: dispose,
   };
 }

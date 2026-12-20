@@ -283,13 +283,355 @@
     let crescentAlphaPipe = null;
     let crescentAddPipe = null;
     let crescentTexBG = null;
+
+    // ---- Round 5 Studio Bridge Uniforms & Runtime State (64-byte 16-byte aligned) ----
+    const SLASH_STUDIO_DEFAULTS = Object.freeze({
+      burnWidth: 0.065,
+      burnStrength: 0.85,
+      burnColor: Object.freeze([1.0, 0.95, 1.0]),
+      rgbSplit: 0.010,
+      erosion: 0.0,
+      groundFade: 1.0,
+      groundSoftLo: -0.02,
+      groundSoftHi: 0.38,
+      color: null,
+      hex: null,
+      hdrBoost: 1.0,
+      radiusMul: 1.0,
+      widthMul: 1.0,
+      intensityMul: 1.0,
+      durationMul: 1.0,
+      source: "default",
+    });
+    const STUDIO_ELEMENT_COLORS = Object.freeze({
+      void:      [0.47, 0.14, 0.88],
+      abyss:     [0.36, 0.10, 0.78],
+      dark:      [0.32, 0.10, 0.68],
+      fire:      [0.98, 0.34, 0.08],
+      ember:     [0.96, 0.42, 0.12],
+      ice:       [0.24, 0.76, 0.98],
+      frost:     [0.28, 0.80, 0.99],
+      lightning: [0.36, 0.68, 1.00],
+      storm:     [0.32, 0.64, 0.98],
+      blood:     [0.90, 0.10, 0.22],
+      crimson:   [0.92, 0.14, 0.26],
+      wind:      [0.24, 0.92, 0.64],
+      holy:      [0.98, 0.84, 0.36],
+      celestial: [0.86, 0.78, 1.00],
+      poison:    [0.36, 0.88, 0.18],
+      sakura:    [0.98, 0.44, 0.72],
+    });
+    const _studioState = {
+      burnWidth: SLASH_STUDIO_DEFAULTS.burnWidth,
+      burnStrength: SLASH_STUDIO_DEFAULTS.burnStrength,
+      burnColor: [SLASH_STUDIO_DEFAULTS.burnColor[0], SLASH_STUDIO_DEFAULTS.burnColor[1], SLASH_STUDIO_DEFAULTS.burnColor[2]],
+      rgbSplit: SLASH_STUDIO_DEFAULTS.rgbSplit,
+      erosion: SLASH_STUDIO_DEFAULTS.erosion,
+      groundFade: SLASH_STUDIO_DEFAULTS.groundFade,
+      groundSoftLo: SLASH_STUDIO_DEFAULTS.groundSoftLo,
+      groundSoftHi: SLASH_STUDIO_DEFAULTS.groundSoftHi,
+      color: null,
+      hex: null,
+      hdrBoost: SLASH_STUDIO_DEFAULTS.hdrBoost,
+      radiusMul: SLASH_STUDIO_DEFAULTS.radiusMul,
+      widthMul: SLASH_STUDIO_DEFAULTS.widthMul,
+      intensityMul: SLASH_STUDIO_DEFAULTS.intensityMul,
+      durationMul: SLASH_STUDIO_DEFAULTS.durationMul,
+      source: "default",
+    };
+    let _studioDirty = true;
+    let _lastGroundRefY = 0.0;
+    const slashStudioData = new Float32Array(16); // 64 bytes: fxParams(4) + colorTint(4) + burnColor(4) + groundParams(4)
+    const slashStudioUB = device.createBuffer({
+      label: "SlashStudioUniformBuffer",
+      size: slashStudioData.byteLength,
+      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+    });
+    function syncSlashStudioUniform(groundRefY) {
+      const gy = Number.isFinite(groundRefY) ? groundRefY : _lastGroundRefY;
+      _lastGroundRefY = gy;
+      slashStudioData[0] = clamp(_studioState.burnWidth, 0.0, 0.28);
+      slashStudioData[1] = clamp(_studioState.rgbSplit, 0.0, 0.06);
+      slashStudioData[2] = clamp(_studioState.erosion, -0.45, 0.85);
+      slashStudioData[3] = _studioState.groundFade > 0.5 ? 1.0 : 0.0;
+      if (_studioState.color && _studioState.color.length >= 3) {
+        slashStudioData[4] = clamp(_studioState.color[0], 0.0, 2.0);
+        slashStudioData[5] = clamp(_studioState.color[1], 0.0, 2.0);
+        slashStudioData[6] = clamp(_studioState.color[2], 0.0, 2.0);
+        slashStudioData[7] = 1.0;
+      } else {
+        slashStudioData[4] = 1.0;
+        slashStudioData[5] = 1.0;
+        slashStudioData[6] = 1.0;
+        slashStudioData[7] = 0.0;
+      }
+      slashStudioData[8]  = clamp(_studioState.burnColor[0], 0.0, 2.5);
+      slashStudioData[9]  = clamp(_studioState.burnColor[1], 0.0, 2.5);
+      slashStudioData[10] = clamp(_studioState.burnColor[2], 0.0, 2.5);
+      slashStudioData[11] = clamp(_studioState.burnStrength, 0.0, 2.5);
+      slashStudioData[12] = gy;
+      slashStudioData[13] = clamp(_studioState.groundSoftLo, -1.5, 1.5);
+      slashStudioData[14] = Math.max(slashStudioData[13] + 0.04, clamp(_studioState.groundSoftHi, -1.0, 2.5));
+      slashStudioData[15] = clamp(_studioState.hdrBoost, 0.2, 4.0);
+      device.queue.writeBuffer(slashStudioUB, 0, slashStudioData);
+      _studioDirty = false;
+    }
+    syncSlashStudioUniform(0.0);
+
+    function parseStudioColor(val) {
+      if (Array.isArray(val) && val.length >= 3 && val.every((n) => Number.isFinite(n))) {
+        const scale = (val[0] > 1.5 || val[1] > 1.5 || val[2] > 1.5) ? (1.0 / 255.0) : 1.0;
+        return [clamp(val[0] * scale, 0.0, 2.0), clamp(val[1] * scale, 0.0, 2.0), clamp(val[2] * scale, 0.0, 2.0)];
+      }
+      if (typeof val === "string") {
+        const s = val.trim().replace(/^#/, "");
+        if (/^[0-9a-fA-F]{6}$/.test(s)) {
+          return [
+            parseInt(s.slice(0, 2), 16) / 255.0,
+            parseInt(s.slice(2, 4), 16) / 255.0,
+            parseInt(s.slice(4, 6), 16) / 255.0,
+          ];
+        }
+        if (/^[0-9a-fA-F]{3}$/.test(s)) {
+          return [
+            parseInt(s[0] + s[0], 16) / 255.0,
+            parseInt(s[1] + s[1], 16) / 255.0,
+            parseInt(s[2] + s[2], 16) / 255.0,
+          ];
+        }
+      }
+      return null;
+    }
+    function rgbToHex(rgb) {
+      if (!rgb || rgb.length < 3) return null;
+      const toB = (v) => Math.round(clamp(v, 0.0, 1.0) * 255).toString(16).padStart(2, "0");
+      return "#" + toB(rgb[0]) + toB(rgb[1]) + toB(rgb[2]);
+    }
+    function parseExportToramText(txt) {
+      const out = {};
+      const numField = (re) => {
+        const m = re.exec(txt);
+        return m ? Number(m[1]) : undefined;
+      };
+      const hexM = /\bhex\s*:\s*["']([^"']+)["']/.exec(txt);
+      if (hexM) out.hex = hexM[1];
+      const elM = /\[element:([a-zA-Z0-9_-]+)\]/.exec(txt);
+      if (elM) out.element = elM[1];
+      const er = numField(/\berosion\s*:\s*(-?\d+(?:\.\d+)?)/);
+      if (Number.isFinite(er)) out.erosion = er;
+      const bw = numField(/\bburnWidth\s*:\s*(-?\d+(?:\.\d+)?)/);
+      if (Number.isFinite(bw)) out.burnWidth = bw;
+      const rs = numField(/\brgbSplit\s*:\s*(-?\d+(?:\.\d+)?)/);
+      if (Number.isFinite(rs)) out.rgbSplit = rs;
+      const hb = numField(/\bhdrBoost\s*:\s*(-?\d+(?:\.\d+)?)/);
+      if (Number.isFinite(hb)) out.hdrBoost = hb;
+      const im = numField(/\bintensity\s*:\s*(-?\d+(?:\.\d+)?)/);
+      if (Number.isFinite(im)) out.intensity = im;
+      const wm = numField(/\bwidthMul\s*:\s*(-?\d+(?:\.\d+)?)/);
+      if (Number.isFinite(wm)) out.widthMul = wm;
+      const rd = numField(/\bradius\s*:\s*(-?\d+(?:\.\d+)?)/);
+      if (Number.isFinite(rd)) out.radius = rd;
+      const du = numField(/\bdur\s*:\s*(-?\d+(?:\.\d+)?)/);
+      if (Number.isFinite(du)) out.dur = du;
+      return out;
+    }
+    function getStudioSpecSnapshot() {
+      return {
+        burnWidth: _studioState.burnWidth,
+        burnStrength: _studioState.burnStrength,
+        burnColor: [_studioState.burnColor[0], _studioState.burnColor[1], _studioState.burnColor[2]],
+        rgbSplit: _studioState.rgbSplit,
+        erosion: _studioState.erosion,
+        groundFade: _studioState.groundFade > 0.5,
+        groundSoftLo: _studioState.groundSoftLo,
+        groundSoftHi: _studioState.groundSoftHi,
+        color: _studioState.color ? [_studioState.color[0], _studioState.color[1], _studioState.color[2]] : null,
+        hex: _studioState.hex,
+        hdrBoost: _studioState.hdrBoost,
+        radiusMul: _studioState.radiusMul,
+        widthMul: _studioState.widthMul,
+        intensityMul: _studioState.intensityMul,
+        durationMul: _studioState.durationMul,
+        source: _studioState.source,
+      };
+    }
+    function resetStudioSpec() {
+      _studioState.burnWidth = SLASH_STUDIO_DEFAULTS.burnWidth;
+      _studioState.burnStrength = SLASH_STUDIO_DEFAULTS.burnStrength;
+      _studioState.burnColor[0] = SLASH_STUDIO_DEFAULTS.burnColor[0];
+      _studioState.burnColor[1] = SLASH_STUDIO_DEFAULTS.burnColor[1];
+      _studioState.burnColor[2] = SLASH_STUDIO_DEFAULTS.burnColor[2];
+      _studioState.rgbSplit = SLASH_STUDIO_DEFAULTS.rgbSplit;
+      _studioState.erosion = SLASH_STUDIO_DEFAULTS.erosion;
+      _studioState.groundFade = SLASH_STUDIO_DEFAULTS.groundFade;
+      _studioState.groundSoftLo = SLASH_STUDIO_DEFAULTS.groundSoftLo;
+      _studioState.groundSoftHi = SLASH_STUDIO_DEFAULTS.groundSoftHi;
+      _studioState.color = null;
+      _studioState.hex = null;
+      _studioState.hdrBoost = SLASH_STUDIO_DEFAULTS.hdrBoost;
+      _studioState.radiusMul = SLASH_STUDIO_DEFAULTS.radiusMul;
+      _studioState.widthMul = SLASH_STUDIO_DEFAULTS.widthMul;
+      _studioState.intensityMul = SLASH_STUDIO_DEFAULTS.intensityMul;
+      _studioState.durationMul = SLASH_STUDIO_DEFAULTS.durationMul;
+      _studioState.source = "default";
+      syncSlashStudioUniform(_lastGroundRefY);
+      return getStudioSpecSnapshot();
+    }
+    function applyStudioSpec(rawSpec) {
+      if (rawSpec === null || rawSpec === undefined) return getStudioSpecSnapshot();
+      let src = rawSpec;
+      if (typeof rawSpec === "string") {
+        const trimmed = rawSpec.trim();
+        if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+          try { src = JSON.parse(trimmed); } catch (_e) { src = parseExportToramText(trimmed); }
+        } else {
+          src = parseExportToramText(trimmed);
+        }
+      }
+      if (!src || typeof src !== "object") return getStudioSpecSnapshot();
+
+      // Normalize VFX Studio export-toram arrays, full studio JSON graphs, or direct override objects
+      let primaryLayer = src;
+      if (Array.isArray(src)) {
+        primaryLayer = src.find((x) => x && x.blend !== "alpha") || src[0] || {};
+      } else if (Array.isArray(src.SLASH_SPECS) && src.SLASH_SPECS.length > 0) {
+        primaryLayer = src.SLASH_SPECS.find((x) => x && x.blend !== "alpha") || src.SLASH_SPECS[0];
+      } else if (Array.isArray(src.layers) && src.layers.length > 0) {
+        primaryLayer = src.layers.find((x) => x && x.blend !== "alpha") || src.layers[0];
+      } else if (Array.isArray(src.specs) && src.specs.length > 0) {
+        primaryLayer = src.specs.find((x) => x && x.blend !== "alpha") || src.specs[0];
+      } else if (src.graph && Array.isArray(src.graph.nodes)) {
+        const lNode = src.graph.nodes.find((n) => n && n.type === "layer3d" && (!n.params || n.params.blend !== "alpha"))
+          || src.graph.nodes.find((n) => n && n.type === "layer3d");
+        const cNode = src.graph.nodes.find((n) => n && (n.type === "colorRamp" || n.type === "color"));
+        primaryLayer = Object.assign(
+          {},
+          cNode && cNode.params ? cNode.params : {},
+          lNode && lNode.params ? lNode.params : {},
+          src
+        );
+      }
+
+      const pickNum = (a, b, ...keys) => {
+        for (let i = 0; i < keys.length; i++) {
+          const k = keys[i];
+          if (a && Number.isFinite(a[k])) return a[k];
+          if (b && Number.isFinite(b[k])) return b[k];
+        }
+        return undefined;
+      };
+
+      const bw = pickNum(src, primaryLayer, "burnWidth", "burn");
+      if (bw !== undefined) _studioState.burnWidth = clamp(bw, 0.0, 0.28);
+
+      const bs = pickNum(src, primaryLayer, "burnStrength", "burnIntensity");
+      if (bs !== undefined) _studioState.burnStrength = clamp(bs, 0.0, 2.5);
+
+      const bcRaw = (src && src.burnColor !== undefined) ? src.burnColor : (primaryLayer && primaryLayer.burnColor);
+      const bcParsed = parseStudioColor(bcRaw);
+      if (bcParsed) {
+        _studioState.burnColor[0] = bcParsed[0];
+        _studioState.burnColor[1] = bcParsed[1];
+        _studioState.burnColor[2] = bcParsed[2];
+      }
+
+      const rs = pickNum(src, primaryLayer, "rgbSplit", "chromSplit", "chromaticSplit");
+      if (rs !== undefined) _studioState.rgbSplit = clamp(rs, 0.0, 0.06);
+
+      const er = pickNum(src, primaryLayer, "erosionBias", "erosion");
+      if (er !== undefined) {
+        // Studio erosion is in [0..1] (baseline ~0.16..0.28); direct erosionBias can be negative or positive
+        _studioState.erosion = (src.erosionBias !== undefined || primaryLayer.erosionBias !== undefined)
+          ? clamp(er, -0.45, 0.85)
+          : clamp(er - 0.16, -0.45, 0.85);
+      }
+
+      const gfRaw = (src && src.groundFade !== undefined) ? src.groundFade : (primaryLayer && primaryLayer.groundFade);
+      if (typeof gfRaw === "boolean") _studioState.groundFade = gfRaw ? 1.0 : 0.0;
+      else if (Number.isFinite(gfRaw)) _studioState.groundFade = gfRaw > 0.5 ? 1.0 : 0.0;
+
+      const gLo = pickNum(src, primaryLayer, "groundSoftLo");
+      if (gLo !== undefined) _studioState.groundSoftLo = clamp(gLo, -1.5, 1.5);
+      const gHi = pickNum(src, primaryLayer, "groundSoftHi");
+      if (gHi !== undefined) _studioState.groundSoftHi = clamp(gHi, -1.0, 2.5);
+
+      const colRaw = (src && src.color !== undefined) ? src.color
+        : (src && src.hex !== undefined) ? src.hex
+        : (primaryLayer && primaryLayer.color !== undefined) ? primaryLayer.color
+        : (primaryLayer && primaryLayer.hex !== undefined) ? primaryLayer.hex
+        : (primaryLayer && primaryLayer.brightEdge !== undefined) ? primaryLayer.brightEdge
+        : undefined;
+      if (colRaw === null) {
+        _studioState.color = null;
+        _studioState.hex = null;
+      } else {
+        const parsedCol = parseStudioColor(colRaw);
+        if (parsedCol) {
+          _studioState.color = parsedCol;
+          _studioState.hex = (typeof colRaw === "string" && colRaw.trim().startsWith("#")) ? colRaw.trim() : rgbToHex(parsedCol);
+        } else {
+          const elKey = (typeof src.element === "string" ? src.element : (typeof primaryLayer.element === "string" ? primaryLayer.element : "")).toLowerCase();
+          if (elKey && STUDIO_ELEMENT_COLORS[elKey]) {
+            const ec = STUDIO_ELEMENT_COLORS[elKey];
+            _studioState.color = [ec[0], ec[1], ec[2]];
+            _studioState.hex = rgbToHex(ec);
+          }
+        }
+      }
+
+      const hb = pickNum(src, primaryLayer, "hdrBoost");
+      if (hb !== undefined) _studioState.hdrBoost = clamp(hb, 0.2, 4.0);
+
+      const im = pickNum(src, primaryLayer, "intensityMul");
+      if (im !== undefined) _studioState.intensityMul = clamp(im, 0.1, 4.0);
+      else {
+        const rawInt = pickNum(src, primaryLayer, "intensity");
+        if (rawInt !== undefined) _studioState.intensityMul = clamp(rawInt / 1.25, 0.2, 4.0);
+      }
+
+      const rm = pickNum(src, primaryLayer, "radiusMul");
+      if (rm !== undefined) _studioState.radiusMul = clamp(rm, 0.25, 3.0);
+      else {
+        const rawRad = pickNum(src, primaryLayer, "radius");
+        if (rawRad !== undefined) _studioState.radiusMul = clamp(rawRad / 1.48, 0.35, 3.0);
+      }
+
+      const wm = pickNum(src, primaryLayer, "widthMul");
+      if (wm !== undefined) _studioState.widthMul = clamp(wm, 0.35, 2.5);
+
+      const dm = pickNum(src, primaryLayer, "durationMul");
+      if (dm !== undefined) _studioState.durationMul = clamp(dm, 0.25, 3.0);
+      else {
+        const rawDur = pickNum(src, primaryLayer, "dur");
+        if (rawDur !== undefined) _studioState.durationMul = clamp(rawDur / 0.28, 0.35, 3.0);
+      }
+
+      _studioState.source = (typeof src.preset === "string" && src.preset)
+        ? ("studio:" + src.preset)
+        : (typeof src.element === "string" && src.element)
+          ? ("studio:" + src.element)
+          : "studio:custom";
+
+      syncSlashStudioUniform(_lastGroundRefY);
+      return getStudioSpecSnapshot();
+    }
+
+    if (typeof window !== "undefined") {
+      window.__TORAM_VFX_BRIDGE__ = {
+        applyStudioSpec,
+        resetStudioSpec,
+        getStudioSpec: getStudioSpecSnapshot,
+      };
+    }
+
     if (WGSL.slashCrescent) {
-      // Explicit @group(1) bind group layout for hand-painted 512x256 Sumi-e brush alpha mask
+      // Explicit @group(1) bind group layout for hand-painted 512x256 Sumi-e brush alpha mask + Studio uniform
       const crescentTexBGL = device.createBindGroupLayout({
         label: "SlashCrescentTexBGL",
         entries: [
           { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: "float" } },
           { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: { type: "filtering" } },
+          { binding: 2, visibility: GPUShaderStage.FRAGMENT, buffer: { type: "uniform" } },
         ],
       });
       const crescentPipeLayout = device.createPipelineLayout({
@@ -322,6 +664,7 @@
         entries: [
           { binding: 0, resource: fallbackBrushTex.createView() },
           { binding: 1, resource: brushSamp },
+          { binding: 2, resource: { buffer: slashStudioUB } },
         ],
       });
       if (typeof window !== "undefined" && window.__SLASH_BRUSH_MASK_B64__ && typeof createImageBitmap === "function") {
@@ -345,6 +688,7 @@
               entries: [
                 { binding: 0, resource: tex.createView() },
                 { binding: 1, resource: brushSamp },
+                { binding: 2, resource: { buffer: slashStudioUB } },
               ],
             });
           }).catch(() => {});
@@ -644,7 +988,7 @@
 
     function spawnCrescentSlash(x, y, z, yaw, roll, pitch, radius, color, spinDir, duration, widthMul, intensity, shellTier, followMeta) {
       const tune = (typeof window !== "undefined") ? window.__SLASH_VFX_TUNING__ : null;
-      const durMul = (tune && Number.isFinite(tune.durationMul) && tune.durationMul > 0.05) ? tune.durationMul : 1.0;
+      const durMul = ((tune && Number.isFinite(tune.durationMul) && tune.durationMul > 0.05) ? tune.durationMul : 1.0) * _studioState.durationMul;
       const baseSeed = 0.5 + Math.random() * 14.0;
       const baseRad = radius || 1.42;
       const baseInt = intensity || 1.25;
@@ -1994,11 +2338,17 @@
       // ---- 3B. UPDATE DECOUPLED 3D HDR CRESCENT SLASHES ----
       const _st = (typeof window !== "undefined") ? window.__SLASH_VFX_TUNING__ : null;
       const _stEnabled = !(_st && _st.enabled === false);
-      const _stRadMul = (_st && Number.isFinite(_st.radiusMul)) ? _st.radiusMul : 1.0;
-      const _stWidthMul = (_st && Number.isFinite(_st.widthMul)) ? _st.widthMul : 1.0;
-      const _stIntMul = (_st && Number.isFinite(_st.intensityMul)) ? _st.intensityMul : 1.0;
+      const _stRadMul = ((_st && Number.isFinite(_st.radiusMul)) ? _st.radiusMul : 1.0) * _studioState.radiusMul;
+      const _stWidthMul = ((_st && Number.isFinite(_st.widthMul)) ? _st.widthMul : 1.0) * _studioState.widthMul;
+      const _stIntMul = ((_st && Number.isFinite(_st.intensityMul)) ? _st.intensityMul : 1.0) * _studioState.intensityMul;
       const _stUnderWash = _stEnabled && !(_st && _st.underWashEnabled === false);
       const _stTopInk = _stEnabled && !(_st && _st.topInkEnabled === false);
+      const _groundRefY = (typeof window !== "undefined" && typeof window.getWalkableSurfaceY === "function")
+        ? window.getWalkableSurfaceY(p.x, p.z, 0)
+        : (p.worldY - Math.max(0.0, p.y || 0.0));
+      if (_studioDirty || Math.abs(_groundRefY - _lastGroundRefY) > 0.005) {
+        syncSlashStudioUniform(_groundRefY);
+      }
       const crescentDt = ((p.hitstopTimer || 0) > 0) ? (dt * 0.06) : dt;
       const heroRootYNow = (heroSys && heroSys.rig && heroSys.rig.mRoot) ? heroSys.rig.mRoot[13] : p.worldY;
       const curMoveForFollow = (p.attackTimer > 0 && window.ATTACK_MOVES) ? window.ATTACK_MOVES[p.attackStage] : null;

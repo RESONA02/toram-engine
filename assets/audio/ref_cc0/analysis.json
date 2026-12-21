@@ -1,0 +1,283 @@
+{
+  "generatedAt": "2026-12-21T05:27:25.113Z",
+  "totalFiles": 26,
+  "totalBytes": 575517,
+  "byCategory": {
+    "impact": 11,
+    "kit": 4,
+    "riser": 3,
+    "whoosh": 8
+  },
+  "entries": [
+    {
+      "file": "impact/fs-177242-cinematic-impact.ogg",
+      "category": "impact",
+      "bytes": 55152,
+      "container": "ogg-vorbis",
+      "channels": 2,
+      "sampleRate": 48000
+    },
+    {
+      "file": "impact/fs-222517-dramatic-hit.ogg",
+      "category": "impact",
+      "bytes": 32394,
+      "container": "ogg-vorbis",
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    {
+      "file": "impact/fs-347561-micheal-bay-hit.ogg",
+      "category": "impact",
+      "bytes": 53096,
+      "container": "ogg-vorbis",
+      "channels": 2,
+      "sampleRate": 48000
+    },
+    {
+      "file": "impact/fs524817.ogg",
+      "category": "impact",
+      "bytes": 12178,
+      "container": "ogg-vorbis",
+      "channels": 2,
+      "sampleRate": 48000
+    },
+    {
+      "file": "impact/fs745291.ogg",
+      "category": "impact",
+      "bytes": 8255,
+      "container": "ogg-vorbis",
+      "channels": 2,
+      "sampleRate": 48000
+    },
+    {
+      "file": "impact/kenney-impact-impactpunch-heavy-000.ogg",
+      "category": "impact",
+      "bytes": 8062,
+      "container": "ogg-vorbis",
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    {
+      "file": "impact/kenney-impact-impactpunch-heavy-001.ogg",
+      "category": "impact",
+      "bytes": 7377,
+      "container": "ogg-vorbis",
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    {
+      "file": "impact/kenney-impact-impactsoft-heavy-000.ogg",
+      "category": "impact",
+      "bytes": 6506,
+      "container": "ogg-vorbis",
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    {
+      "file": "impact/kenney-impact-impactsoft-heavy-001.ogg",
+      "category": "impact",
+      "bytes": 6770,
+      "container": "ogg-vorbis",
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    {
+      "file": "impact/kenney-sci-lowfrequency-explosion-000.ogg",
+      "category": "impact",
+      "bytes": 14011,
+      "container": "ogg-vorbis",
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    {
+      "file": "impact/kenney-sci-lowfrequency-explosion-001.ogg",
+      "category": "impact",
+      "bytes": 9178,
+      "container": "ogg-vorbis",
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    {
+      "file": "kit/impact.ogg",
+      "category": "kit",
+      "bytes": 5606,
+      "container": "ogg-vorbis",
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    {
+      "file": "kit/pop.ogg",
+      "category": "kit",
+      "bytes": 4812,
+      "container": "ogg-vorbis",
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    {
+      "file": "kit/riser.ogg",
+      "category": "kit",
+      "bytes": 17180,
+      "container": "ogg-vorbis",
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    {
+      "file": "kit/whoosh.ogg",
+      "category": "kit",
+      "bytes": 10571,
+      "container": "ogg-vorbis",
+      "channels": 2,
+      "sampleRate": 48000
+    },
+    {
+      "file": "riser/fs-396160-scary-hits-risers-002.ogg",
+      "category": "riser",
+      "bytes": 90973,
+      "container": "ogg-vorbis",
+      "channels": 2,
+      "sampleRate": 48000
+    },
+    {
+      "file": "riser/fs-396161-scary-hits-risers-001.ogg",
+      "category": "riser",
+      "bytes": 90382,
+      "container": "ogg-vorbis",
+      "channels": 2,
+      "sampleRate": 48000
+    },
+    {
+      "file": "riser/fs-685256-riser-sound-effect-short-wav.ogg",
+      "category": "riser",
+      "bytes": 32712,
+      "container": "ogg-vorbis",
+      "channels": 2,
+      "sampleRate": 48000
+    },
+    {
+      "file": "whoosh/fs-127197-fast-simple-chop-5-aif.ogg",
+      "category": "whoosh",
+      "bytes": 10562,
+      "container": "ogg-vorbis",
+      "channels": 2,
+      "sampleRate": 48000
+    },
+    {
+      "file": "whoosh/fs-169867-swoosh.ogg",
+      "category": "whoosh",
+      "bytes": 18716,
+      "container": "ogg-vorbis",
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    {
+      "file": "whoosh/fs-264777-swoosh.ogg",
+      "category": "whoosh",
+      "bytes": 35151,
+      "container": "ogg-vorbis",
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    {
+      "file": "whoosh/fs-683101-quick-woosh.ogg",
+      "category": "whoosh",
+      "bytes": 8744,
+      "container": "ogg-vorbis",
+      "channels": 2,
+      "sampleRate": 48000
+    },
+    {
+      "file": "whoosh/fs-816262-broomstick-whoosh-3-quiet-okm1.ogg",
+      "category": "whoosh",
+      "bytes": 6884,
+      "container": "ogg-vorbis",
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    {
+      "file": "whoosh/fs393811.ogg",
+      "category": "whoosh",
+      "bytes": 5347,
+      "container": "ogg-vorbis",
+      "channels": 1,
+      "sampleRate": 48000
+    },
+    {
+      "file": "whoosh/fs810485.ogg",
+      "category": "whoosh",
+      "bytes": 15014,
+      "container": "ogg-vorbis",
+      "channels": 2,
+      "sampleRate": 48000
+    },
+    {
+      "file": "whoosh/fs830856.ogg",
+      "category": "whoosh",
+      "bytes": 9884,
+      "container": "ogg-vorbis",
+      "channels": 2,
+      "sampleRate": 48000
+    }
+  ],
+  "synthesisBlueprints": {
+    "sfx_edge_slice": {
+      "durSec": 0.19,
+      "attackMs": 6,
+      "bodyHz": [
+        168,
+        72
+      ],
+      "lpfCut": 0.24,
+      "peakDbTarget": -1.6
+    },
+    "sfx_slap_thud": {
+      "durSec": 0.16,
+      "attackMs": 4,
+      "bodyHz": [
+        132,
+        52
+      ],
+      "lpfCut": 0.12,
+      "peakDbTarget": -1.8
+    },
+    "sfx_poise_break": {
+      "durSec": 0.42,
+      "attackMs": 5,
+      "bodyHz": [
+        150,
+        42
+      ],
+      "lpfCut": 0.2,
+      "peakDbTarget": -1.2
+    },
+    "sfx_sever_snap": {
+      "durSec": 0.24,
+      "attackMs": 3,
+      "bodyHz": [
+        195,
+        64
+      ],
+      "lpfCut": 0.22,
+      "peakDbTarget": -1.5
+    },
+    "sfx_shockwave_tail": {
+      "durSec": 0.62,
+      "attackMs": 14,
+      "bodyHz": [
+        98,
+        44
+      ],
+      "lpfCut": 0.09,
+      "peakDbTarget": -1.4
+    },
+    "sfx_dodge_whoosh": {
+      "durSec": 0.28,
+      "attackMs": 16,
+      "bodyHz": [
+        215,
+        146
+      ],
+      "lpfCut": 0.18,
+      "peakDbTarget": -2
+    }
+  }
+}

@@ -194,6 +194,20 @@
         Object.freeze({ u: 0.60, dmgMin: 62, dmgSpan: 16, range: 2.35, minDot: 0.35, knock: 10.8, launchVy: 0.0, bossLaunchVy: 0.0, hitstop: 0.088, shake: 0.0, vfxKind: "thrust", dustCount: 11, sfxProfile: "thrust" }),
       ]),
     }),
+    13: Object.freeze({
+      stage: 13, id: "art_inferno_fireball", name: "Inferno Fireball", shortLabel: "ART-F", category: "art", keyHint: "X",
+      dur: 1.56, windupEnd: 0.58, strikeEnd: 0.72, followEnd: 0.86, cancelMoveU: 0.90,
+      cancelDashU: 0.72, cancelArtU: 0.78,
+      delayBranchStage: 0, delayWindowStartU: 0.0, delayWindowEndU: 0.0,
+      chainStartT: 0.0, chainFrom: Object.freeze([]), nextLightStage: 1,
+      stepStart: 0.56, stepEnd: 0.68, stepDist: 0.56,
+      ikMode: "grounded_step", pivotIsR: true, stepFootStart: 0.56, stepFootEnd: 0.70, allowGroundBladeKiss: false,
+      trailStartU: 0.56, trailEndU: 0.74, trailColor: Object.freeze([1.00, 0.455, 0.149]), trailWidthScale: 1.15,
+      camFovOffset: 3.6, camDistOffset: 0.22, camShake: 0.10, heavyImpact: true,
+      hits: Object.freeze([
+        Object.freeze({ u: 0.62, dmgMin: 68, dmgSpan: 18, range: 2.6, minDot: 0.25, knock: 8.5, launchVy: 3.2, bossLaunchVy: 0.6, hitstop: 0.045, shake: 0.12, vfxKind: "fireball", dustCount: 10, sfxProfile: "lions_claw" }),
+      ]),
+    }),
   });
 
   // Neutral Dual-Wield Guard: R forward-low threatening centerline, L chambered high-rear behind left shoulder!
@@ -366,6 +380,16 @@
       kf(0.420, { hipY: -0.110, hipRx: 0.150, hipRy: -0.480, chRx: 0.170, chRy: -0.600, aRRx: -0.920, aRRy: -0.780, aRRz: 0.620, eRRx: -0.160, swordPitch: 2.680, swordRoll: -1.450, aLRx: -1.240, aLRy: 0.780, aLRz: -0.280, eLRx: -0.180, swordPitchL: 2.640, swordRollL: -1.040 }),
       kf(0.600, { hipY: -0.122, hipRx: 0.320, hipRy: 0.000, chRx: 0.340, chRy: 0.000, aRRx: -1.580, aRRy: 0.080, aRRz: 0.180, eRRx: -0.060, swordPitch: 2.980, swordRoll: 0.000, aLRx: -1.160, aLRy: -1.080, aLRz: -0.920, eLRx: -0.120, swordPitchL: 2.660, swordRollL: -1.120 }),
       kf(1.000, {}),
+    ],
+    // 13 (Art [X]): Inferno Fireball — right sword hand LOCKED STILL at side; left shoulder coils back to charge, snaps FORWARD on cast
+    13: [
+      kf(0.000, { hipY: -0.070, hipRx: 0.060, hipRy: -0.100, chRx: 0.060, chRy: -0.120, aRRx: 0.140, aRRy: 0.120, aRRz: -0.260, eRRx: -0.340, swordPitch: 1.650, swordRoll: 0.120, aLRx: -0.520, aLRy: -0.180, aLRz: -0.180, eLRx: -0.820, swordPitchL: 1.100, swordRollL: -0.300, lLRx: -0.440, lRRx: 0.220, kLRx: 0.580, kRRx: 0.460 }),
+      kf(0.200, { hipY: -0.110, hipRx: 0.080, hipRy:  0.160, chRx: 0.090, chRy:  0.220, aRRx: 0.140, aRRy: 0.120, aRRz: -0.260, eRRx: -0.340, swordPitch: 1.650, swordRoll: 0.120, aLRx: -0.820, aLRy: -0.320, aLRz: -0.220, eLRx: -1.380, swordPitchL: 0.880, swordRollL: -0.680, lLRx: -0.520, lRRx: 0.280, kLRx: 0.720, kRRx: 0.600 }),
+      kf(0.580, { hipY: -0.135, hipRx: 0.100, hipRy:  0.200, chRx: 0.110, chRy:  0.260, aRRx: 0.140, aRRy: 0.120, aRRz: -0.260, eRRx: -0.340, swordPitch: 1.650, swordRoll: 0.120, aLRx: -0.940, aLRy: -0.260, aLRz: -0.160, eLRx: -1.480, swordPitchL: 0.820, swordRollL: -0.720, lLRx: -0.580, lRRx: 0.320, kLRx: 0.800, kRRx: 0.660 }),
+      kf(0.625, { hipY: -0.095, hipRx: 0.110, hipRy: -0.260, chRx: 0.110, chRy: -0.360, aRRx: 0.140, aRRy: 0.120, aRRz: -0.260, eRRx: -0.340, swordPitch: 1.650, swordRoll: 0.120, aLRx: -1.480, aLRy:  0.040, aLRz: -0.020, eLRx: -0.060, swordPitchL: 1.240, swordRollL: -0.220, lLRx: -0.680, lRRx: 0.440, kLRx: 0.840, kRRx: 0.540 }),
+      kf(0.685, { hipY: -0.088, hipRx: 0.060, hipRy: -0.240, chRx: -0.040, chRy: -0.320, aRRx: 0.140, aRRy: 0.120, aRRz: -0.260, eRRx: -0.340, swordPitch: 1.650, swordRoll: 0.120, aLRx: -1.440, aLRy:  0.050, aLRz: -0.030, eLRx: -0.140, swordPitchL: 1.220, swordRollL: -0.240, lLRx: -0.620, lRRx: 0.380, kLRx: 0.780, kRRx: 0.520 }),
+      kf(0.810, { hipY: -0.080, hipRx: 0.070, hipRy: -0.180, chRx: 0.040, chRy: -0.240, aRRx: 0.140, aRRy: 0.120, aRRz: -0.260, eRRx: -0.340, swordPitch: 1.650, swordRoll: 0.120, aLRx: -1.360, aLRy:  0.040, aLRz: -0.040, eLRx: -0.260, swordPitchL: 1.180, swordRollL: -0.260, lLRx: -0.520, lRRx: 0.300, kLRx: 0.660, kRRx: 0.500 }),
+      kf(1.000, { hipY: -0.070, hipRx: 0.060, hipRy: -0.100, chRx: 0.060, chRy: -0.120, aRRx: 0.140, aRRy: 0.120, aRRz: -0.260, eRRx: -0.340, swordPitch: 1.650, swordRoll: 0.120, aLRx: -0.520, aLRy: -0.180, aLRz: -0.180, eLRx: -0.820, swordPitchL: 1.100, swordRollL: -0.300, lLRx: -0.440, lRRx: 0.220, kLRx: 0.580, kRRx: 0.460 }),
     ],
   };
 

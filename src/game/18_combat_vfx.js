@@ -919,6 +919,9 @@
         Object.freeze({ hand: "R", yawOff: -2.269, roll: -0.132, pitch: -0.320, spinDir:  1, radius: 1.52, yOff: 0.92, fwdOff: 0.22, shellTier: 2, dur: 0.26, widthMul: 0.82, intensity: 1.24 }),
         Object.freeze({ hand: "L", yawOff: -2.618, roll: -0.458, pitch:  1.470, spinDir:  1, radius: 1.76, yOff: 0.96, fwdOff: 0.36, shellTier: 3, dur: 0.40, widthMul: 0.90, intensity: 1.32 }),
       ]),
+      13: Object.freeze([
+        Object.freeze({ hand: "L", yawOff:  0.000, roll:  0.080, pitch:  0.060, spinDir:  1, radius: 1.35, yOff: 1.05, fwdOff: 0.45, shellTier: 3, dur: 0.26, widthMul: 0.72, intensity: 1.15, beatU: 0.48 }),
+      ]),
     });
 
     // Runtime mutable overrides + localStorage persistence for in-game Slash Plane Calibrator
@@ -1040,6 +1043,62 @@
       };
     }
 
+    // Zero-alloc shared placement & duration helpers so Live Combat and Calibrator Preview match 1:1
+    const _slashPlaceOut = { offX: 0, offY: 0, offZ: 0, radius: 1.48 };
+    function computeSlashDuration(moveDef, sp, mtp) {
+      const tune = (typeof window !== "undefined") ? window.__SLASH_VFX_TUNING__ : null;
+      const durMul = ((tune && Number.isFinite(tune.durationMul) && tune.durationMul > 0.05) ? tune.durationMul : 1.0) * _studioState.durationMul;
+      const baseDur = moveDef ? ((moveDef.followEnd - moveDef.windupEnd) * moveDef.dur) : (sp.dur || 0.24);
+      const syncedDur = clamp(baseDur * 1.12, (sp.dur || 0.24) * 0.90, 0.54);
+      return syncedDur * (mtp ? mtp.durScale : 1.0) * durMul;
+    }
+    function computeSlashPlacement(stage, sp, beatU, sYaw, baseX, heroRootY, baseZ, out) {
+      const sFwdX = Math.sin(sYaw);
+      const sFwdZ = Math.cos(sYaw);
+      let offX = sFwdX * (sp.fwdOff || 0.18);
+      let offY = sp.yOff || 1.12;
+      let offZ = sFwdZ * (sp.fwdOff || 0.18);
+      let effRadius = sp.radius || 1.48;
+      if (heroSys && typeof heroSys.sampleClipBladeArc === "function") {
+        const uStart = clamp(beatU - 0.04, 0.0, 0.92);
+        const uEnd = clamp(beatU + 0.24, uStart + 0.08, 0.98);
+        const nPts = heroSys.sampleClipBladeArc(stage, sp.hand === "L" ? "L" : "R", uStart, uEnd, _b3ArcBuf, 9, _b3Meta);
+        if (nPts >= 3) {
+          let sumX = 0, sumY = 0, sumZ = 0;
+          for (let bi = 0; bi < nPts; bi++) {
+            sumX += _b3ArcBuf[bi * 3];
+            sumY += _b3ArcBuf[bi * 3 + 1];
+            sumZ += _b3ArcBuf[bi * 3 + 2];
+          }
+          const cx = sumX / nPts - baseX;
+          const cy = sumY / nPts - heroRootY;
+          const cz = sumZ / nPts - baseZ;
+          const cHoriz = Math.hypot(cx, cz);
+          const cScale = cHoriz > 0.72 ? (0.72 / cHoriz) : 1.0;
+          const liveOffX = cx * cScale;
+          const liveOffZ = cz * cScale;
+          const liveOffY = clamp(cy, 0.35, 1.95);
+          offX = offX * 0.35 + liveOffX * 0.65;
+          offZ = offZ * 0.35 + liveOffZ * 0.65;
+          offY = offY * 0.35 + liveOffY * 0.65;
+          let rSum = 0;
+          for (let bi = 0; bi < nPts; bi++) {
+            const dx = _b3ArcBuf[bi * 3] - baseX;
+            const dy = _b3ArcBuf[bi * 3 + 1] - (heroRootY + offY);
+            const dz = _b3ArcBuf[bi * 3 + 2] - baseZ;
+            rSum += Math.hypot(dx, dy, dz);
+          }
+          const liveRad = clamp((rSum / nPts) * 0.96, 1.24, 2.05);
+          effRadius = effRadius * 0.45 + liveRad * 0.55;
+        }
+      }
+      out.offX = offX;
+      out.offY = offY;
+      out.offZ = offZ;
+      out.radius = effRadius;
+      return out;
+    }
+
     function spawnCrescentSlash(x, y, z, yaw, roll, pitch, radius, color, spinDir, duration, widthMul, intensity, shellTier, followMeta) {
       const tune = (typeof window !== "undefined") ? window.__SLASH_VFX_TUNING__ : null;
       const durMul = ((tune && Number.isFinite(tune.durationMul) && tune.durationMul > 0.05) ? tune.durationMul : 1.0) * _studioState.durationMul;
@@ -1111,6 +1170,160 @@
     const PAL_DUST_ACCENT  = [0.560, 0.540, 0.520];
     const PAL_DASH_AZURE   = [0.490, 0.827, 0.988];
     const PAL_DASH_WHITE   = [1.000, 1.000, 1.000];
+    // VFX Studio "inferno" palette (#240804 -> #dc2626 -> #fb923c -> #fbbf24, fireEdge #ff7426, ring #ffae42)
+    const PAL_INFERNO_DARK    = [0.141, 0.031, 0.016];
+    const PAL_INFERNO_CRIMSON = [0.863, 0.149, 0.149];
+    const PAL_INFERNO_ORANGE  = [1.000, 0.455, 0.149];
+    const PAL_INFERNO_EMBER   = [0.984, 0.573, 0.235];
+    const PAL_INFERNO_CORE    = [0.984, 0.749, 0.141];
+    const PAL_INFERNO_RING    = [1.000, 0.682, 0.259];
+
+    const fb3d = (typeof window.createFireball3DRenderer === "function")
+      ? window.createFireball3DRenderer(device, format, globalBGL, engine.gpu.sampleCount)
+      : null;
+
+    // Zero-alloc Inferno Fireball Projectile Pool (Stage 13: Art [X])
+    const MAX_FIREBALLS = 6;
+    const fireballs = [];
+    for (let i = 0; i < MAX_FIREBALLS; i++) {
+      fireballs.push({ active: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, life: 0, maxLife: 1.35, scale: 1.25, trailTimer: 0 });
+    }
+    let fbChargeTimer = 0.0;
+    let fbChargeRingFired = false;
+
+    function allocFireball() {
+      for (let i = 0; i < MAX_FIREBALLS; i++) {
+        if (!fireballs[i].active) return fireballs[i];
+      }
+      return fireballs[0];
+    }
+
+    function spawnFireball(x, y, z, yaw) {
+      const fx = Math.sin(yaw), fz = Math.cos(yaw);
+      const fb = allocFireball();
+      fb.active = true;
+      fb.x = x; fb.y = y; fb.z = z;
+      fb.yaw = yaw;
+      fb.vx = fx * 26.0;
+      fb.vy = 0.0;
+      fb.vz = fz * 26.0;
+      fb.life = 1.35;
+      fb.maxLife = 1.35;
+      fb.scale = 1.25;
+      fb.trailTimer = 0.0;
+      // Muzzle burst flash + ground ring + push dust
+      const flash = allocParticle();
+      flash.active = true; flash.kind = 4.0; flash.age = 0; flash.maxLife = 0.22;
+      flash.x = x; flash.y = y; flash.z = z;
+      flash.vx = 0; flash.vy = 0; flash.vz = 0;
+      flash.dx = 1; flash.dy = 0; flash.dz = 1;
+      flash.r = PAL_INFERNO_CORE[0]; flash.g = PAL_INFERNO_CORE[1]; flash.b = PAL_INFERNO_CORE[2];
+      flash.scale0 = 0.9; flash.scale1 = 3.2; flash.alpha = 0.85; flash.drag = 0; flash.gravity = 0; flash.floorY = y - 1.0;
+      const gy = (typeof window.getWalkableSurfaceY === "function") ? window.getWalkableSurfaceY(x, z, 0) : (y - 1.06);
+      spawnGroundShockwaveRing(x, gy, z, 0.9, 3.8, 0.36, PAL_INFERNO_RING);
+      spawnRadialDust(x - fx * 0.25, gy, z - fz * 0.25, 8, 0.28, 3.2, 0.34, 0.95, 0.52, PAL_INFERNO_DARK);
+      if (engine.audio && typeof engine.audio.playShockwave === "function") engine.audio.playShockwave();
+    }
+
+    function detonateFireball(fb, monsters) {
+      const fx = Math.sin(fb.yaw), fz = Math.cos(fb.yaw);
+      const gy = (typeof window.getWalkableSurfaceY === "function") ? window.getWalkableSurfaceY(fb.x, fb.z, 0) : (fb.y - 1.0);
+      // 1) AOE damage (3.4m radius)
+      if (monsters && monsters.length > 0) {
+        const AOE_R = 3.4;
+        for (let i = 0; i < monsters.length; i++) {
+          const m = monsters[i];
+          if (!m || m.dead) continue;
+          const dx = m.x - fb.x, dz = m.z - fb.z;
+          const rr = AOE_R + (m.radius || 0.55);
+          if (dx * dx + dz * dz > rr * rr) continue;
+          const d = Math.hypot(dx, dz) || 1.0;
+          const dirX = dx / d, dirZ = dz / d;
+          const dmg = Math.round(68 + Math.random() * 18);
+          if (m.isDummy) {
+            m.hp = m.maxHp;
+            m.dummyTotalDmg = (m.dummyTotalDmg || 0) + dmg;
+            m.dummyLastDmg = dmg;
+            m.dummyHitCount = (m.dummyHitCount || 0) + 1;
+          } else {
+            m.hp = Math.max(0, m.hp - dmg);
+            m.knockVx = (m.knockVx || 0) + dirX * 9.5;
+            m.knockVz = (m.knockVz || 0) + dirZ * 9.5;
+            m.airVy = Math.max(m.airVy || 0, 3.6);
+            m.airH = Math.max(m.airH || 0, 0.08);
+          }
+          m.hitFlash = 1.0;
+          m.hitSquash = 1.08;
+          m.poise = Math.max(0, (m.poise !== undefined ? m.poise : 40) - 85);
+          if (m.poise <= 0) {
+            m.poise = m.maxPoise || 40;
+            m.staggerTimer = 0.65;
+            if (engine.audio && typeof engine.audio.playPoiseBreak === "function") engine.audio.playPoiseBreak();
+          }
+          comboHits++;
+          comboHitTimer = 3.2;
+          if (!m.isDummy && m.hp <= 0) {
+            m.hp = 0; m.dead = true; m.respawnTimer = 6.0; killCount++;
+            if (engine.worldSystems && engine.worldSystems.deathGibs) {
+              engine.worldSystems.deathGibs.spawnMonsterDeath(m, fx, fz);
+            }
+          }
+        }
+      }
+      // 2) VFX Studio "inferno" detonation stack
+      spawnGroundShockwaveRing(fb.x, gy, fb.z, 1.2, 6.2, 0.50, PAL_INFERNO_RING);
+      spawnGroundShockwaveRing(fb.x, gy + 0.04, fb.z, 0.8, 4.6, 0.36, PAL_INFERNO_CRIMSON);
+      const flash = allocParticle();
+      flash.active = true; flash.kind = 4.0; flash.age = 0; flash.maxLife = 0.28;
+      flash.x = fb.x; flash.y = fb.y; flash.z = fb.z;
+      flash.vx = 0; flash.vy = 0; flash.vz = 0;
+      flash.dx = 1; flash.dy = 0; flash.dz = 1;
+      flash.r = PAL_INFERNO_CORE[0]; flash.g = PAL_INFERNO_CORE[1]; flash.b = PAL_INFERNO_CORE[2];
+      flash.scale0 = 1.2; flash.scale1 = 5.4; flash.alpha = 0.95; flash.drag = 0; flash.gravity = 0; flash.floorY = gy;
+      const orb = allocParticle();
+      orb.active = true; orb.kind = 10.0; orb.age = 0; orb.maxLife = 0.42;
+      orb.x = fb.x; orb.y = fb.y + 0.06; orb.z = fb.z;
+      orb.vx = 0; orb.vy = 0.45; orb.vz = 0;
+      orb.dx = 0; orb.dy = 1; orb.dz = 1.04;
+      orb.r = 0.85; orb.g = 0.25; orb.b = 0.0;
+      orb.scale0 = 0.95; orb.scale1 = 3.15; orb.alpha = 0.96; orb.drag = 2.0; orb.gravity = 0; orb.floorY = gy;
+      for (let ei = 0; ei < 18; ei++) {
+        const pt = allocParticle();
+        const az = (ei / 18) * TAU + (Math.random() - 0.5) * 0.35;
+        const spd = 2.8 + Math.random() * 5.2;
+        pt.active = true; pt.kind = 1.0; pt.age = 0; pt.maxLife = 0.34 + Math.random() * 0.24;
+        pt.x = fb.x; pt.y = fb.y; pt.z = fb.z;
+        pt.vx = Math.cos(az) * spd; pt.vy = 2.4 + Math.random() * 4.2; pt.vz = Math.sin(az) * spd;
+        pt.floorY = gy + 0.04; pt.drag = 2.2; pt.gravity = 6.5;
+        pt.scale0 = 0.28 + Math.random() * 0.18; pt.scale1 = 0.04;
+        pt.dx = Math.cos(az); pt.dy = Math.sin(az); pt.dz = 2.2;
+        const c = (ei % 2 === 0) ? PAL_INFERNO_EMBER : PAL_INFERNO_CORE;
+        pt.r = c[0]; pt.g = c[1]; pt.b = c[2]; pt.alpha = 0.95;
+      }
+      // 12 billowing crisp cel impact smoke clouds (kind = 12.0, alpha-blended)
+      for (let si = 0; si < 12; si++) {
+        const pt = allocParticle();
+        const az = (si / 12) * TAU + (Math.random() - 0.5) * 0.42;
+        const spd = 1.6 + Math.random() * 2.8;
+        pt.active = true; pt.kind = 12.0; pt.age = 0; pt.maxLife = 0.68 + Math.random() * 0.37;
+        pt.x = fb.x + Math.cos(az) * (0.18 + Math.random() * 0.28);
+        pt.y = Math.max(gy + 0.35, fb.y + (Math.random() - 0.35) * 0.65);
+        pt.z = fb.z + Math.sin(az) * (0.18 + Math.random() * 0.28);
+        pt.vx = Math.cos(az) * spd;
+        pt.vy = 0.7 + Math.random() * 1.9;
+        pt.vz = Math.sin(az) * spd;
+        pt.floorY = gy + 0.20; pt.drag = 2.6; pt.gravity = -0.35;
+        pt.scale0 = 0.42 + Math.random() * 0.30;
+        pt.scale1 = 1.55 + Math.random() * 0.80;
+        pt.dx = si * 1.37 + Math.random() * 4.5;
+        pt.dy = 0.0; pt.dz = 0.0;
+        pt.r = 0.28; pt.g = 0.24; pt.b = 0.27;
+        pt.alpha = 0.96;
+      }
+      spawnRadialDust(fb.x, gy, fb.z, 8, 0.45, 4.0, 0.55, 1.85, 0.58, PAL_INFERNO_DARK);
+      triggerImpactFx(3, 0.055);
+      if (engine.audio && typeof engine.audio.playShockwave === "function") engine.audio.playShockwave();
+    }
 
     // Preallocated zero-GC particle pool
     const POOL_SIZE = MAX_ADDITIVE + MAX_ALPHA;
@@ -1239,6 +1452,7 @@
       spawnGroundShockwaveRing(x, y + 0.06, z, 0.55, innerScale * 0.72, 0.26, PAL_STEEL_WHITE);
       // Soft monsoon dust puff ring
       spawnRadialDust(x, y, z, dustCount || 12, 0.32, 3.0, 0.44, 1.32, 0.58, PAL_DUST_MAIN);
+      if (engine.audio && typeof engine.audio.playShockwave === "function") engine.audio.playShockwave();
     }
 
     function spawnGroundShockwaveRing(x, y, z, scale0, scale1, maxLife, rgb) {
@@ -1616,6 +1830,16 @@
         triggerImpactFx(2, 0.045);
       }
 
+      if (hit.vfxKind === "fireball") {
+        const hL = heroSys && heroSys.rig && heroSys.rig.handLWorld;
+        spawnFireball(
+          hL ? (hL[0] + fwdX * 0.08) : (p.x + fwdX * 0.78 + fwdZ * 0.20),
+          hL ? hL[1] : (p.worldY + 1.08),
+          hL ? (hL[2] + fwdZ * 0.08) : (p.z + fwdZ * 0.78 - fwdX * 0.20),
+          yaw
+        );
+        return;
+      }
       if (hit.vfxKind === "moonlight") {
         const fx = p.x + fwdX * 1.35;
         const fz = p.z + fwdZ * 1.35;
@@ -2002,10 +2226,15 @@
                 pp.wy = (Math.random() - 0.5) * 5.0;
                 pp.wz = (dirX >= 0 ? 1 : -1) * (4.2 + Math.random() * 2.5);
                 m.reviveFlash = 0.0;
+                if (engine.audio && typeof engine.audio.playSever === "function") engine.audio.playSever();
               }
             }
           }
           dmg = Math.max(1, totSwingDmg);
+          if (engine.audio) {
+            if (edgeIsSlap && typeof engine.audio.playSlapHit === "function") engine.audio.playSlapHit(stage, hitIdx);
+            else if (!edgeIsSlap && typeof engine.audio.playEdgeHit === "function") engine.audio.playEdgeHit(stage, hitIdx);
+          }
           _setHbMsg(
             "HIT " + hitList.map((x) => x.z.id).join("+") + " (" + dmg + " dmg) [" + (edgeIsSlap ? "SLAP" : "EDGE") + "] d=" + distArc.toFixed(2) + "/" + range.toFixed(2),
             "hit"
@@ -2025,7 +2254,10 @@
         m.poise = Math.max(0, m.poise - poiseDmg);
         m.poiseRegenDelay = isBoss ? 3.2 : (m.type === 1 ? 2.6 : 2.2);
         const poiseBroken = (m.poise <= 0);
-        if (poiseBroken) m.poise = maxPoise;
+        if (poiseBroken) {
+          m.poise = maxPoise;
+          if (engine.audio && typeof engine.audio.playPoiseBreak === "function") engine.audio.playPoiseBreak();
+        }
         m.hitReactDur = poiseBroken ? 0.42 : (isHeavy ? 0.28 : 0.18);
         m.hitReactTimer = m.hitReactDur;
         m.hitReactSide = hitByLeftBlade ? -1 : 1;
@@ -2519,6 +2751,7 @@
         firedHitMask = 0;
         slashFiredMask = 0;
         _liveSlashArcs.length = 0;
+        fbChargeRingFired = false;
         prevMoveSeq = curMoveSeq;
       }
       const atkU = (p.attackTimer > 0 && p.attackDur > 0) ? (1.0 - p.attackTimer / p.attackDur) : 0.0;
@@ -2626,11 +2859,8 @@
           const specs = getSlashSpecs(p.attackStage);
           if (specs) {
             const sYaw = p.targetYaw !== undefined ? p.targetYaw : p.facingYaw;
-            const sFwdX = Math.sin(sYaw);
-            const sFwdZ = Math.cos(sYaw);
             const heroRootY = (heroSys && heroSys.rig && heroSys.rig.mRoot) ? heroSys.rig.mRoot[13] : p.worldY;
             const singleSwordOneSlash = !!(heroSys && heroSys.animState && heroSys.animState.twoHandSingleSword) && (p.attackStage !== 9 && p.attackStage !== 12);
-            const hasBladeSampler = !!(heroSys && typeof heroSys.sampleClipBladeArc === "function");
             for (let si = 0; si < hits.length && si < specs.length; si++) {
               if (singleSwordOneSlash && si > 0) continue;
               const sBit = 1 << si;
@@ -2644,47 +2874,11 @@
                 const baseDur = (moveDef.followEnd - moveDef.windupEnd) * moveDef.dur;
                 // Sync slash crescent lifetime to weighted moveDef.dur so VFX stays aligned through follow-through
                 const syncedDur = clamp(baseDur * 1.12, (sp.dur || 0.24) * 0.90, 0.54);
-                let offX = sFwdX * (sp.fwdOff || 0.18);
-                let offY = sp.yOff || 1.12;
-                let offZ = sFwdZ * (sp.fwdOff || 0.18);
-                let effRadius = sp.radius || 1.48;
-
-                // Blend crescent center & reach onto the ACTUAL sampled blade arc (fixes lateral drift across all 12 moves)
-                if (hasBladeSampler) {
-                  const uStart = clamp(beatU - 0.04, 0.0, 0.92);
-                  const uEnd = clamp(beatU + 0.24, uStart + 0.08, 0.98);
-                  const nPts = heroSys.sampleClipBladeArc(p.attackStage, sp.hand === "L" ? "L" : "R", uStart, uEnd, _b3ArcBuf, 9, _b3Meta);
-                  if (nPts >= 3) {
-                    let sumX = 0, sumY = 0, sumZ = 0;
-                    for (let bi = 0; bi < nPts; bi++) {
-                      sumX += _b3ArcBuf[bi * 3];
-                      sumY += _b3ArcBuf[bi * 3 + 1];
-                      sumZ += _b3ArcBuf[bi * 3 + 2];
-                    }
-                    const cx = sumX / nPts - p.x;
-                    const cy = sumY / nPts - heroRootY;
-                    const cz = sumZ / nPts - p.z;
-                    // Clamp live lateral/forward offset safely so spinning moves stay tightly centered on hero
-                    const cHoriz = Math.hypot(cx, cz);
-                    const cScale = cHoriz > 0.72 ? (0.72 / cHoriz) : 1.0;
-                    const liveOffX = cx * cScale;
-                    const liveOffZ = cz * cScale;
-                    const liveOffY = clamp(cy, 0.35, 1.95);
-                    offX = offX * 0.35 + liveOffX * 0.65;
-                    offZ = offZ * 0.35 + liveOffZ * 0.65;
-                    offY = offY * 0.35 + liveOffY * 0.65;
-                    // Measure mean distance of tip points to hero center to align crescent radius with real reach
-                    let rSum = 0;
-                    for (let bi = 0; bi < nPts; bi++) {
-                      const dx = _b3ArcBuf[bi * 3] - p.x;
-                      const dy = _b3ArcBuf[bi * 3 + 1] - (heroRootY + offY);
-                      const dz = _b3ArcBuf[bi * 3 + 2] - p.z;
-                      rSum += Math.hypot(dx, dy, dz);
-                    }
-                    const liveRad = clamp((rSum / nPts) * 0.96, 1.24, 2.05);
-                    effRadius = effRadius * 0.45 + liveRad * 0.55;
-                  }
-                }
+                computeSlashPlacement(p.attackStage, sp, beatU, sYaw, p.x, heroRootY, p.z, _slashPlaceOut);
+                const offX = _slashPlaceOut.offX;
+                const offY = _slashPlaceOut.offY;
+                const offZ = _slashPlaceOut.offZ;
+                const effRadius = _slashPlaceOut.radius;
 
                 const mtp = getMonsoonTierProfile(p.attackStage, sp.hand);
                 const effShellTier = (mtp.tier === 3) ? 3 : (sp.shellTier || 2);
@@ -2802,6 +2996,7 @@
       // ---- 3. STEP ACTIVE PARTICLES & PACK GPU INSTANCE BUFFERS ----
       addCount = 0;
       alphaCount = 0;
+      if (fb3d) fb3d.reset();
 
       for (let i = 0; i < POOL_SIZE; i++) {
         const pt = pool[i];
@@ -2833,6 +3028,11 @@
 
         if (pt.kind === 0) {
           pt.dx += pt.spinYaw * (1.0 - u * 0.55) * dt;
+        } else if (pt.kind === 11.0) {
+          // Pass 3D velocity tangent directly to vsMain GPU projection
+          pt.dx = pt.vx * 0.72;
+          pt.dy = pt.vy * 0.72;
+          pt.dz = pt.vz * 0.72;
         }
 
         let scale;
@@ -2851,6 +3051,10 @@
           const e = easeOutCubic(u);
           scale = pt.scale0 + (pt.scale1 - pt.scale0) * e;
           alphaOrProg = pt.alpha * (1.0 - e);
+          if (pt.kind === 10.0 && fb3d) {
+            fb3d.pushSphere(pt.x, pt.y, pt.z, scale * 0.30, 0.0, 0.0, 1.0, Math.max(0.0, pt.r * (1.0 - u)), pt.g, 1.0, alphaOrProg);
+            continue;
+          }
         }
 
         if (pt.kind < 2 || (pt.kind > 2.5 && pt.kind < 8.5)) {
@@ -2892,6 +3096,88 @@
 
       // Step & pack active DS3 Moonlight crescent waves (zero-alloc)
       const _mMonsters = (monstersSys && typeof monstersSys.getMonsters === "function") ? monstersSys.getMonsters() : null;
+
+      // ---- 3A. STAGE 13 INFERNO FIREBALL: CRISP TEARDROP FLAME + COMPRESSION + SUPERHEAT + RIBBONS ----
+      if (p.attackTimer > 0 && p.attackStage === 13 && atkU < 0.62) {
+        const cYaw = p.targetYaw !== undefined ? p.targetYaw : p.facingYaw;
+        const cFx = Math.sin(cYaw), cFz = Math.cos(cYaw);
+        const hL = heroSys && heroSys.rig && heroSys.rig.handLWorld;
+        const cFrac = clamp(atkU / 0.58, 0.0, 1.0);
+        const s0 = clamp(cFrac / 0.55, 0.0, 1.0);
+        const gather = s0 * s0 * (3.0 - 2.0 * s0);
+        const s1 = clamp((cFrac - 0.55) / 0.37, 0.0, 1.0);
+        const comp = s1 * s1 * (3.0 - 2.0 * s1);
+        const s2 = clamp((cFrac - 0.92) / 0.08, 0.0, 1.0);
+        const pinch = s2 * s2 * (3.0 - 2.0 * s2);
+
+        const trT = p.attackTimer * 60.0 + cFrac * 42.0;
+        const jx = (Math.sin(trT * 1.3) * 0.6 + Math.cos(trT * 2.1) * 0.4) * 0.016 * comp;
+        const jy = (Math.cos(trT * 1.7) * 0.6 + Math.sin(trT * 2.5) * 0.4) * 0.014 * comp;
+        const jz = (Math.sin(trT * 1.9 + 1.1)) * 0.012 * comp;
+
+        const orbX = (hL ? (hL[0] + cFx * 0.05) : (p.x + cFx * 0.56 + cFz * 0.24)) + jx;
+        const orbY = (hL ? (hL[1] + 0.04) : (((heroSys && heroSys.rig && heroSys.rig.mRoot) ? heroSys.rig.mRoot[13] : p.worldY) + 1.08)) + jy;
+        const orbZ = (hL ? (hL[2] + cFz * 0.05) : (p.z + cFz * 0.56 - cFx * 0.24)) + jz;
+
+        const orbSc = (0.22 + gather * 0.36) * (1.0 - comp * 0.20) * (1.0 - pinch * 0.26);
+        if (!fbChargeRingFired && atkU >= 0.08) {
+          fbChargeRingFired = true;
+          spawnGroundShockwaveRing(p.x, p.worldY, p.z, 0.55, 2.2, 0.34, PAL_INFERNO_ORANGE);
+        }
+        // 3D displaced cel sphere core only + hero-avoiding 3D magnetic ribbons
+        if (fb3d) {
+          fb3d.pushSphere(orbX, orbY, orbZ, orbSc * 0.50, 0.0, 0.0, 1.0, comp, comp, 0.0, 0.98);
+          fb3d.emitMagneticChargeRibbons(orbX, orbY, orbZ, p.x, p.worldY, p.z, cFrac, comp, pinch);
+        }
+        // Tight crisp spark glint right before release (no fuzzy bloom blowout)
+        if (pinch > 0.15 && addCount < MAX_ADDITIVE) {
+          const o = addCount * FLOATS_PER_INST;
+          addInstData[o] = orbX; addInstData[o + 1] = orbY - 0.04; addInstData[o + 2] = orbZ; addInstData[o + 3] = 0.28 + pinch * 0.22;
+          addInstData[o + 4] = 1; addInstData[o + 5] = 0; addInstData[o + 6] = 1; addInstData[o + 7] = 1.0;
+          addInstData[o + 8] = PAL_INFERNO_CORE[0]; addInstData[o + 9] = PAL_INFERNO_CORE[1]; addInstData[o + 10] = PAL_INFERNO_CORE[2]; addInstData[o + 11] = 0.72 * pinch;
+          addCount++;
+        }
+        fbChargeTimer = 0.0;
+      } else {
+        fbChargeTimer = 0.0;
+      }
+
+      for (let fi = 0; fi < MAX_FIREBALLS; fi++) {
+        const fb = fireballs[fi];
+        if (!fb.active) continue;
+        fb.life -= dt;
+        fb.x += fb.vx * dt;
+        fb.z += fb.vz * dt;
+        if (typeof window.getWalkableSurfaceY === "function") {
+          const gy = window.getWalkableSurfaceY(fb.x, fb.z, 0);
+          fb.y = Math.max(gy + 0.85, fb.y);
+        }
+        let hitTarget = false;
+        if (_mMonsters && _mMonsters.length > 0) {
+          for (let mi = 0; mi < _mMonsters.length; mi++) {
+            const m = _mMonsters[mi];
+            if (!m || m.dead) continue;
+            const dx = m.x - fb.x, dz = m.z - fb.z;
+            const rr = (m.radius || 0.55) + 0.72;
+            if (dx * dx + dz * dz <= rr * rr) { hitTarget = true; break; }
+          }
+        }
+        if (hitTarget || fb.life <= 0.0) {
+          detonateFireball(fb, _mMonsters);
+          fb.active = false;
+          continue;
+        }
+        const prog = clamp(fb.life / fb.maxLife, 0.0, 1.0);
+        const vLen = Math.hypot(fb.vx, fb.vy, fb.vz) || 1.0;
+        const backX = -(fb.vx / vLen);
+        const backY = -(fb.vy / vLen);
+        const backZ = -(fb.vz / vLen);
+        const fRad = fb.scale * 0.68;
+        if (fb3d) {
+          fb3d.pushSphere(fb.x, fb.y, fb.z, fRad * 0.50, backX, backY, backZ, 0.88, 0.72, 1.0, Math.max(0.80, prog));
+          fb3d.emitCometTrailRibbons(fb.x, fb.y, fb.z, backX, backY, backZ, trailSimTime, fRad * 0.65);
+        }
+      }
       for (let wi = 0; wi < MAX_MOON_WAVES; wi++) {
         const w = moonWaves[wi];
         if (!w.active) continue;
@@ -3083,20 +3369,23 @@
             ? (cmv ? cmv.windupEnd : 0.25)
             : Math.max(cmv ? cmv.windupEnd : 0.25, ((cmv && cmv.hits && cmv.hits[_slashCalState.beatIdx]) ? cmv.hits[_slashCalState.beatIdx].u : 0.45) - 0.06);
           const effBeatU = (csp.beatU !== null && Number.isFinite(csp.beatU)) ? csp.beatU : defBeatU;
-          const spanU = Math.max(0.05, (csp.dur || 0.28) / Math.max(0.1, cmv ? cmv.dur : 0.6));
+          const cMtp = getMonsoonTierProfile(_slashCalState.stage, csp.hand);
+          const effDurSec = computeSlashDuration(cmv, csp, cMtp);
+          const spanU = Math.max(0.05, effDurSec / Math.max(0.1, cmv ? cmv.dur : 0.6));
           const previewLife = clamp((_slashCalState.t - effBeatU) / spanU, 0.0, 1.0);
           if (_slashCalState.forceVisible || (_slashCalState.t >= effBeatU && previewLife < 1.0)) {
             const showLife = _slashCalState.forceVisible ? clamp(previewLife, 0.18, 0.55) : previewLife;
-            const pyaw = p.facingYaw;
-            const px = p.x + Math.sin(pyaw) * (csp.fwdOff || 0.0);
-            const py = heroRootYNow + (csp.yOff || 1.12);
-            const pz = p.z + Math.cos(pyaw) * (csp.fwdOff || 0.0);
-            const pRad = (csp.radius || 1.48) * _stRadMul;
+            const pyaw = p.targetYaw !== undefined ? p.targetYaw : p.facingYaw;
+            computeSlashPlacement(_slashCalState.stage, csp, effBeatU, pyaw, p.x, heroRootYNow, p.z, _slashPlaceOut);
+            const px = p.x + _slashPlaceOut.offX;
+            const py = heroRootYNow + _slashPlaceOut.offY;
+            const pz = p.z + _slashPlaceOut.offZ;
+            const isSingleSwordPrev = !!(heroSys && heroSys.animState && heroSys.animState.twoHandSingleSword);
+            const pRad = _slashPlaceOut.radius * _stRadMul;
             const pW = (csp.widthMul || 0.82) * _stWidthMul;
-            const pInt = (csp.intensity || 1.25) * _stIntMul;
+            const pInt = (csp.intensity || 1.25) * (isSingleSwordPrev ? 1.12 : 1.0) * _stIntMul;
             const pDir = csp.spinDir < 0 ? -1.0 : 1.0;
             const pSeed = 2.4;
-            const cMtp = getMonsoonTierProfile(_slashCalState.stage, csp.hand);
             if (_stUnderWash && crescentInkCount < MAX_CRESCENTS) {
               const io = crescentInkCount * CRESCENT_INST_F;
               crescentInkData[io] = px; crescentInkData[io + 1] = py; crescentInkData[io + 2] = pz;
@@ -3338,6 +3627,9 @@
 
     // Register transparent VFX render pass at EARLY_Z_LAYERS.TRANSPARENT_VFX (70)
     engine.registerRenderPass("combat:vfx", engine.EARLY_Z_LAYERS.TRANSPARENT_VFX, (rPass) => {
+      if (fb3d) {
+        fb3d.draw(rPass, engine.gpu.globalBG);
+      }
       if (alphaCount > 0 && alphaPipe) {
         rPass.setPipeline(alphaPipe);
         rPass.setVertexBuffer(0, quadVBO);

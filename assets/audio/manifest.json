@@ -46,5 +46,53 @@
     "path": "assets/audio/hit_flesh.mp3",
     "bytes": 9261,
     "sha256": "905781b611ba82eafd876e211d350d2852855d6dce02fb815afe4477feade262"
+  },
+  {
+    "constName": "EMBEDDED_SFX_EDGE_SLICE_B64",
+    "path": "assets/audio/sfx_edge_slice.wav",
+    "bytes": 9164,
+    "sha256": "b7d2996d173ceecee6ba906e180f637411c60ba7dba84db58db2a40dfc67e12e"
+  },
+  {
+    "constName": "EMBEDDED_SFX_SLAP_THUD_B64",
+    "path": "assets/audio/sfx_slap_thud.wav",
+    "bytes": 7724,
+    "sha256": "91128eca225eba108e3d2e9a2fcba2e9e3c96dc6f9dccb65de9a8aa37d4f7961"
+  },
+  {
+    "constName": "EMBEDDED_SFX_POISE_BREAK_B64",
+    "path": "assets/audio/sfx_poise_break.wav",
+    "bytes": 20204,
+    "sha256": "8b86d51309ccfe52bbf03dbcf587fbe403a7ae7a7632653450072391d6472036"
+  },
+  {
+    "constName": "EMBEDDED_SFX_SEVER_SNAP_B64",
+    "path": "assets/audio/sfx_sever_snap.wav",
+    "bytes": 11564,
+    "sha256": "1915c475a645221568147c9506f023c26896d59ceee4015a6ce9e1dd30f15a8f"
+  },
+  {
+    "constName": "EMBEDDED_SFX_SHOCKWAVE_TAIL_B64",
+    "path": "assets/audio/sfx_shockwave_tail.wav",
+    "bytes": 29804,
+    "sha256": "5e1c6b35c64169a35bb6fdb5e78482f8ab9c1ac6a0bb32fc23c4ee7162d15cf1"
+  },
+  {
+    "constName": "EMBEDDED_SFX_DODGE_WHOOSH_B64",
+    "path": "assets/audio/sfx_dodge_whoosh.wav",
+    "bytes": 13484,
+    "sha256": "933f7002cb42cc45977f3c299b4c9dd29ffca169e6808fa03b8919315bcf3c84"
+  },
+  {
+    "constName": "EMBEDDED_HIT_CUT_1_B64",
+    "path": "assets/audio/hit_cut_1.wav",
+    "bytes": 20842,
+    "sha256": "13d3cde3713e01cac97d9852978e6f96c6fd64b25a3125a7e76c4d351d38e415"
+  },
+  {
+    "constName": "EMBEDDED_HIT_CUT_2_B64",
+    "path": "assets/audio/hit_cut_2.wav",
+    "bytes": 18988,
+    "sha256": "28374b5622fbc0040579899d157e4c73709cf0886e07b124b8707f56e03edb36"
   }
 ]

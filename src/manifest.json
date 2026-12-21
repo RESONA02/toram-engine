@@ -318,6 +318,14 @@
     {
       "order": 38,
       "category": "game",
+      "path": "src/game/18c_fireball_3d.js",
+      "bytes": 0,
+      "lines": 0,
+      "sha256": ""
+    },
+    {
+      "order": 39,
+      "category": "game",
       "path": "src/game/18_combat_vfx.js",
       "bytes": 48781,
       "lines": 1186,

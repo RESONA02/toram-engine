@@ -111,14 +111,33 @@ fn vsMain(in : CombatVfxVertIn) -> CombatVfxVertOut {
 
     wp = center + vec3<f32>(wx, wy, wz);
   } else {
-    // Camera-facing billboard extracted from u.viewMat (Hit Sparks & Soft Dust Puffs)
+    // Camera-facing billboard extracted from u.viewMat (Hit Sparks, Dust, Teardrop Flame & Curved Anime Ribbons)
     let right = vec3<f32>(u.viewMat[0][0], u.viewMat[1][0], u.viewMat[2][0]);
     let up = vec3<f32>(u.viewMat[0][1], u.viewMat[1][1], u.viewMat[2][1]);
+    seedOut = fract(abs(
+      center.x * 13.37 + center.y * 29.71 + center.z * 7.53 +
+      in.dirAndType.x * 5.19 + in.dirAndType.y * 11.43
+    )) * 10.0;
 
-    let d2 = in.dirAndType.xy;
-    let dLen = length(d2);
-    let dir2 = select(vec2<f32>(1.0, 0.0), d2 / dLen, dLen > 0.0001);
-    let stretch = select(1.0, max(1.0, in.dirAndType.z), kind < 1.5 || kind > 7.5);
+    let useProj3D = (kind > 10.5 && kind < 11.5) || (kind > 9.5 && kind < 10.5 && in.colorAndLife.b > 0.5);
+    var dir2 = vec2<f32>(1.0, 0.0);
+    var stretch = 1.0;
+
+    if (useProj3D) {
+      let raw3 = in.dirAndType.xyz;
+      let len3 = length(raw3);
+      let unit3 = select(vec3<f32>(0.0, 1.0, 0.0), raw3 / len3, len3 > 0.0001);
+      let px = dot(unit3, right);
+      let py = dot(unit3, up);
+      let pLen = length(vec2<f32>(px, py));
+      dir2 = select(vec2<f32>(0.0, 1.0), vec2<f32>(px, py) / pLen, pLen > 0.001);
+      stretch = mix(1.30, clamp(len3, 1.25, 5.0), clamp(pLen, 0.0, 1.0));
+    } else {
+      let d2 = in.dirAndType.xy;
+      let dLen = length(d2);
+      dir2 = select(vec2<f32>(1.0, 0.0), d2 / dLen, dLen > 0.0001);
+      stretch = select(1.0, max(1.0, in.dirAndType.z), kind < 1.5 || (kind > 7.5 && kind < 10.5));
+    }
 
     let lx = in.localPos.x * scale * stretch;
     let ly = in.localPos.y * scale;
@@ -417,27 +436,220 @@ fn fsMain(in : CombatVfxVertOut) -> @location(0) vec4<f32> {
     return vec4<f32>(min(col8, vec3<f32>(5.2)), alpha8);
   }
 
-  // 9: Alpha-Blended Crisp Anime Lineart + Ink Speed-Scratches + Subtle Cel Inner Shadow
-  let life9 = clamp(in.colorLife.a, 0.0, 1.0);
-  let py9 = p.y - 0.045 * sin(p.x * 3.14159265);
-  let taper9 = pow(max(1e-5, 1.0 - abs(p.x)), 0.75);
-  let bladeH9 = (0.055 + 0.165 * pow(max(1e-5, life9), 0.62)) * taper9;
-  let endFade9 = smoothstep(1.0, 0.04, abs(p.x));
-  let outerEnv = 1.0 - smoothstep(bladeH9 + 0.005, bladeH9 + 0.022, abs(py9));
-  let innerCut = 1.0 - smoothstep(max(0.003, bladeH9 - 0.016), max(0.007, bladeH9 - 0.003), abs(py9));
-  let lineart = clamp(outerEnv - innerCut * 0.86, 0.0, 1.0) * endFade9;
+  if (in.vfxKind < 9.5) {
+    // 9: Alpha-Blended Crisp Anime Lineart + Ink Speed-Scratches + Subtle Cel Inner Shadow
+    let life9 = clamp(in.colorLife.a, 0.0, 1.0);
+    let py9 = p.y - 0.045 * sin(p.x * 3.14159265);
+    let taper9 = pow(max(1e-5, 1.0 - abs(p.x)), 0.75);
+    let bladeH9 = (0.055 + 0.165 * pow(max(1e-5, life9), 0.62)) * taper9;
+    let endFade9 = smoothstep(1.0, 0.04, abs(p.x));
+    let outerEnv = 1.0 - smoothstep(bladeH9 + 0.005, bladeH9 + 0.022, abs(py9));
+    let innerCut = 1.0 - smoothstep(max(0.003, bladeH9 - 0.016), max(0.007, bladeH9 - 0.003), abs(py9));
+    let lineart = clamp(outerEnv - innerCut * 0.86, 0.0, 1.0) * endFade9;
 
-  // Flanking dry-brush ink speed-scratches & dark flecks
-  let flankDist = abs(abs(py9) - bladeH9 * 1.65);
-  let scratchNoise = vfxVnoise(vec2<f32>(p.x * 16.0 + in.slashSeed * 2.1, py9 * 22.0));
-  let scratches = (1.0 - smoothstep(0.004, 0.018, flankDist)) * smoothstep(0.50, 0.80, scratchNoise) * endFade9 * 0.55;
-  let inkFlecks = smoothstep(0.78, 0.92, vfxVnoise(vec2<f32>(p.x * 24.0 - in.slashSeed, py9 * 18.0)))
-                * (1.0 - smoothstep(bladeH9 * 1.1, bladeH9 * 2.6, abs(py9))) * endFade9 * 0.62;
+    // Flanking dry-brush ink speed-scratches & dark flecks
+    let flankDist = abs(abs(py9) - bladeH9 * 1.65);
+    let scratchNoise = vfxVnoise(vec2<f32>(p.x * 16.0 + in.slashSeed * 2.1, py9 * 22.0));
+    let scratches = (1.0 - smoothstep(0.004, 0.018, flankDist)) * smoothstep(0.50, 0.80, scratchNoise) * endFade9 * 0.55;
+    let inkFlecks = smoothstep(0.78, 0.92, vfxVnoise(vec2<f32>(p.x * 24.0 - in.slashSeed, py9 * 18.0)))
+                  * (1.0 - smoothstep(bladeH9 * 1.1, bladeH9 * 2.6, abs(py9))) * endFade9 * 0.62;
 
-  let innerShadow = innerCut * endFade9 * 0.22;
-  let inkAmt = clamp(lineart * 0.96 + scratches + inkFlecks, 0.0, 0.96);
-  let alpha9 = clamp(max(inkAmt, innerShadow) * life9 * distFade, 0.0, 0.96);
-  if (alpha9 < 0.015) { discard; }
-  let col9 = mix(vec3<f32>(0.10, 0.12, 0.18), vec3<f32>(0.025, 0.028, 0.038), smoothstep(0.10, 0.45, inkAmt));
-  return vec4<f32>(col9, alpha9);
+    let innerShadow = innerCut * endFade9 * 0.22;
+    let inkAmt = clamp(lineart * 0.96 + scratches + inkFlecks, 0.0, 0.96);
+    let alpha9 = clamp(max(inkAmt, innerShadow) * life9 * distFade, 0.0, 0.96);
+    if (alpha9 < 0.015) { discard; }
+    let col9 = mix(vec3<f32>(0.10, 0.12, 0.18), vec3<f32>(0.025, 0.028, 0.038), smoothstep(0.10, 0.45, inkAmt));
+    return vec4<f32>(col9, alpha9);
+  }
+
+  if (in.vfxKind < 10.5) {
+    // 10: Hollow-Center Crisp 2D Shifting Circular Flame-Crown Ring (Alpha-Blended, ZERO Fuzzy Glow)
+    // Frames the 3D displaced fireball sphere cleanly without covering the middle.
+    // colorLife = (superheat, compress, mode [0=charge crown, 1=flight rear-biased crown], alpha)
+    let superheat = clamp(in.colorLife.r, 0.0, 1.0);
+    let compress  = clamp(in.colorLife.g, 0.0, 1.0);
+    let mode      = clamp(in.colorLife.b, 0.0, 1.0);
+    let alphaIn   = clamp(in.colorLife.a, 0.0, 1.0);
+    let seed      = in.slashSeed;
+
+    let speedMul = 1.0 + compress * 0.35 + superheat * 0.45;
+    let t10 = u.playerPos.w * (0.90 * speedMul);
+    // Gentle snapped sakuga cadence so flame tongues lick heavily instead of sawblade spinning
+    let snapT = floor(u.playerPos.w * (7.0 + superheat * 4.0)) / (7.0 + superheat * 4.0);
+
+    // Always centered circular crown (zero teardrop offset in flight mode)
+    let q = p;
+    let r = length(q);
+    if (r > 0.99) { discard; }
+    let ang = atan2(q.y, q.x);
+
+    // High-frequency vibration / contraction with compress & superheat
+    let tremor = (sin(u.playerPos.w * 72.0 + ang * 4.0 + seed) * 0.55
+                + cos(u.playerPos.w * 97.0 - seed * 2.3) * 0.45)
+                * (0.020 * compress + 0.032 * superheat);
+
+    // Inner hollow cutout strictly preserves clear view of the 3D displaced sphere
+    let nInner = vfxVnoise(vec2<f32>(ang * 3.8 + snapT * 2.1 + seed, r * 3.2 - t10 * 1.2));
+    let innerCut = mix(0.57, 0.52, compress) + (nInner - 0.5) * 0.045 + tremor * 0.45;
+    if (r < innerCut) { discard; }
+
+    // Slowly licking 2D cel flame crests around the perimeter
+    let spinAng = ang - snapT * mix(0.65, 0.32, mode) + seed;
+    let nSwirl = vfxVnoise(vec2<f32>(spinAng * 3.2, r * 5.0 - t10 * 1.15 + seed));
+    let nJagged = vfxVnoise(vec2<f32>(ang * 7.5 + t10 * 0.85 + seed * 1.7, r * 8.0 - t10 * 1.25));
+
+    let crestWave = abs(sin(spinAng * 6.0 + nSwirl * 2.4));
+    let spikeWave = pow(max(0.0, sin(spinAng * 9.0 - nJagged * 2.2) * 0.5 + 0.5), 1.6);
+    let crestAmp = mix(0.24, 0.16, compress) * (0.42 + 0.58 * crestWave) + spikeWave * 0.11;
+    let rearBias = 0.0;
+
+    let outerRad = mix(0.68, 0.62, compress) + crestAmp + rearBias + tremor;
+    let sdfOuter = r - outerRad - (nJagged - 0.5) * 0.065;
+
+    // Sharp negative-space cel cutouts carved between outer flame crests
+    let cutNoise = vfxVnoise(vec2<f32>(ang * 6.8 - t10 * 1.05 + seed * 2.1, r * 7.5));
+    let cutZone = smoothstep(innerCut + 0.08, outerRad, r);
+    let sdfCut = select(sdfOuter, max(sdfOuter, 0.050 - (cutNoise - 0.60) * 0.22), cutZone > 0.25 && cutNoise > 0.60);
+
+    // Hard-edged ring mask (zero soft radial glow)
+    let outerMask = 1.0 - smoothstep(-0.018, 0.018, sdfCut);
+    let innerMask = smoothstep(innerCut, innerCut + 0.018, r);
+    let mask = outerMask * innerMask;
+    if (mask < 0.04) { discard; }
+
+    let outerDepth = clamp(-sdfCut, 0.0, 0.45);
+    let ringFrac = clamp((r - innerCut) / max(outerRad - innerCut, 0.05), 0.0, 1.0);
+
+    // Crisp cel ramp: #1e0604 ink rim -> crimson -> vermilion-orange -> sun-gold (+ warm gold/cream inner lip flicker)
+    let cInk      = vec3<f32>(0.118, 0.024, 0.016); // #1e0604
+    let cCrimson  = vec3<f32>(0.839, 0.129, 0.102); // #d6211a
+    let cOrange   = vec3<f32>(1.000, 0.361, 0.102); // #ff5c1a
+    let cGold     = vec3<f32>(1.000, 0.800, 0.220); // #ffcc38
+    let cLipGold  = vec3<f32>(1.000, 0.886, 0.416); // #ffe26a warm bright gold
+    let cLipCream = vec3<f32>(1.000, 0.957, 0.769); // #fff4c4 warm cream
+
+    let bandVal = (1.0 - ringFrac) + (nSwirl - 0.5) * 0.16;
+    var col10 = cInk;
+    col10 = mix(col10, cCrimson, smoothstep(0.022, 0.046, outerDepth));
+    col10 = mix(col10, cOrange,  smoothstep(0.32, 0.38, bandVal));
+    col10 = mix(col10, cGold,    smoothstep(0.68, 0.75, bandVal));
+
+    // Subtle crisp warm gold/cream inner lip flicker at high superheat
+    if (superheat > 0.15) {
+      let shAmt = smoothstep(0.15, 0.65, superheat);
+      let lipNoise = vfxVnoise(vec2<f32>(ang * 8.0 + u.playerPos.w * 12.0, seed * 3.1));
+      let lipW = mix(0.045, 0.10, shAmt) * (0.65 + 0.55 * lipNoise);
+      let lipBand = 1.0 - smoothstep(innerCut + lipW * 0.55, innerCut + lipW, r);
+      let lipCore = 1.0 - smoothstep(innerCut + lipW * 0.18, innerCut + lipW * 0.48, r);
+      col10 = mix(col10, cLipGold,  lipBand * shAmt * 0.92);
+      col10 = mix(col10, cLipCream, lipCore * shAmt * 0.95);
+    }
+
+    let alpha10 = clamp(mask * alphaIn * distFade * 0.94, 0.0, 0.94);
+    if (alpha10 < 0.03) { discard; }
+    return vec4<f32>(clamp(col10, vec3<f32>(0.0), vec3<f32>(1.18)), alpha10);
+  }
+
+  if (in.vfxKind < 11.5) {
+    // 11: Crisp Curved Anime Energy Ribbon (Alpha-Blended, Inward Charge Suction & Comet Wake)
+    let t11 = u.playerPos.w * 3.6;
+    let seed11 = in.slashSeed;
+    let curveAmp = 0.17 + 0.09 * sin(seed11 * 1.7);
+    let curveY = curveAmp * sin(p.x * 3.14159265 + seed11 * 2.3) * (1.0 - p.x * p.x);
+    let dy11 = abs(p.y - curveY);
+
+    // Asymmetric razor taper: sharp leading tip (+p.x pulled into palm), whipping tail (-p.x)
+    let bodyTaper = pow(max(0.0, 1.0 - abs(p.x)), 0.68);
+    let headTaper = smoothstep(1.0, 0.52, p.x);
+    let tailTaper = smoothstep(-1.0, -0.35, p.x);
+    let halfH = (0.042 + 0.135 * bodyTaper) * headTaper * tailTaper;
+
+    let ribOuter = 1.0 - smoothstep(halfH - 0.012, halfH + 0.016, dy11);
+    if (ribOuter < 0.02) { discard; }
+
+    // Fast scrolling speed-cut notch along the ribbon body
+    let cut11 = vfxVnoise(vec2<f32>(p.x * 8.0 - t11 * 2.8 + seed11 * 3.1, p.y * 10.0));
+    let innerBand = 1.0 - smoothstep(halfH * 0.42, halfH * 0.72, dy11);
+    let spine11 = (1.0 - smoothstep(halfH * 0.08, halfH * 0.30, dy11)) * smoothstep(0.28, 0.55, cut11);
+
+    let rimCol11 = vec3<f32>(0.141, 0.024, 0.016); // #240604 crisp cel-ink edge
+    var col11 = mix(rimCol11, in.colorLife.rgb, smoothstep(0.10, 0.48, innerBand));
+    col11 = mix(col11, vec3<f32>(0.96, 0.99, 1.0), spine11 * 0.85);
+
+    let alpha11 = clamp(ribOuter * life * distFade * 0.94, 0.0, 0.94);
+    if (alpha11 < 0.02) { discard; }
+    return vec4<f32>(clamp(col11, vec3<f32>(0.0), vec3<f32>(1.25)), alpha11);
+  }
+
+  // 12: Crisp Anime Cel Impact Smoke Cloud Puff (Alpha-Blended, ZERO Soft Fog)
+  let seed12 = in.slashSeed;
+  let t12 = u.playerPos.w * 0.85;
+  let sA = seed12 * 1.37;
+  let sB = seed12 * 2.91;
+
+  // 4 overlapping animated lobes forming a chunky billowing 2D anime smoke silhouette
+  let rotAng = seed12 * 0.628318;
+  let ca = cos(rotAng);
+  let sa = sin(rotAng);
+  let pr = vec2<f32>(p.x * ca - p.y * sa, p.x * sa + p.y * ca);
+
+  let drift1 = vec2<f32>(sin(t12 * 1.4 + sA), cos(t12 * 1.1 + sB)) * 0.045;
+  let drift2 = vec2<f32>(cos(t12 * 1.7 + sB), sin(t12 * 1.3 + sA)) * 0.055;
+
+  let c0 = vec2<f32>(-0.18,  0.14) + drift1;
+  let c1 = vec2<f32>( 0.22,  0.08) - drift1 * 0.8;
+  let c2 = vec2<f32>(-0.04, -0.20) + drift2;
+  let c3 = vec2<f32>( 0.10,  0.26) - drift2 * 0.65;
+
+  let r0 = 0.40 + 0.05 * sin(sA + t12 * 1.2);
+  let r1 = 0.36 + 0.05 * cos(sB - t12 * 1.5);
+  let r2 = 0.34 + 0.04 * sin(sB + t12 * 0.9);
+  let r3 = 0.28 + 0.04 * cos(sA + t12 * 1.8);
+
+  let d0 = length(pr - c0) - r0;
+  let d1 = length(pr - c1) - r1;
+  let d2 = length(pr - c2) - r2;
+  let d3 = length(pr - c3) - r3;
+
+  // Mild edge warp so puffs look hand-drawn instead of geometric circles
+  let warpN = vfxVnoise(pr * 3.8 + vec2<f32>(seed12, t12 * 0.4)) - 0.5;
+  var sdf12 = min(min(d0, d1), min(d2, d3)) + warpN * 0.075;
+
+  // Crisp negative-space cel hole erosion near end of life (life < 0.45)
+  let erodeAmt = smoothstep(0.45, 0.04, life);
+  if (erodeAmt > 0.01) {
+    let holeN = vfxVnoise(pr * 4.6 + vec2<f32>(seed12 * 2.3, -seed12 * 1.1));
+    let holeD = (holeN - (0.30 + erodeAmt * 0.56)) * 0.32;
+    sdf12 = max(sdf12, -holeD);
+  }
+
+  // Hard-edged cel outer silhouette (zero soft radial fog)
+  let mask12 = 1.0 - smoothstep(-0.022, 0.022, sdf12);
+  if (mask12 < 0.04) { discard; }
+
+  // Stepped cel shading palette
+  let cInk12    = vec3<f32>(0.078, 0.063, 0.086); // #141016 cel-ink outline
+  let cShadow12 = vec3<f32>(0.141, 0.122, 0.153); // #241f27 dark charcoal shadow
+  let cMid12    = vec3<f32>(0.282, 0.243, 0.275); // #483e46 mid ash
+  let cHigh12   = vec3<f32>(0.416, 0.369, 0.392); // #6a5e64 lit upper-lobe highlight
+  let cEmber12  = vec3<f32>(0.878, 0.353, 0.133); // #e05a22 warm ember under-light
+
+  let depth12 = clamp(-sdf12, 0.0, 0.45);
+  let lobeLit = clamp(p.y * 0.92 - p.x * 0.28 + 0.48 + warpN * 0.28, 0.0, 1.0);
+
+  // Outer ink rim -> charcoal shadow -> mid ash -> upper highlight
+  var col12 = cInk12;
+  col12 = mix(col12, cShadow12, smoothstep(0.032, 0.056, depth12));
+  col12 = mix(col12, cMid12,    smoothstep(0.38, 0.45, lobeLit) * smoothstep(0.042, 0.064, depth12));
+  col12 = mix(col12, cHigh12,   smoothstep(0.68, 0.75, lobeLit) * smoothstep(0.052, 0.078, depth12));
+
+  // Warm ember under-light on bottom/inner lobe, fading out as life decays
+  let emberLife = smoothstep(0.18, 0.78, life);
+  let underMask = smoothstep(-0.08, -0.44, p.y) * smoothstep(0.038, 0.085, depth12) * (0.65 + 0.35 * (1.0 - abs(p.x)));
+  let emberStep = smoothstep(0.28, 0.42, underMask);
+  col12 = mix(col12, cEmber12, emberStep * emberLife * 0.85);
+
+  let alpha12 = clamp(mask12 * smoothstep(0.0, 0.14, life) * distFade * 0.94, 0.0, 0.94);
+  if (alpha12 < 0.03) { discard; }
+  return vec4<f32>(clamp(col12, vec3<f32>(0.0), vec3<f32>(1.05)), alpha12);
 }

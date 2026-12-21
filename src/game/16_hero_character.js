@@ -1771,18 +1771,24 @@
           }
         }
 
-        // Two-hand left arm coupling during sword combo (always active in single-sword two-handed mode)
-        if (!_kfHasLeftArm || animState.twoHandSingleSword) {
-          solveTwoHandLeftArm(tp.aRRx, tp.aRRy, tp.aRRz, tp.eRRx, tp.hRRx, atkTwoHandFactor, leftArmCoupled);
-          tp.aLRx = leftArmCoupled.armX;
-          tp.aLRy = leftArmCoupled.armY;
-          tp.aLRz = leftArmCoupled.armZ;
-          tp.eLRx = leftArmCoupled.elbowX;
-          tp.hLRx = leftArmCoupled.wristX;
-          tp.hLRz = leftArmCoupled.wristZ;
+        // Two-hand left arm coupling during sword combo (disabled during Stage 13 left-hand Fireball cast)
+        if (stage === 13) {
+          atkTwoHandFactor = 0.0;
+          attackTwoHandLocked = false;
+          resolvedLeftHandPose = "Open";
+        } else {
+          if (!_kfHasLeftArm || animState.twoHandSingleSword) {
+            solveTwoHandLeftArm(tp.aRRx, tp.aRRy, tp.aRRz, tp.eRRx, tp.hRRx, atkTwoHandFactor, leftArmCoupled);
+            tp.aLRx = leftArmCoupled.armX;
+            tp.aLRy = leftArmCoupled.armY;
+            tp.aLRz = leftArmCoupled.armZ;
+            tp.eLRx = leftArmCoupled.elbowX;
+            tp.hLRx = leftArmCoupled.wristX;
+            tp.hLRz = leftArmCoupled.wristZ;
+          }
+          attackTwoHandLocked = atkTwoHandFactor >= 0.48;
+          resolvedLeftHandPose = attackTwoHandLocked ? "Grip" : "Fist";
         }
-        attackTwoHandLocked = atkTwoHandFactor >= 0.48;
-        resolvedLeftHandPose = attackTwoHandLocked ? "Grip" : "Fist";
       } else if (airborne) {
         _kfClipActive = false;
         _kfClipHasLegs = false;
@@ -2063,7 +2069,7 @@
           tp.fLRx = -(tp.hipRx + tp.lLRx + tp.kLRx) * 0.85;
           tp.fRRx = -(tp.hipRx + tp.lRRx + tp.kRRx) * 0.85;
         }
-        resolvedLeftHandPose = "Grip";
+        resolvedLeftHandPose = (_peOv.stage === 13) ? "Open" : "Grip";
         animState.swordVisible = true;
       }
 
@@ -2308,7 +2314,8 @@
       animState.chainPhase = p.chainPhase || null;
       animState.isHurt = !!(p.hurtTimer > 0);
       animState.isClashPush = !!p.isClashPush;
-      animState.twoHandLocked = !!(animState.swordVisible && !animState.chainPhase && ((attacking && attackTwoHandLocked) || inCarryPose || dashing || (p.castTimer > 0) || !!p.twoHandLocked));
+      const _isFireball13 = ((_peActive && _peOv.stage === 13) || (attacking && p.attackStage === 13));
+      animState.twoHandLocked = !!(!_isFireball13 && animState.swordVisible && !animState.chainPhase && ((attacking && attackTwoHandLocked) || inCarryPose || dashing || (p.castTimer > 0) || !!p.twoHandLocked));
       animState.swordPitch = cp.swordPitch;
       animState.swordPitchL = Number.isFinite(cp.swordPitchL) ? cp.swordPitchL : ((Number.isFinite(cp.swordPitch) ? cp.swordPitch : Math.PI * 0.46) * 0.96);
       animState.swordRoll = cp.swordRoll || 0.0;

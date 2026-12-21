@@ -4,24 +4,24 @@
   "generatedFrom": "tools/generate_index.mjs",
   "bundle": {
     "path": "toram_v2_webgpu.html",
-    "bytes": 2796230,
-    "sha256": "1ad4c641e26e334bbede9b3ea175182f1eb2d67b4d16c954f5ca3ae067885f7c"
+    "bytes": 3201125,
+    "sha256": "2b2ea8acf641afb0711305ad795f90d6d683c9652049fea58cb592c81e9f5e9f"
   },
   "counts": {
     "appFiles": 4,
     "engineModules": 21,
-    "gameModules": 22,
-    "shaders": 31,
-    "audioAssets": 8,
+    "gameModules": 23,
+    "shaders": 32,
+    "audioAssets": 16,
     "plans": 4,
-    "tools": 5
+    "tools": 13
   },
   "app": [
     {
       "path": "src/app/index.template.html",
-      "bytes": 15713,
-      "lines": 275,
-      "sha256": "ae8c0cd13a431c40",
+      "bytes": 20432,
+      "lines": 385,
+      "sha256": "2c0437b833ce453c",
       "role": "HTML shell with @@INLINE_*@@ build placeholders"
     },
     {
@@ -163,9 +163,9 @@
       "order": 6,
       "category": "engine",
       "path": "src/engine/00f_keyframe_clips.js",
-      "lines": 481,
-      "bytes": 34779,
-      "sha256": "8a956d5b65331ba8",
+      "lines": 505,
+      "bytes": 38204,
+      "sha256": "70a89e7bf4dc47e6",
       "role": "ATTACK_MOVES[1..12], POSE_CHANNELS, C1 Hermite clips",
       "topFunctions": [
         "kf",
@@ -275,9 +275,9 @@
       "order": 12,
       "category": "engine",
       "path": "src/engine/02_spatial_collision.js",
-      "lines": 1137,
-      "bytes": 39474,
-      "sha256": "d5ff774c3cb3838a",
+      "lines": 1139,
+      "bytes": 39576,
+      "sha256": "106242a62d77d753",
       "role": "Terrain heightfield, walkable stones, wall occlusion, collisions",
       "topFunctions": [
         "evalRiverCenterZJS",
@@ -294,6 +294,7 @@
         "__WORLD_COLLIDERS__",
         "__WALKABLE_STONES__",
         "getWalkableSurfaceY",
+        "getTerrainMeshHeight",
         "resolveWorldCollisions"
       ]
     },
@@ -320,9 +321,9 @@
       "order": 14,
       "category": "engine",
       "path": "src/engine/04_input_camera.js",
-      "lines": 1460,
-      "bytes": 59744,
-      "sha256": "fe71c08357b919f0",
+      "lines": 1503,
+      "bytes": 61684,
+      "sha256": "d17552523ae4e8c0",
       "role": "WASD/mouse/touch input, LMB charge & RMB state machine, camera",
       "topFunctions": [
         "createInputAndCamera"
@@ -345,8 +346,8 @@
       "category": "engine",
       "path": "src/engine/05_engine_core.js",
       "lines": 1328,
-      "bytes": 55995,
-      "sha256": "f7cc19a07f0c1f6d",
+      "bytes": 56002,
+      "sha256": "6f8ae044ebf12e86",
       "role": "Core game loop, hitstop/combat feel, telemetry, recorder",
       "topFunctions": [],
       "windowGlobals": [
@@ -401,15 +402,17 @@
       "order": 18,
       "category": "engine",
       "path": "src/engine/06c_hdr_postprocess.js",
-      "lines": 772,
-      "bytes": 26742,
-      "sha256": "c2be73a26f9c3a86",
+      "lines": 909,
+      "bytes": 30503,
+      "sha256": "7cca61fa3bb5ea1e",
       "role": "Hybrid 4x MSAA hero pass, Kawase bloom, SMAA/RCAS",
       "topFunctions": [
         "createHeroHybridMsaaSystem",
         "createHdrPostProcessSystem"
       ],
-      "windowGlobals": []
+      "windowGlobals": [
+        "__TORAM_IMPACT_FX__"
+      ]
     },
     {
       "order": 19,
@@ -501,14 +504,16 @@
       "order": 25,
       "category": "game",
       "path": "src/game/11_world_geometry.js",
-      "lines": 99,
-      "bytes": 3661,
-      "sha256": "244002a07f1950de",
+      "lines": 120,
+      "bytes": 4636,
+      "sha256": "7fc818e6cb268192",
       "role": "16x16 chunked terrain mesh builder",
       "topFunctions": [
         "buildTerrainMesh"
       ],
-      "windowGlobals": []
+      "windowGlobals": [
+        "getTerrainMeshHeight"
+      ]
     },
     {
       "order": 26,
@@ -586,9 +591,9 @@
       "order": 31,
       "category": "game",
       "path": "src/game/16_hero_character.js",
-      "lines": 3063,
-      "bytes": 154896,
-      "sha256": "cebb2ab89cbda879",
+      "lines": 3317,
+      "bytes": 169909,
+      "sha256": "9d713743074f0541",
       "role": "Hero rig, 39-ch PoseInertializer, Leg IK, ground-plant, blade clamp",
       "topFunctions": [
         "charMatIdentity",
@@ -607,6 +612,7 @@
         "setCombatPhysics",
         "__HERO_RIG__",
         "_kfPoseBuf",
+        "__LAST_ATTACK_FRAME__",
         "__MOONLIGHT_SIDE__",
         "__USE_RAW_CLIP_LEGS__",
         "getWalkableSurfaceY"
@@ -645,9 +651,9 @@
       "order": 33,
       "category": "game",
       "path": "src/game/16c_hero_body_outfit.js",
-      "lines": 2652,
-      "bytes": 113830,
-      "sha256": "0e59e84514d649ee",
+      "lines": 2654,
+      "bytes": 114033,
+      "sha256": "a37977dcf0e646f7",
       "role": "Hero torso, outfit, boots, and greatsword attachment",
       "topFunctions": [
         "resolveGameHandPoses",
@@ -697,7 +703,7 @@
       "path": "src/game/16e_anim_tuning_ui.js",
       "lines": 213,
       "bytes": 12676,
-      "sha256": "356249c00f8ce357",
+      "sha256": "3fab88c1d737694f",
       "role": "Collapsible Anim Lab tuning drawer & live telemetry",
       "topFunctions": [
         "createAnimTuningUI"
@@ -713,9 +719,9 @@
       "order": 36,
       "category": "game",
       "path": "src/game/16f_pose_editor_ui.js",
-      "lines": 380,
-      "bytes": 19667,
-      "sha256": "2a04d00a4b25878a",
+      "lines": 700,
+      "bytes": 35172,
+      "sha256": "5c3701d62c2d78db",
       "role": "Live 12-move keyframe pose editor (save/reset/undo/redo)",
       "topFunctions": [
         "createPoseEditorUI"
@@ -723,16 +729,17 @@
       "windowGlobals": [
         "__POSE_EDITOR_OVERRIDE__",
         "__KEYFRAME_CLIPS__",
-        "__USE_KEYFRAME_CLIPS__"
+        "__USE_KEYFRAME_CLIPS__",
+        "__POSE_EDITOR_OPEN_FRAME__"
       ]
     },
     {
       "order": 37,
       "category": "game",
       "path": "src/game/17_monsters_and_lod.js",
-      "lines": 2421,
-      "bytes": 103752,
-      "sha256": "5a433b6b7e10445b",
+      "lines": 2559,
+      "bytes": 111255,
+      "sha256": "512b805638cd4c40",
       "role": "100/1000-unit horde, slimes, airborne launch physics, impostors",
       "topFunctions": [
         "createMonstersAndLodSystem"
@@ -766,26 +773,46 @@
     {
       "order": 38,
       "category": "game",
+      "path": "src/game/18c_fireball_3d.js",
+      "lines": 730,
+      "bytes": 28176,
+      "sha256": "42590dc35f5e8c33",
+      "role": "True 3D displaced anime-cel fireball sphere core + organic magnetic charge & comet trail ribbons.",
+      "topFunctions": [],
+      "windowGlobals": [
+        "createFireball3DRenderer"
+      ]
+    },
+    {
+      "order": 39,
+      "category": "game",
       "path": "src/game/18_combat_vfx.js",
-      "lines": 2159,
-      "bytes": 97739,
-      "sha256": "58110b966e72b48c",
+      "lines": 3679,
+      "bytes": 172184,
+      "sha256": "4bf02c076b4a31dc",
       "role": "Hit loop, shockwave/thrust VFX, 4x Catmull-Rom blade trail",
       "topFunctions": [
         "createCombatVfxSystem"
       ],
       "windowGlobals": [
+        "__TORAM_VFX_BRIDGE__",
         "__SLASH_VFX_TUNING__",
-        "getWalkableSurfaceY"
+        "__SLASH_CALIBRATOR_STATE__",
+        "__SLASH_CALIBRATOR__",
+        "createFireball3DRenderer",
+        "getWalkableSurfaceY",
+        "__HITBOX_DEBUG__",
+        "__hbDebugKeyBound",
+        "__TORAM_VFX_DEBUG__"
       ]
     },
     {
       "order": 39,
       "category": "game",
       "path": "src/game/18b_death_gibs_vfx.js",
-      "lines": 716,
-      "bytes": 26656,
-      "sha256": "bff31c785e32e68a",
+      "lines": 719,
+      "bytes": 27049,
+      "sha256": "e86d7ff8d56e24ce",
       "role": "Death dismemberment, bone shards, crimson spray",
       "topFunctions": [
         "createDeathGibsSystem"
@@ -809,25 +836,28 @@
       "order": 41,
       "category": "game",
       "path": "src/game/20_audio_system.js",
-      "lines": 2132,
-      "bytes": 88831,
-      "sha256": "b202e06f0a579d2f",
+      "lines": 2786,
+      "bytes": 118203,
+      "sha256": "9af01e124b8391f0",
       "role": "Procedural WebAudio monsoon ambience & warm low-end combat SFX",
       "topFunctions": [
         "createAudioSystem"
       ],
       "windowGlobals": [
+        "Audio",
         "__PLAY_PERFECT_DODGE_SFX__",
-        "__PLAY_PLAYER_HURT_SFX__"
+        "__PLAY_PLAYER_HURT_SFX__",
+        "__AUDIO_DIAG__",
+        "__TORAM_AUDIO_CONFIG__"
       ]
     },
     {
       "order": 42,
       "category": "game",
       "path": "src/game/99_game_bootstrap.js",
-      "lines": 971,
-      "bytes": 44091,
-      "sha256": "6f35a651314e0d37",
+      "lines": 973,
+      "bytes": 44333,
+      "sha256": "40bf62ced3ba2dbb",
       "role": "Bootstrap mounting all world, hero, UI, and engine systems",
       "topFunctions": [],
       "windowGlobals": [
@@ -1019,8 +1049,8 @@
       "category": "world",
       "path": "src/shaders/world/contact_shadow.wgsl",
       "lines": 80,
-      "bytes": 3445,
-      "sha256": "d630a0c2463d13b1",
+      "bytes": 3418,
+      "sha256": "99c67fc07b75931d",
       "entryPoints": [
         "vertex:vsMain",
         "fragment:fsMain"
@@ -1042,9 +1072,9 @@
       "key": "eyeFlare",
       "category": "world",
       "path": "src/shaders/world/eye_flare.wgsl",
-      "lines": 111,
-      "bytes": 4750,
-      "sha256": "8663baaa47434e7e",
+      "lines": 114,
+      "bytes": 4885,
+      "sha256": "096e3c9a06b8fe5c",
       "entryPoints": [
         "vertex:vsMain",
         "fragment:fsMain"
@@ -1054,9 +1084,9 @@
       "key": "combatVfx",
       "category": "world",
       "path": "src/shaders/world/combat_vfx.wgsl",
-      "lines": 334,
-      "bytes": 15217,
-      "sha256": "25330e9d0f1b89ed",
+      "lines": 655,
+      "bytes": 32252,
+      "sha256": "1c97195cfea6055c",
       "entryPoints": [
         "vertex:vsMain",
         "fragment:fsMain"
@@ -1067,8 +1097,8 @@
       "category": "world",
       "path": "src/shaders/world/sword_trail.wgsl",
       "lines": 111,
-      "bytes": 5305,
-      "sha256": "e58096546b5a2292",
+      "bytes": 5338,
+      "sha256": "0e0ddb3bac35aa22",
       "entryPoints": [
         "vertex:vsMain",
         "fragment:fsMain"
@@ -1078,9 +1108,9 @@
       "key": "deathGibs",
       "category": "world",
       "path": "src/shaders/world/death_gibs.wgsl",
-      "lines": 224,
-      "bytes": 8260,
-      "sha256": "a92f22ba4d2a4445",
+      "lines": 249,
+      "bytes": 9772,
+      "sha256": "f6e701cb9a5b3ee1",
       "entryPoints": [
         "vertex:vsGib",
         "fragment:fsGib",
@@ -1167,9 +1197,9 @@
       "key": "hdrPostProcess",
       "category": "engine",
       "path": "src/shaders/engine/hdr_postprocess.wgsl",
-      "lines": 129,
-      "bytes": 5355,
-      "sha256": "a4bcfb54372cd6b5",
+      "lines": 180,
+      "bytes": 8507,
+      "sha256": "996a0d62485a4c68",
       "entryPoints": [
         "vertex:vsFullScreen",
         "fragment:fsBloomExtract",
@@ -1242,12 +1272,26 @@
       "key": "slashCrescent",
       "category": "world",
       "path": "src/shaders/world/slash_crescent.wgsl",
-      "lines": 285,
-      "bytes": 12690,
-      "sha256": "d98dc6ea181433a8",
+      "lines": 361,
+      "bytes": 17558,
+      "sha256": "8ab8568694d5d24e",
       "entryPoints": [
         "vertex:vsMain",
         "fragment:fsMain"
+      ]
+    },
+    {
+      "key": "fireball3d",
+      "category": "world",
+      "path": "src/shaders/world/fireball_3d.wgsl",
+      "lines": 364,
+      "bytes": 15507,
+      "sha256": "8033d103ab543a55",
+      "entryPoints": [
+        "vertex:vsSphere",
+        "fragment:fsSphere",
+        "vertex:vsRibbon",
+        "fragment:fsRibbon"
       ]
     }
   ],
@@ -1299,6 +1343,54 @@
       "path": "assets/audio/hit_flesh.mp3",
       "bytes": 9261,
       "sha256": "905781b611ba82ea"
+    },
+    {
+      "constName": "EMBEDDED_SFX_EDGE_SLICE_B64",
+      "path": "assets/audio/sfx_edge_slice.wav",
+      "bytes": 9164,
+      "sha256": "b7d2996d173ceece"
+    },
+    {
+      "constName": "EMBEDDED_SFX_SLAP_THUD_B64",
+      "path": "assets/audio/sfx_slap_thud.wav",
+      "bytes": 7724,
+      "sha256": "91128eca225eba10"
+    },
+    {
+      "constName": "EMBEDDED_SFX_POISE_BREAK_B64",
+      "path": "assets/audio/sfx_poise_break.wav",
+      "bytes": 20204,
+      "sha256": "8b86d51309ccfe52"
+    },
+    {
+      "constName": "EMBEDDED_SFX_SEVER_SNAP_B64",
+      "path": "assets/audio/sfx_sever_snap.wav",
+      "bytes": 11564,
+      "sha256": "1915c475a6452215"
+    },
+    {
+      "constName": "EMBEDDED_SFX_SHOCKWAVE_TAIL_B64",
+      "path": "assets/audio/sfx_shockwave_tail.wav",
+      "bytes": 29804,
+      "sha256": "5e1c6b35c64169a3"
+    },
+    {
+      "constName": "EMBEDDED_SFX_DODGE_WHOOSH_B64",
+      "path": "assets/audio/sfx_dodge_whoosh.wav",
+      "bytes": 13484,
+      "sha256": "933f7002cb42cc45"
+    },
+    {
+      "constName": "EMBEDDED_HIT_CUT_1_B64",
+      "path": "assets/audio/hit_cut_1.wav",
+      "bytes": 20842,
+      "sha256": "13d3cde3713e01ca"
+    },
+    {
+      "constName": "EMBEDDED_HIT_CUT_2_B64",
+      "path": "assets/audio/hit_cut_2.wav",
+      "bytes": 18988,
+      "sha256": "28374b5622fbc004"
     }
   ],
   "plans": [
@@ -1325,14 +1417,24 @@
   ],
   "tools": [
     {
+      "path": "tools/analyze_audio_refs.mjs",
+      "bytes": 3698,
+      "lines": 82
+    },
+    {
       "path": "tools/build.mjs",
       "bytes": 5052,
       "lines": 133
     },
     {
+      "path": "tools/build_vfx_library.py",
+      "bytes": 12353,
+      "lines": 306
+    },
+    {
       "path": "tools/calibrate_slash_planes.mjs",
-      "bytes": 20502,
-      "lines": 458
+      "bytes": 20926,
+      "lines": 482
     },
     {
       "path": "tools/generate_index.mjs",
@@ -1340,14 +1442,44 @@
       "lines": 302
     },
     {
+      "path": "tools/ik_curve_solver.mjs",
+      "bytes": 11460,
+      "lines": 316
+    },
+    {
+      "path": "tools/import_hit_cut_wavs.mjs",
+      "bytes": 6987,
+      "lines": 208
+    },
+    {
       "path": "tools/serve.mjs",
-      "bytes": 2239,
-      "lines": 70
+      "bytes": 3344,
+      "lines": 101
+    },
+    {
+      "path": "tools/slash_sandbox.mjs",
+      "bytes": 28524,
+      "lines": 632
+    },
+    {
+      "path": "tools/synth_vfx_audio.mjs",
+      "bytes": 10947,
+      "lines": 327
+    },
+    {
+      "path": "tools/test_vfx_studio.mjs",
+      "bytes": 22193,
+      "lines": 479
     },
     {
       "path": "tools/verify_combat.mjs",
-      "bytes": 17452,
-      "lines": 328
+      "bytes": 17495,
+      "lines": 329
+    },
+    {
+      "path": "tools/vfx_cli.mjs",
+      "bytes": 51739,
+      "lines": 1245
     }
   ]
 }

@@ -43,11 +43,38 @@ const srv = http.createServer((req, res) => {
       return;
     }
     const ext = path.extname(resolved).toLowerCase();
-    res.writeHead(200, {
+    const stat = fs.statSync(resolved);
+    const total = stat.size;
+    const baseHeaders = {
       "Content-Type": MIME[ext] || "application/octet-stream",
       "Cache-Control": "no-store, no-cache, must-revalidate",
       "Pragma": "no-cache",
+      "Accept-Ranges": "bytes",
+    };
+    const range = req.headers.range;
+    if (range && /^bytes=\d*-\d*$/.test(range)) {
+      const parts = range.replace(/^bytes=/, "").split("-");
+      const start = parts[0] ? Math.max(0, parseInt(parts[0], 10)) : 0;
+      const end = parts[1] ? Math.min(total - 1, parseInt(parts[1], 10)) : total - 1;
+      if (start >= total || start > end) {
+        res.writeHead(416, { "Content-Range": `bytes */${total}` });
+        res.end();
+        return;
+      }
+      res.writeHead(206, {
+        ...baseHeaders,
+        "Content-Range": `bytes ${start}-${end}/${total}`,
+        "Content-Length": end - start + 1,
+      });
+      if (req.method === "HEAD") { res.end(); return; }
+      fs.createReadStream(resolved, { start, end }).pipe(res);
+      return;
+    }
+    res.writeHead(200, {
+      ...baseHeaders,
+      "Content-Length": total,
     });
+    if (req.method === "HEAD") { res.end(); return; }
     fs.createReadStream(resolved).pipe(res);
   } catch (err) {
     res.writeHead(500, { "Content-Type": "text/plain" });

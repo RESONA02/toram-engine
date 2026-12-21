@@ -246,5 +246,10 @@
     "bytes": 0,
     "lines": 0,
     "sha256": ""
+  },
+  {
+    "key": "fireball3d",
+    "category": "world",
+    "path": "src/shaders/world/fireball_3d.wgsl"
   }
 ]

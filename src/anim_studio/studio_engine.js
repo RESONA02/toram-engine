@@ -17,6 +17,7 @@ const HERO_SCRIPT_ORDER = [
   "./src/game/16c_hero_body_outfit.js",
   "./src/game/16d_weapons.js",
   "./src/game/16_hero_character.js",
+  "./src/game/18c_fireball_3d.js",
 ];
 
 const SHADER_FILES = {
@@ -24,6 +25,8 @@ const SHADER_FILES = {
   faceDecal: "./src/shaders/world/face_decal.wgsl",
   dirShadowCaster: "./src/shaders/engine/dir_shadow_caster.wgsl",
   slashCrescent: "./src/shaders/world/slash_crescent.wgsl",
+  combatVfx: "./src/shaders/world/combat_vfx.wgsl",
+  fireball3d: "./src/shaders/world/fireball_3d.wgsl",
 };
 
 export function loadScript(src) {
@@ -1322,6 +1325,249 @@ export async function createAnimStudioEngine(canvas) {
   // Reuse VFX Studio's stage renderer directly (depth24plus + 4x MSAA matches hero pipelines)
   const stageRenderer = createStageRenderer(device, format, "depth24plus", sampleCount);
 
+  // Combat VFX pipelines (alpha-blended crisp cel teardrop flames/ribbons + additive razor sparks/flashes)
+  const FB_MAX_INST = 96;
+  const FB_FLOATS_PER_INST = 12;
+  const fbQuadVerts = new Float32Array([
+    -0.5, -0.5, 0.0, 0.0,
+     0.5, -0.5, 1.0, 0.0,
+     0.5,  0.5, 1.0, 1.0,
+    -0.5, -0.5, 0.0, 0.0,
+     0.5,  0.5, 1.0, 1.0,
+    -0.5,  0.5, 0.0, 1.0,
+  ]);
+  const fbQuadVBO = device.createBuffer({
+    label: "StudioCombatVfxQuadVBO",
+    size: fbQuadVerts.byteLength,
+    usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
+  });
+  device.queue.writeBuffer(fbQuadVBO, 0, fbQuadVerts);
+  const fbInstData = new Float32Array(FB_MAX_INST * FB_FLOATS_PER_INST);
+  const fbInstVBO = device.createBuffer({
+    label: "StudioCombatVfxInstVBO",
+    size: fbInstData.byteLength,
+    usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
+  });
+  const fbAlphaData = new Float32Array(FB_MAX_INST * FB_FLOATS_PER_INST);
+  const fbAlphaInstVBO = device.createBuffer({
+    label: "StudioCombatVfxAlphaInstVBO",
+    size: fbAlphaData.byteLength,
+    usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
+  });
+  let combatVfxPipe = null;
+  let combatVfxAlphaPipe = null;
+  if (window.WGSL && window.WGSL.combatVfx) {
+    const vfxMod = device.createShaderModule({ label: "StudioCombatVfxWGSL", code: window.WGSL.combatVfx });
+    const vfxPipeLayout = device.createPipelineLayout({ label: "StudioCombatVfxPipeLayout", bindGroupLayouts: [globalBGL] });
+    const vfxBuffers = [
+      {
+        arrayStride: 16,
+        stepMode: "vertex",
+        attributes: [
+          { shaderLocation: 0, offset: 0, format: "float32x2" },
+          { shaderLocation: 1, offset: 8, format: "float32x2" },
+        ],
+      },
+      {
+        arrayStride: 48,
+        stepMode: "instance",
+        attributes: [
+          { shaderLocation: 2, offset: 0,  format: "float32x4" },
+          { shaderLocation: 3, offset: 16, format: "float32x4" },
+          { shaderLocation: 4, offset: 32, format: "float32x4" },
+        ],
+      },
+    ];
+    combatVfxPipe = device.createRenderPipeline({
+      label: "StudioCombatVfxAddPipe",
+      layout: vfxPipeLayout,
+      vertex: { module: vfxMod, entryPoint: "vsMain", buffers: vfxBuffers },
+      fragment: {
+        module: vfxMod,
+        entryPoint: "fsMain",
+        targets: [{
+          format,
+          blend: {
+            color: { srcFactor: "src-alpha", dstFactor: "one", operation: "add" },
+            alpha: { srcFactor: "src-alpha", dstFactor: "one", operation: "add" },
+          },
+        }],
+      },
+      primitive: { topology: "triangle-list", cullMode: "none" },
+      multisample: { count: sampleCount },
+      depthStencil: { format: "depth24plus", depthWriteEnabled: false, depthCompare: "less" },
+    });
+    combatVfxAlphaPipe = device.createRenderPipeline({
+      label: "StudioCombatVfxAlphaPipe",
+      layout: vfxPipeLayout,
+      vertex: { module: vfxMod, entryPoint: "vsMain", buffers: vfxBuffers },
+      fragment: {
+        module: vfxMod,
+        entryPoint: "fsMain",
+        targets: [{
+          format,
+          blend: {
+            color: { srcFactor: "src-alpha", dstFactor: "one-minus-src-alpha", operation: "add" },
+            alpha: { srcFactor: "one", dstFactor: "one-minus-src-alpha", operation: "add" },
+          },
+        }],
+      },
+      primitive: { topology: "triangle-list", cullMode: "none" },
+      multisample: { count: sampleCount },
+      depthStencil: { format: "depth24plus", depthWriteEnabled: false, depthCompare: "less" },
+    });
+  }
+
+  const fb3d = (typeof window.createFireball3DRenderer === "function")
+    ? window.createFireball3DRenderer(device, format, globalBGL, sampleCount)
+    : null;
+
+  function pushFbArr(arr, idx, x, y, z, scale, dx, dy, dz, kind, r, g, b, a) {
+    if (idx >= FB_MAX_INST) return idx;
+    const o = idx * FB_FLOATS_PER_INST;
+    arr[o] = x; arr[o + 1] = y; arr[o + 2] = z; arr[o + 3] = scale;
+    arr[o + 4] = dx; arr[o + 5] = dy; arr[o + 6] = dz; arr[o + 7] = kind;
+    arr[o + 8] = r; arr[o + 9] = g; arr[o + 10] = b; arr[o + 11] = a;
+    return idx + 1;
+  }
+
+  function drawFireballStudioVfx(pass, stage, t, dummyZ, elapsed, handL) {
+    if (stage !== 13 || !combatVfxPipe || !combatVfxAlphaPipe) return;
+    if (fb3d) fb3d.reset();
+    const tt = Math.max(0, Math.min(1, Number.isFinite(t) ? t : 0));
+    const elp = Number.isFinite(elapsed) ? elapsed : 0;
+    const ORANGE = [1.0, 0.361, 0.102];
+    const CORE = [1.0, 0.800, 0.220];
+    const EMBER = [0.984, 0.573, 0.235];
+    const CRIMSON = [0.863, 0.149, 0.149];
+    const RING = [1.0, 0.682, 0.259];
+    const dzTarget = Number.isFinite(dummyZ) ? dummyZ : 1.55;
+    const basePalmX = (handL && Number.isFinite(handL[0])) ? handL[0] : 0.26;
+    const basePalmY = (handL && Number.isFinite(handL[1])) ? (handL[1] + 0.04) : 1.06;
+    const basePalmZ = (handL && Number.isFinite(handL[2])) ? (handL[2] + 0.05) : 0.56;
+    let nAlpha = 0;
+    let nAdd = 0;
+
+    // 1) Charge Phase: One-shot Gather (0..0.88) -> Compress + Thermal Tremor + Blazing Gold Core -> Pinch Flash (t: 0.04 -> 0.62)
+    if (tt >= 0.04 && tt < 0.62) {
+      const f = Math.max(0, Math.min(1, (tt - 0.04) / 0.56));
+      const s0 = Math.max(0, Math.min(1, f / 0.55));
+      const gather = s0 * s0 * (3.0 - 2.0 * s0);
+      const s1 = Math.max(0, Math.min(1, (f - 0.55) / 0.37));
+      const comp = s1 * s1 * (3.0 - 2.0 * s1);
+      const s2 = Math.max(0, Math.min(1, (f - 0.92) / 0.08));
+      const pinch = s2 * s2 * (3.0 - 2.0 * s2);
+
+      // High-frequency thermal tremor as heat compresses
+      const trT = elp * 62.0 + f * 38.0;
+      const jx = (Math.sin(trT * 1.3) * 0.6 + Math.cos(trT * 2.1) * 0.4) * 0.016 * comp;
+      const jy = (Math.cos(trT * 1.7) * 0.6 + Math.sin(trT * 2.5) * 0.4) * 0.014 * comp;
+      const jz = Math.sin(trT * 1.9 + 1.1) * 0.012 * comp;
+      const palmX = basePalmX + jx;
+      const palmY = basePalmY + jy;
+      const palmZ = basePalmZ + jz;
+
+      const sc = (0.22 + gather * 0.36) * (1.0 - comp * 0.20) * (1.0 - pinch * 0.26);
+      // 3D displaced cel sphere core only + hero-avoiding 3D magnetic ribbons
+      if (fb3d) {
+        fb3d.pushSphere(palmX, palmY, palmZ, sc * 0.50, 0.0, 0.0, 1.0, comp, comp, 0.0, 0.98);
+        fb3d.emitMagneticChargeRibbons(palmX, palmY, palmZ, 0.0, 0.0, 0.0, f, comp, pinch);
+      }
+
+      // Subtle crisp ground heat ring (very restrained so it never looks blurry)
+      nAdd = pushFbArr(fbInstData, nAdd, 0, 0.08, 0, 0.85 + f * 1.45, elp * 0.8, 0, 0, 6.0, ORANGE[0], ORANGE[1], ORANGE[2], 0.14 + 0.14 * f);
+
+      // Tight crisp pinch spark glint right before release (no fuzzy bloom blowout)
+      if (pinch > 0.15) {
+        nAdd = pushFbArr(fbInstData, nAdd, palmX, palmY - 0.04, palmZ, 0.30 + pinch * 0.26, 1, 0, 1, 1.0, CORE[0], CORE[1], CORE[2], 0.78 * pinch);
+      }
+    }
+
+    // 2) Cast & Flight Phase: Fast Snappy 3D Comet Core + Shifting 2D Crown + 3D Trailing Ribbons (t: 0.62 -> 0.71)
+    if (tt >= 0.62 && tt < 0.71) {
+      const f = Math.max(0, Math.min(1, (tt - 0.62) / 0.09));
+      const fx = basePalmX + (0.0 - basePalmX) * f;
+      const fy = basePalmY + (1.06 - basePalmY) * f;
+      const fz = basePalmZ + (dzTarget - basePalmZ) * f;
+      const dX = -basePalmX, dY = 1.06 - basePalmY, dZ = dzTarget - basePalmZ;
+      const dLen = Math.hypot(dX, dY, dZ) || 1.0;
+      const backX = -(dX / dLen), backY = -(dY / dLen), backZ = -(dZ / dLen);
+      const fRad = 0.58;
+
+      if (fb3d) {
+        fb3d.pushSphere(fx, fy, fz, fRad * 0.50, backX, backY, backZ, 0.90, 0.74, 1.0, 0.98);
+        fb3d.emitCometTrailRibbons(fx, fy, fz, backX, backY, backZ, elp, fRad * 0.65);
+      }
+      // Crisp 4-point launch star (replaces blown-out fuzzy additive starburst)
+      if (f < 0.22) {
+        const mf = 1.0 - f / 0.22;
+        nAdd = pushFbArr(fbInstData, nAdd, basePalmX, basePalmY, basePalmZ, 0.42 + (1 - mf) * 0.55, 1, 0, 1, 1.0, CORE[0], CORE[1], CORE[2], 0.82 * mf);
+      }
+    }
+
+    // 3) Impact Detonation Phase at Training Dummy (t: 0.70 -> 0.99)
+    if (tt >= 0.70 && tt < 0.99) {
+      const b = Math.max(0, Math.min(1, (tt - 0.70) / 0.29));
+      const burstU = Math.max(0, Math.min(1, (tt - 0.70) / 0.22));
+      const fade = 1.0 - burstU;
+      const eOut = 1.0 - Math.pow(1.0 - burstU, 2.4);
+      const burstCrownRad = 0.78 + eOut * 2.15;
+      const burstRad = burstCrownRad * 0.30;
+      if (burstU < 1.0) {
+        if (fb3d) {
+          fb3d.pushSphere(0.0, 1.06, dzTarget, burstRad, 0.0, 0.0, 1.0, 0.85 * fade, 0.30, 1.0, fade * 0.96);
+        }
+        nAdd = pushFbArr(fbInstData, nAdd, 0, 1.04, dzTarget, 0.55 + eOut * 1.15, 1, 0, 1, 1.0, CORE[0], CORE[1], CORE[2], fade * 0.85);
+        nAdd = pushFbArr(fbInstData, nAdd, 0, 0.08, dzTarget, 1.0 + eOut * 3.8, elp, 0, 0, 6.0, RING[0], RING[1], RING[2], fade * 0.48);
+        nAdd = pushFbArr(fbInstData, nAdd, 0, 0.12, dzTarget, 0.8 + eOut * 2.6, -elp, 0, 0, 6.0, CRIMSON[0], CRIMSON[1], CRIMSON[2], fade * 0.42);
+        for (let i = 0; i < 12; i++) {
+          const az = (i / 12) * 6.2831;
+          const rad = 0.2 + eOut * (1.8 + (i % 3) * 0.50);
+          const ex = Math.cos(az) * rad;
+          const ey = 1.04 + eOut * (0.9 + (i % 4) * 0.42);
+          const ez = dzTarget + Math.sin(az) * rad;
+          const c = (i % 2 === 0) ? EMBER : CORE;
+          nAdd = pushFbArr(fbInstData, nAdd, ex, ey, ez, 0.24 * (1 - burstU * 0.7), Math.cos(az), Math.sin(az), 2.3, 1.0, c[0], c[1], c[2], fade * 0.92);
+        }
+      }
+      // 12 deterministic billowing crisp cel impact smoke clouds (kind = 12.0, lingers visibly past t = 0.84)
+      for (let si = 0; si < 12; si++) {
+        const delay = (si % 4) * 0.025 + Math.floor(si / 4) * 0.015;
+        const localB = (b - delay) / Math.max(0.25, 1.0 - delay);
+        if (localB <= 0.0 || localB >= 1.0) continue;
+        const sEase = 1.0 - Math.pow(1.0 - localB, 2.2);
+        const sLife = Math.max(0.0, 1.0 - localB);
+        const az = (si / 12) * 6.2831 + ((si % 3) - 1) * 0.24;
+        const ringRad = 0.28 + sEase * (1.15 + (si % 3) * 0.42);
+        const sx = Math.cos(az) * ringRad;
+        const sy = 0.42 + (si % 3) * 0.28 + sEase * (0.85 + (si % 4) * 0.34);
+        const sz = dzTarget + Math.sin(az) * ringRad;
+        const sSc = (0.48 + (si % 3) * 0.11) + sEase * (1.15 + (si % 4) * 0.22);
+        const sSeed = 1.7 + si * 2.13;
+        nAlpha = pushFbArr(fbAlphaData, nAlpha, sx, sy, sz, sSc, sSeed, 0.0, 0.0, 12.0, 0.28, 0.24, 0.27, sLife * 0.96);
+      }
+    }
+
+    if (fb3d) {
+      fb3d.draw(pass, globalBG);
+    }
+    if (nAlpha <= 0 && nAdd <= 0) return;
+    pass.setBindGroup(0, globalBG);
+    pass.setVertexBuffer(0, fbQuadVBO);
+    if (nAlpha > 0) {
+      device.queue.writeBuffer(fbAlphaInstVBO, 0, fbAlphaData, 0, nAlpha * FB_FLOATS_PER_INST);
+      pass.setPipeline(combatVfxAlphaPipe);
+      pass.setVertexBuffer(1, fbAlphaInstVBO);
+      pass.draw(6, nAlpha);
+    }
+    if (nAdd > 0) {
+      device.queue.writeBuffer(fbInstVBO, 0, fbInstData, 0, nAdd * FB_FLOATS_PER_INST);
+      pass.setPipeline(combatVfxPipe);
+      pass.setVertexBuffer(1, fbInstVBO);
+      pass.draw(6, nAdd);
+    }
+  }
+
   // MSAA color + depth textures (resized crisply to native physical pixels on every resize / fullscreen)
   let msaaColorTex = null;
   let msaaColorView = null;
@@ -1936,6 +2182,9 @@ export async function createAnimStudioEngine(canvas) {
       updateAndDrawDummy(pass, dt);
     }
 
+    // 4) Draw Stage 13 Inferno Fireball 3D VFX (charge -> flight -> detonation)
+    drawFireballStudioVfx(pass, opts.stage, opts.t, dummyState.z, elapsed, opts.handLWorld);
+
     pass.end();
     device.queue.submit([enc.finish()]);
   }
@@ -1958,6 +2207,10 @@ export async function createAnimStudioEngine(canvas) {
       window.removeEventListener("resize", onResize);
       document.removeEventListener("fullscreenchange", onResize);
       try { if (stageRenderer && typeof stageRenderer.destroy === "function") stageRenderer.destroy(); } catch (_) {}
+      try { if (fb3d && typeof fb3d.destroy === "function") fb3d.destroy(); } catch (_) {}
+      try { if (fbQuadVBO) fbQuadVBO.destroy(); } catch (_) {}
+      try { if (fbInstVBO) fbInstVBO.destroy(); } catch (_) {}
+      try { if (fbAlphaInstVBO) fbAlphaInstVBO.destroy(); } catch (_) {}
       try { if (msaaColorTex) msaaColorTex.destroy(); } catch (_) {}
       try { if (depthTex) depthTex.destroy(); } catch (_) {}
       try { dirShadowTex.destroy(); } catch (_) {}

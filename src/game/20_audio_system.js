@@ -15,11 +15,133 @@
     let htmlGrassEl = null;
     const htmlPools = {
       slash1: null, slash2: null, slash3: null, slashSub: null,
-      hitBlunt: null, hitSub: null, hitFlesh: null,
+      hitBlunt: null, hitSub: null, hitFlesh: null, hitCut1: null, hitCut2: null,
+      edgeSlice: null, slapThud: null, poiseBreak: null, severSnap: null, shockwaveTail: null, dodgeWhoosh: null,
       stepDirt: null, stepGrass: null, jump: null, land: null, dash: null, dodge: null, hurt: null,
     };
+    let hitCutToggle = 0;
     const htmlAllPools = [];
     let htmlPlays = 0;
+
+    // Shared runtime Audio Studio config (persisted to localStorage, edited in anim_studio.html Audio tab)
+    const AUDIO_CFG_LS_KEY = "toram_v2_audio_cfg_v2";
+    const AUDIO_CFG_DEFAULTS = Object.freeze({
+      masterVol: 0.72,
+      ambienceVol: 0.45,
+      sfxVol: 0.85,
+      slashPitchMul: 0.68,
+      subWeight: 1.00,
+      flurryRamp: 0.06,
+      sidechainDuck: 0.42,
+      duckRecovery: 0.36,
+      slowMoSync: true,
+      t1Gain: 0.90,
+      t2Gain: 1.00,
+      t3Gain: 1.15,
+      edgeSlapEnabled: true,
+      poiseBreakEnabled: true,
+      severEnabled: true,
+      shockwaveEnabled: true,
+    });
+    // Per-key safe ranges (used for localStorage load, live API patches & cross-tab sync)
+    const AUDIO_CFG_RANGES = Object.freeze({
+      masterVol: [0.0, 1.0],
+      ambienceVol: [0.0, 1.0],
+      sfxVol: [0.0, 1.0],
+      slashPitchMul: [0.50, 1.30],
+      subWeight: [0.0, 1.6],
+      flurryRamp: [0.0, 0.16],
+      sidechainDuck: [0.0, 0.85],
+      duckRecovery: [0.08, 1.5],
+      t1Gain: [0.4, 1.6],
+      t2Gain: [0.4, 1.6],
+      t3Gain: [0.4, 1.6],
+    });
+    const audioCfg = Object.assign({}, AUDIO_CFG_DEFAULTS);
+    let _ambForceRefresh = true;
+    function applyAudioPatch(patch) {
+      if (!patch || typeof patch !== "object") return;
+      for (const k of Object.keys(AUDIO_CFG_DEFAULTS)) {
+        if (patch[k] === undefined) continue;
+        if (typeof AUDIO_CFG_DEFAULTS[k] === "boolean") {
+          audioCfg[k] = !!patch[k];
+        } else if (Number.isFinite(Number(patch[k]))) {
+          const r = AUDIO_CFG_RANGES[k] || [0.0, 2.0];
+          audioCfg[k] = safeNum(Number(patch[k]), AUDIO_CFG_DEFAULTS[k], r[0], r[1]);
+        }
+      }
+      _ambForceRefresh = true;
+    }
+    try {
+      if (typeof localStorage !== "undefined") {
+        const raw = localStorage.getItem(AUDIO_CFG_LS_KEY);
+        if (raw) applyAudioPatch(JSON.parse(raw));
+      }
+    } catch (_) {}
+
+    // Soft-knee volume mapping: keeps headroom so gain stacking (subWeight x tierGain) never flattens at 1.0
+    function softVolume(v) {
+      const x = Number.isFinite(v) ? Math.max(0.0, v) : 0.0;
+      const knee = 0.82;
+      if (x <= knee) return x;
+      return knee + (1.0 - knee) * Math.tanh((x - knee) / (1.0 - knee));
+    }
+
+    // Instant per-frame sidechain ducking on cached ambience base volumes (no 250 ms tick latency)
+    let duckEnv = 0.0;
+    let _windBaseVol = 0.0;
+    let _grassBaseVol = 0.0;
+    function applyDuckVolumes() {
+      if (!useHtmlAudio || !htmlInitDone || muted || tabHidden) return;
+      const duckMul = 1.0 - clamp01(duckEnv);
+      if (htmlWindEl && !htmlWindEl.paused) {
+        try { htmlWindEl.volume = clamp01(_windBaseVol * duckMul); } catch (_) {}
+      }
+      if (htmlGrassEl && !htmlGrassEl.paused) {
+        try { htmlGrassEl.volume = clamp01(_grassBaseVol * duckMul); } catch (_) {}
+      }
+    }
+    function triggerAmbienceDuck(amount) {
+      const target = clamp01(safeNum(amount, 0.4, 0.0, 1.0) * safeNum(audioCfg.sidechainDuck, 0.42, 0.0, 0.85));
+      if (target > duckEnv) {
+        duckEnv = target;
+        applyDuckVolumes();
+      }
+    }
+    function getSlowMoRateMul() {
+      if (!audioCfg.slowMoSync) return 1.0;
+      const ts = (typeof window !== "undefined" && window.combatFeel && Number.isFinite(window.combatFeel.timeScale))
+        ? window.combatFeel.timeScale
+        : 1.0;
+      return safeNum(0.76 + 0.24 * Math.min(1.5, Math.max(0.05, ts)), 1.0, 0.76, 1.15);
+    }
+    function getCombatToneMul() {
+      return safeNum(audioCfg.slashPitchMul, 0.68, 0.50, 1.30) * getSlowMoRateMul();
+    }
+    function getTierGain(stage, hitIdx) {
+      if (stage === 9 || stage === 10 || (stage === 12 && (hitIdx | 0) >= 2)) return safeNum(audioCfg.t3Gain, 1.15, 0.4, 1.6);
+      if (stage === 5 || stage === 8 || stage === 11 || stage === 12) return safeNum(audioCfg.t2Gain, 1.00, 0.4, 1.6);
+      return safeNum(audioCfg.t1Gain, 0.90, 0.4, 1.6);
+    }
+    function setAudioConfig(patch, persist) {
+      if (!patch || typeof patch !== "object") return Object.assign({}, audioCfg);
+      applyAudioPatch(patch);
+      if (persist && typeof localStorage !== "undefined") {
+        try { localStorage.setItem(AUDIO_CFG_LS_KEY, JSON.stringify(audioCfg)); } catch (_) {}
+      }
+      return Object.assign({}, audioCfg);
+    }
+    function resetAudioConfig() {
+      Object.assign(audioCfg, AUDIO_CFG_DEFAULTS);
+      _ambForceRefresh = true;
+      if (typeof localStorage !== "undefined") {
+        try { localStorage.removeItem(AUDIO_CFG_LS_KEY); } catch (_) {}
+      }
+      return Object.assign({}, audioCfg);
+    }
+    function getAudioConfig() {
+      return Object.assign({}, audioCfg);
+    }
 
     function b64ToBlobUrl(b64, mime) {
       if (typeof b64 !== "string" || b64.length < 64) return null;
@@ -226,7 +348,8 @@
       if (wavs.windUrl) {
         htmlWindEl = new window.Audio(wavs.windUrl);
         htmlWindEl.loop = true;
-        htmlWindEl.volume = clamp01(0.22 * MASTER_VOL * AMBIENCE_VOL);
+        _windBaseVol = 0.22 * safeNum(audioCfg.masterVol, MASTER_VOL, 0.0, 1.0) * safeNum(audioCfg.ambienceVol, AMBIENCE_VOL, 0.0, 1.0);
+        htmlWindEl.volume = clamp01(_windBaseVol);
         mountainWindActive = true;
       }
 
@@ -234,7 +357,8 @@
       if (grassUrl) {
         htmlGrassEl = new window.Audio(grassUrl);
         htmlGrassEl.loop = true;
-        htmlGrassEl.volume = clamp01(0.32 * MASTER_VOL * AMBIENCE_VOL);
+        _grassBaseVol = 0.32 * safeNum(audioCfg.masterVol, MASTER_VOL, 0.0, 1.0) * safeNum(audioCfg.ambienceVol, AMBIENCE_VOL, 0.0, 1.0);
+        htmlGrassEl.volume = clamp01(_grassBaseVol);
         customGrassLoaded = true;
       }
 
@@ -245,6 +369,14 @@
       const hBlunt = (typeof EMBEDDED_HIT_BLUNT_B64 === "string") ? b64ToBlobUrl(EMBEDDED_HIT_BLUNT_B64, "audio/mpeg") : null;
       const hSub = (typeof EMBEDDED_HIT_SUB_B64 === "string") ? b64ToBlobUrl(EMBEDDED_HIT_SUB_B64, "audio/mpeg") : null;
       const hFlesh = (typeof EMBEDDED_HIT_FLESH_B64 === "string") ? b64ToBlobUrl(EMBEDDED_HIT_FLESH_B64, "audio/mpeg") : null;
+      const hCut1 = (typeof EMBEDDED_HIT_CUT_1_B64 === "string") ? b64ToBlobUrl(EMBEDDED_HIT_CUT_1_B64, "audio/wav") : null;
+      const hCut2 = (typeof EMBEDDED_HIT_CUT_2_B64 === "string") ? b64ToBlobUrl(EMBEDDED_HIT_CUT_2_B64, "audio/wav") : null;
+      const vEdge = (typeof EMBEDDED_SFX_EDGE_SLICE_B64 === "string") ? b64ToBlobUrl(EMBEDDED_SFX_EDGE_SLICE_B64, "audio/wav") : null;
+      const vSlap = (typeof EMBEDDED_SFX_SLAP_THUD_B64 === "string") ? b64ToBlobUrl(EMBEDDED_SFX_SLAP_THUD_B64, "audio/wav") : null;
+      const vPoise = (typeof EMBEDDED_SFX_POISE_BREAK_B64 === "string") ? b64ToBlobUrl(EMBEDDED_SFX_POISE_BREAK_B64, "audio/wav") : null;
+      const vSever = (typeof EMBEDDED_SFX_SEVER_SNAP_B64 === "string") ? b64ToBlobUrl(EMBEDDED_SFX_SEVER_SNAP_B64, "audio/wav") : null;
+      const vShock = (typeof EMBEDDED_SFX_SHOCKWAVE_TAIL_B64 === "string") ? b64ToBlobUrl(EMBEDDED_SFX_SHOCKWAVE_TAIL_B64, "audio/wav") : null;
+      const vDodge = (typeof EMBEDDED_SFX_DODGE_WHOOSH_B64 === "string") ? b64ToBlobUrl(EMBEDDED_SFX_DODGE_WHOOSH_B64, "audio/wav") : null;
 
       htmlPools.slash1 = createHtmlPool(s1, 3);
       htmlPools.slash2 = createHtmlPool(s2 || s1, 3);
@@ -253,6 +385,14 @@
       htmlPools.hitBlunt = createHtmlPool(hBlunt, 3);
       htmlPools.hitSub = createHtmlPool(hSub, 3);
       htmlPools.hitFlesh = createHtmlPool(hFlesh, 2);
+      htmlPools.hitCut1 = createHtmlPool(hCut1, 3);
+      htmlPools.hitCut2 = createHtmlPool(hCut2 || hCut1, 3);
+      htmlPools.edgeSlice = createHtmlPool(vEdge, 3);
+      htmlPools.slapThud = createHtmlPool(vSlap, 2);
+      htmlPools.poiseBreak = createHtmlPool(vPoise, 2);
+      htmlPools.severSnap = createHtmlPool(vSever, 2);
+      htmlPools.shockwaveTail = createHtmlPool(vShock, 2);
+      htmlPools.dodgeWhoosh = createHtmlPool(vDodge || wavs.dodgeUrl, 2);
       htmlPools.stepDirt = createHtmlPool(wavs.stepDirtUrl, 2);
       htmlPools.stepGrass = createHtmlPool(wavs.stepGrassUrl, 2);
       htmlPools.jump = createHtmlPool(wavs.jumpUrl, 2);
@@ -301,8 +441,10 @@
       const el = pool.els[pool.idx];
       pool.idx = (pool.idx + 1) % pool.els.length;
       try {
-        el.volume = clamp01(safeNum(vol, 0.5, 0.0, 1.0) * MASTER_VOL * SFX_VOL);
-        el.playbackRate = safeNum(rate, 1.0, 0.65, 1.35);
+        const mVol = safeNum(audioCfg.masterVol, MASTER_VOL, 0.0, 1.0);
+        const sVol = safeNum(audioCfg.sfxVol, SFX_VOL, 0.0, 1.0);
+        el.volume = clamp01(softVolume(safeNum(vol, 0.5, 0.0, 2.5) * mVol * sVol));
+        el.playbackRate = safeNum(rate, 1.0, 0.50, 1.40);
         el.currentTime = 0;
         const p = el.play();
         if (p && typeof p.then === "function") {
@@ -463,6 +605,10 @@
       footstep: 110,
       slime: 80,
       ui: 40,
+      vfxEdge: 60,
+      vfxPoise: 140,
+      vfxSever: 90,
+      vfxShock: 160,
     };
     const sfxLastPlayMs = {
       hit: 0,
@@ -470,6 +616,10 @@
       footstep: 0,
       slime: 0,
       ui: 0,
+      vfxEdge: 0,
+      vfxPoise: 0,
+      vfxSever: 0,
+      vfxShock: 0,
     };
 
     function getAudioNowMs() {
@@ -1348,9 +1498,16 @@
         const s = (isHeavySlam || isMoon || prof === "whirlwind_2" || (stage === 12 && hitIdx === 2)) ? 3 : ((isSpin || isSky || isThrust || prof === "light_2") ? 2 : 1);
         const pool = s === 3 ? htmlPools.slash3 : (s === 2 ? htmlPools.slash2 : htmlPools.slash1);
         const rateBase = isThrust ? 1.10 : (prof === "lions_claw" || prof === "charged_slam" ? 0.88 : (s === 3 ? 0.96 : 1.02));
-        playHtmlPool(pool, (isHeavySlam || isMoon) ? 0.68 : (s === 2 ? 0.56 : 0.50), rateBase * (0.97 + Math.random() * 0.06));
+        const flurryRamp = ((stage === 9 || stage === 12 || stage === 8) ? (Math.max(0, hitIdx | 0) * safeNum(audioCfg.flurryRamp, 0.06, 0.0, 0.16)) : 0.0);
+        const effRate = rateBase * getCombatToneMul() * (1.0 + flurryRamp) * (0.97 + Math.random() * 0.06);
+        const tierG = getTierGain(stage, hitIdx);
+        playHtmlPool(pool, ((isHeavySlam || isMoon) ? 0.68 : (s === 2 ? 0.56 : 0.50)) * tierG, effRate);
         if (htmlPools.slashSub && (isHeavySlam || isMoon || s >= 2)) {
-          playHtmlPool(htmlPools.slashSub, isHeavySlam ? 0.44 : 0.28, (isHeavySlam ? 0.86 : 1.04) * (0.98 + Math.random() * 0.04));
+          const subW = safeNum(audioCfg.subWeight, 1.0, 0.0, 1.6);
+          playHtmlPool(htmlPools.slashSub, (isHeavySlam ? 0.44 : 0.28) * subW * tierG, (isHeavySlam ? 0.86 : 1.04) * getCombatToneMul() * (0.98 + Math.random() * 0.04));
+        }
+        if (isHeavySlam || isMoon || stage === 9 || stage === 10 || (stage === 12 && (hitIdx | 0) >= 2)) {
+          triggerAmbienceDuck(isHeavySlam ? 0.75 : 0.45);
         }
         return;
       }
@@ -1576,11 +1733,14 @@
       if (useHtmlAudio) {
         if (!htmlInitDone || muted || tabHidden) return false;
         if (!checkHtmlDebounce("hit")) return false;
-        const jit = 0.97 + Math.random() * 0.06;
+        const jit = (0.97 + Math.random() * 0.06) * getCombatToneMul();
+        const subW = safeNum(audioCfg.subWeight, 1.0, 0.0, 1.6);
+        const t3 = safeNum(audioCfg.t3Gain, 1.15, 0.4, 1.6);
         let ok = false;
-        if (playHtmlPool(htmlPools.hitBlunt, 0.62, 0.78 * jit)) ok = true;
-        if (playHtmlPool(htmlPools.hitSub, 0.56, 0.74 * jit)) ok = true;
-        if (playHtmlPool(htmlPools.slash3, 0.42, 0.80 * jit)) ok = true;
+        if (playHtmlPool(htmlPools.hitBlunt, 0.62 * t3, 0.78 * jit)) ok = true;
+        if (playHtmlPool(htmlPools.hitSub, 0.56 * subW * t3, 0.74 * jit)) ok = true;
+        if (playHtmlPool(htmlPools.slash3, 0.42 * t3, 0.80 * jit)) ok = true;
+        if (ok) triggerAmbienceDuck(0.80);
         return ok;
       }
       if (!canPlaySfx() || !sfxGain || !killBus) return false;
@@ -1746,11 +1906,21 @@
         const isMidHit = (!isHeavyHit && (hProf === "light_2" || hProf === "spin" || hProf === "thrust" || hProf === "whirlwind_0" || hProf === "whirlwind_1"));
         const s = isHeavyHit ? 3 : (isMidHit ? 2 : 1);
         const fScale = isFlurryEarly ? 0.74 : 1.0;
+        const stageNum = (typeof stageOrBool === "number") ? stageOrBool : (stageOrBool === true ? 10 : 1);
+        const hIdx = Math.max(0, hitIdx | 0);
+        const flurry = (stageNum === 8 || stageNum === 9 || stageNum === 12) ? hIdx * safeNum(audioCfg.flurryRamp, 0.06, 0.0, 0.16) : 0.0;
+        const tierG = getTierGain(stageNum, hIdx);
+        const subW = safeNum(audioCfg.subWeight, 1.0, 0.0, 1.6);
         const jit = 0.97 + Math.random() * 0.06;
-        const rate = (s === 3 ? 0.85 : (s === 2 ? 0.99 : 1.10)) * jit;
-        playHtmlPool(htmlPools.hitBlunt, (s === 3 ? 0.54 : (s === 2 ? 0.46 : 0.40)) * fScale, rate);
-        playHtmlPool(htmlPools.hitSub, (s === 3 ? 0.44 : (s === 2 ? 0.34 : 0.26)) * fScale, rate);
-        playHtmlPool(htmlPools.hitFlesh, (s === 3 ? 0.24 : 0.20) * fScale, rate);
+        const rate = (s === 3 ? 0.85 : (s === 2 ? 0.99 : 1.10)) * (1.0 + flurry) * getCombatToneMul() * jit;
+        playHtmlPool(htmlPools.hitBlunt, (s === 3 ? 0.54 : (s === 2 ? 0.46 : 0.40)) * fScale * tierG, rate);
+        playHtmlPool(htmlPools.hitSub, (s === 3 ? 0.44 : (s === 2 ? 0.34 : 0.26)) * fScale * tierG * subW, rate);
+        playHtmlPool(htmlPools.hitFlesh, (s === 3 ? 0.24 : 0.20) * fScale * tierG, rate);
+        const cutPool = (hitCutToggle++ & 1) ? htmlPools.hitCut2 : htmlPools.hitCut1;
+        if (cutPool) {
+          playHtmlPool(cutPool, (s === 3 ? 0.36 : (s === 2 ? 0.32 : 0.29)) * fScale * tierG, rate);
+        }
+        if (s === 3) triggerAmbienceDuck(0.55);
         return;
       }
       if (!canPlaySfx() || !sfxGain) return;
@@ -2077,10 +2247,57 @@
 
     // ---- GAMEPLAY SFX: PERFECT DODGE WARM WHOOSH-CHIME (LPF max 3800 Hz) ----
     let lastPerfectDodgeSfxTime = -10;
+    function playEdgeHit(stage, hitIdx) {
+      if (!audioCfg.edgeSlapEnabled) return false;
+      if (useHtmlAudio && htmlInitDone && !muted && !tabHidden && checkHtmlDebounce("vfxEdge")) {
+        const rate = (1.02 + Math.min(3, Math.max(0, hitIdx | 0)) * safeNum(audioCfg.flurryRamp, 0.06, 0.0, 0.16)) * getCombatToneMul() * (0.96 + Math.random() * 0.08);
+        const ok = playHtmlPool(htmlPools.edgeSlice, 0.48 * getTierGain(stage, hitIdx), rate);
+        const cutPool = (hitCutToggle++ & 1) ? htmlPools.hitCut2 : htmlPools.hitCut1;
+        if (cutPool) {
+          playHtmlPool(cutPool, 0.32 * getTierGain(stage, hitIdx), rate);
+        }
+        return ok;
+      }
+      return false;
+    }
+    function playSlapHit(stage, hitIdx) {
+      if (!audioCfg.edgeSlapEnabled) return false;
+      if (useHtmlAudio && htmlInitDone && !muted && !tabHidden && checkHtmlDebounce("vfxEdge")) {
+        const rate = 0.96 * getCombatToneMul() * (0.95 + Math.random() * 0.10);
+        return playHtmlPool(htmlPools.slapThud, 0.42, rate);
+      }
+      return false;
+    }
+    function playPoiseBreak() {
+      if (!audioCfg.poiseBreakEnabled) return false;
+      if (useHtmlAudio && htmlInitDone && !muted && !tabHidden && checkHtmlDebounce("vfxPoise")) {
+        triggerAmbienceDuck(0.85);
+        return playHtmlPool(htmlPools.poiseBreak, 0.62 * safeNum(audioCfg.subWeight, 1.0, 0.3, 1.6), 0.98 * getCombatToneMul());
+      }
+      return false;
+    }
+    function playSever() {
+      if (!audioCfg.severEnabled) return false;
+      if (useHtmlAudio && htmlInitDone && !muted && !tabHidden && checkHtmlDebounce("vfxSever")) {
+        triggerAmbienceDuck(0.60);
+        return playHtmlPool(htmlPools.severSnap, 0.56, (0.97 + Math.random() * 0.06) * getCombatToneMul());
+      }
+      return false;
+    }
+    function playShockwave() {
+      if (!audioCfg.shockwaveEnabled) return false;
+      if (useHtmlAudio && htmlInitDone && !muted && !tabHidden && checkHtmlDebounce("vfxShock")) {
+        triggerAmbienceDuck(0.90);
+        return playHtmlPool(htmlPools.shockwaveTail, 0.68 * safeNum(audioCfg.subWeight, 1.0, 0.3, 1.6), 0.96 * getCombatToneMul());
+      }
+      return false;
+    }
+
     function playPerfectDodge() {
       if (useHtmlAudio) {
         if (!htmlInitDone || muted || tabHidden || !checkHtmlDebounce("ui")) return;
-        playHtmlPool(htmlPools.dodge, 0.46, 0.98 + Math.random() * 0.04);
+        triggerAmbienceDuck(0.50);
+        playHtmlPool(htmlPools.dodgeWhoosh || htmlPools.dodge, 0.54, (0.98 + Math.random() * 0.04) * getCombatToneMul());
         return;
       }
       if (!canPlaySfx() || !sfxGain) return;
@@ -2217,6 +2434,13 @@
         ambientUpdateAccum += safeDt;
         wdAccum += safeDt;
 
+        // Per-frame smooth sidechain duck recovery (instant attack happens in triggerAmbienceDuck)
+        if (duckEnv > 0.0) {
+          const recTau = Math.max(0.08, safeNum(audioCfg.duckRecovery, 0.36, 0.08, 1.5));
+          duckEnv = Math.max(0.0, duckEnv - safeDt / recTau);
+          applyDuckVolumes();
+        }
+
         audioElapsed = (ctx && typeof ctx.elapsed === "number" && Number.isFinite(ctx.elapsed))
           ? ctx.elapsed
           : (audioElapsed + safeDt);
@@ -2260,7 +2484,8 @@
         const p = engine.inputCam && engine.inputCam.playerPos;
         if (p) {
           // 1:1 synchronized meadow wind gust wave (Safe HTMLAudioElement volume-only OR 4 Hz WebAudio)
-          if (useHtmlAudio && htmlInitDone && !muted && !tabHidden && ambientUpdateAccum >= 0.25) {
+          if (useHtmlAudio && htmlInitDone && !muted && !tabHidden && (ambientUpdateAccum >= 0.25 || _ambForceRefresh)) {
+            _ambForceRefresh = false;
             const ambDt = ambientUpdateAccum;
             ambientUpdateAccum = 0.0;
             const px = safeNum(p.x, 0, -2000, 2000);
@@ -2271,15 +2496,16 @@
             const gust = clamp01(wfHere[0] * 0.72 + wfNear[0] * 0.28);
             const wTau = gust > smoothedWindGust ? 0.48 : 1.15;
             smoothedWindGust = clamp01(smoothedWindGust + (gust - smoothedWindGust) * Math.min(1.0, ambDt / wTau));
-            if (htmlWindEl && !htmlWindEl.paused) {
-              try { htmlWindEl.volume = clamp01((0.16 + smoothedWindGust * 0.22) * MASTER_VOL * AMBIENCE_VOL); } catch (_) {}
-            }
-            if (htmlGrassEl && !htmlGrassEl.paused) {
+            const mVolA = safeNum(audioCfg.masterVol, MASTER_VOL, 0.0, 1.0);
+            const aVolA = safeNum(audioCfg.ambienceVol, AMBIENCE_VOL, 0.0, 1.0);
+            _windBaseVol = (0.16 + smoothedWindGust * 0.22) * mVolA * aVolA;
+            if (htmlGrassEl) {
               const gf = sampleGrassFactor(px, pz);
               const spdP = safeNum(p.speed, 0, 0, 30);
               const moveBoost = (p.grounded && spdP > 1.2) ? clamp01(spdP / 6.2) * 0.22 * gf : 0.0;
-              try { htmlGrassEl.volume = clamp01(((0.22 + smoothedWindGust * 0.34) * (0.55 + 0.45 * gf) + moveBoost) * MASTER_VOL * AMBIENCE_VOL); } catch (_) {}
+              _grassBaseVol = ((0.22 + smoothedWindGust * 0.34) * (0.55 + 0.45 * gf) + moveBoost) * mVolA * aVolA;
             }
+            applyDuckVolumes();
           } else if (!useHtmlAudio && ambientUpdateAccum >= 0.25 && audioCtx && audioCtx.state === "running" && (customGrassLoaded || mountainWindActive)) {
             const ambDt = ambientUpdateAccum;
             ambientUpdateAccum = 0.0;
@@ -2504,14 +2730,26 @@
       isCustomMonsterHitLoaded: () => useHtmlAudio ? !!(htmlPools.hitBlunt && htmlPools.hitSub && htmlPools.hitFlesh) : !!(customHitBluntBuf && customHitSubBuf && customHitFleshBuf),
       playPerfectDodge,
       playPlayerHurt,
+      playEdgeHit,
+      playSlapHit,
+      playPoiseBreak,
+      playSever,
+      playShockwave,
+      playSwordSlash,
+      playMonsterHit,
+      playMonsterKill,
+      getAudioConfig,
+      setAudioConfig,
+      resetAudioConfig,
       getAudioStats: () => ({
-        buildTag: "v6-safe-html-audio-r5",
+        buildTag: "v7-studio-safe-audio",
         backend: useHtmlAudio ? "html-audio" : "webaudio",
         state: useHtmlAudio ? (htmlUnlocked ? "running" : (htmlInitDone ? "ready" : "uninit")) : (audioCtx ? audioCtx.state : "uninit"),
         sr: audioCtx ? audioCtx.sampleRate : 0,
         baseLat: audioCtx ? audioCtx.baseLatency : 0,
         outLat: audioCtx ? audioCtx.outputLatency : 0,
         htmlPlays,
+        duckEnv: Number(duckEnv.toFixed(3)),
         activeSfxVoices,
         maxSfxVoices: MAX_SFX_VOICES,
         droppedSfxVoices,
@@ -2523,6 +2761,24 @@
     };
     if (typeof window !== "undefined") {
       window.__AUDIO_DIAG__ = api.getAudioStats;
+      window.__TORAM_AUDIO_CONFIG__ = {
+        get: getAudioConfig,
+        update: setAudioConfig,
+        reset: resetAudioConfig,
+        defaults: AUDIO_CFG_DEFAULTS,
+        ranges: AUDIO_CFG_RANGES,
+        storageKey: AUDIO_CFG_LS_KEY,
+      };
+      // Live cross-tab sync: Anim Studio "Save Shared" updates the running game instantly
+      window.addEventListener("storage", (ev) => {
+        if (!ev || ev.key !== AUDIO_CFG_LS_KEY) return;
+        if (ev.newValue === null) {
+          Object.assign(audioCfg, AUDIO_CFG_DEFAULTS);
+          _ambForceRefresh = true;
+          return;
+        }
+        try { applyAudioPatch(JSON.parse(ev.newValue)); } catch (_) {}
+      });
     }
     return api;
   }

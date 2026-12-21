@@ -368,9 +368,11 @@
       if (bl) bl.addEventListener("click", (ev) => { ev.stopPropagation(); toggleLockOn(); });
       if (ba) ba.addEventListener("click", (ev) => { ev.stopPropagation(); toggleAutoAttack(); });
       const b10 = document.getElementById("sk-btn-10");
+      const b13 = document.getElementById("sk-btn-13");
       const b9 = document.getElementById("sk-btn-9");
       const b8 = document.getElementById("sk-btn-8");
       if (b10) b10.addEventListener("click", (ev) => { ev.stopPropagation(); triggerMove(10); });
+      if (b13) b13.addEventListener("click", (ev) => { ev.stopPropagation(); triggerMove(13); });
       if (b9) b9.addEventListener("click", (ev) => { ev.stopPropagation(); triggerMove(9); });
       if (b8) b8.addEventListener("click", (ev) => { ev.stopPropagation(); triggerMove(8); });
       syncLockOnUI();
@@ -748,7 +750,7 @@
       } else if (e.code === "KeyE" || e.code === "Digit2") {
         triggerMove(9);
       } else if (e.code === "KeyX" || e.code === "Digit3") {
-        triggerMove(10);
+        triggerMove(13);
       } else if (e.code === "Space") {
         triggerJump();
       } else if (e.code === "ShiftLeft" || e.code === "ShiftRight") {
@@ -1149,7 +1151,7 @@
       let atkPhaseT = (playerPos.attackDur > 0 && playerPos.attackTimer > 0)
         ? (1.0 - playerPos.attackTimer / playerPos.attackDur)
         : -1.0;
-      let curMove = (atkPhaseT >= 0 && playerPos.attackStage >= 1 && playerPos.attackStage <= 12)
+      let curMove = (atkPhaseT >= 0 && playerPos.attackStage >= 1)
         ? getMoveDef(playerPos.attackStage)
         : null;
       let hCfg = (heavy && curMove) ? HEAVY_SWING_CFG[playerPos.attackStage] : null;

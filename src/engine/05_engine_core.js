@@ -328,6 +328,19 @@
     let hizPrevW = 0, hizPrevH = 0;
     let hizSkipStreak = 99;
     let hizSkippedCount = 0;
+    // Zero-alloc dirty-check snapshots for uniform buffers that stay constant when stationary
+    let prevPusherData = null;
+    let prevPusherValid = false;
+    const prevShadowVP0 = new Float32Array(16);
+    let prevShadowVP0Valid = false;
+    const prevShadowData = new Float32Array(40);
+    let prevShadowDataValid = false;
+    function floatsChanged(prev, next) {
+      for (let i = 0; i < next.length; i++) {
+        if (prev[i] !== next[i]) return true;
+      }
+      return false;
+    }
     const postSubmitHooks = [];
     const telemetryHooks = [];
     let grassTotalGetter = () => 0;
@@ -616,7 +629,16 @@
       uData.set(frustumPlanes, 84);
 
       gpu.device.queue.writeBuffer(gpu.uniformBuf, 0, uData);
-      gpu.device.queue.writeBuffer(gpu.pusherBuf, 0, grassPushers.getBufferData());
+      const _pusherBufData = grassPushers.getBufferData();
+      if (!prevPusherData || prevPusherData.length !== _pusherBufData.length) {
+        prevPusherData = new Float32Array(_pusherBufData.length);
+        prevPusherValid = false;
+      }
+      if (!prevPusherValid || floatsChanged(prevPusherData, _pusherBufData)) {
+        prevPusherData.set(_pusherBufData);
+        prevPusherValid = true;
+        gpu.device.queue.writeBuffer(gpu.pusherBuf, 0, _pusherBufData);
+      }
 
       // Texel-snapped 2-Cascade directional shadow ortho projections centered on playerPos
       const sd = activeLight.sunDir;
@@ -655,11 +677,19 @@
       shadowData[38] = c0BoundR * c0BoundR;            // csm0PerpRadiusSq (early-out bound)
       shadowData[39] = c1BoundR * c1BoundR;            // csm1PerpRadiusSq (early-out bound)
 
-      gpu.device.queue.writeBuffer(gpu.shadowCascadeBuf0, 0, shadowLightVP0);
+      if (!prevShadowVP0Valid || floatsChanged(prevShadowVP0, shadowLightVP0)) {
+        prevShadowVP0.set(shadowLightVP0);
+        prevShadowVP0Valid = true;
+        gpu.device.queue.writeBuffer(gpu.shadowCascadeBuf0, 0, shadowLightVP0);
+      }
       if (csm1ShouldRenderThisFrame) {
         gpu.device.queue.writeBuffer(gpu.shadowCascadeBuf1, 0, shadowLightVP1);
       }
-      gpu.device.queue.writeBuffer(gpu.shadowUniformBuf, 0, shadowData);
+      if (!prevShadowDataValid || floatsChanged(prevShadowData, shadowData)) {
+        prevShadowData.set(shadowData);
+        prevShadowDataValid = true;
+        gpu.device.queue.writeBuffer(gpu.shadowUniformBuf, 0, shadowData);
+      }
     }
 
     function writeGlobalUniforms(elapsed, skyRotY) {
@@ -711,6 +741,7 @@
     let smoothDt = 0.016;
     let skyRotY = 0;
     let frameIndex = 0;
+    let prevActX = 1e9, prevActY = 1e9, prevActZ = 1e9;
     let hudAccum = 0;
 
     document.addEventListener("visibilitychange", () => {
@@ -734,7 +765,7 @@
       if (!running) return;
       requestAnimationFrame(stepFrame);
 
-      if (!optimizer.shouldRenderFrame(now)) return;
+      if (document.hidden || !optimizer.shouldRenderFrame(now)) return;
 
       const rawMs = now - prevT;
       prevT = now;
@@ -748,6 +779,12 @@
       skyRotY = (skyRotY + simDt * CFG.rendering.sky.rotSpeed) % TAU;
 
       inputCam.update(simDt);
+      const _ap = inputCam.playerPos;
+      const _dxA = _ap.x - prevActX, _dyA = _ap.y - prevActY, _dzA = _ap.z - prevActZ;
+      if ((_dxA * _dxA + _dyA * _dyA + _dzA * _dzA) > 1e-6 || _ap.attackTimer > 0 || _ap.dashTimer > 0) {
+        prevActX = _ap.x; prevActY = _ap.y; prevActZ = _ap.z;
+        optimizer.wakePowerGovernor();
+      }
       const aspect = updateCameraMatrices();
       const cullVp = godViewMode === "freeze" ? frozenVp : (godViewMode === "follow" ? playerVp : vp);
       const cullView = godViewMode === "freeze" ? frozenView : (godViewMode === "follow" ? playerView : view);

@@ -216,13 +216,14 @@
     let nextFrameDueMs = 0;
 
     // Power & Thermal Governor: Adaptive Idle FPS Cap, Thermal-Drift Detector & Battery-Aware Eco Hook
-    const IDLE_TIMEOUT_MS = 2500.0;
+    const IDLE_TIMEOUT_MS = 8000.0;
     const IDLE_FPS_CAP = 30;
     const LOW_BATTERY_THRESHOLD = 0.25;
     let powerSavingEnabled = true;
     let lastActivityMs = (typeof performance !== "undefined" && performance.now) ? performance.now() : 0;
     let idleActive = false;
     let effectiveFpsCap = targetFps;
+    const heldKeys = new Set();
 
     // Indirect thermal-drift detector (sustained frame-time rise while active)
     let baselineFrameMs = 16.67;
@@ -255,7 +256,15 @@
       window.addEventListener("pointerdown", markActivity, _evOpts);
       window.addEventListener("pointermove", markActivity, _evOpts);
       window.addEventListener("wheel", markActivity, _evOpts);
-      window.addEventListener("keydown", markActivity, _evOpts);
+      window.addEventListener("keydown", (e) => {
+        if (e && e.code) heldKeys.add(e.code);
+        markActivity();
+      }, _evOpts);
+      window.addEventListener("keyup", (e) => {
+        if (e && e.code) heldKeys.delete(e.code);
+        markActivity();
+      }, _evOpts);
+      window.addEventListener("blur", () => { heldKeys.clear(); }, _evOpts);
       window.addEventListener("touchstart", markActivity, _evOpts);
     }
 
@@ -298,6 +307,7 @@
         effectiveFpsCap = targetFps;
         return targetFrameMs;
       }
+      if (heldKeys.size > 0) lastActivityMs = nowMs;
       const isIdle = (nowMs - lastActivityMs) >= IDLE_TIMEOUT_MS;
       idleActive = isIdle;
       let eff = targetFps;

@@ -8,6 +8,7 @@
   "style": "src/app/styles.css",
   "bootHud": "src/app/boot_hud.js",
   "config": "src/config/game_config.json",
+  "heroModelConfig": "src/config/hero_model.json",
   "shadersManifest": "src/shaders/manifest.json",
   "audioManifest": "assets/audio/manifest.json",
   "modules": [

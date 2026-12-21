@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "preset": "default",
+  "proportions": {
+    "headScale": 1.0,
+    "torsoLength": 1.0,
+    "armLength": 1.0,
+    "legLength": 1.0,
+    "shoulderWidth": 1.0,
+    "waistWidth": 1.0,
+    "legThickness": 1.0,
+    "bladeLength": 1.0,
+    "bladeWidth": 1.0,
+    "bladeThickness": 1.0
+  },
+  "faceScales": {
+    "eyeScale": 1.0,
+    "mouthScale": 1.0,
+    "ahogeScale": 1.0
+  },
+  "limits": {
+    "headScale": [0.78, 1.45],
+    "torsoLength": [0.82, 1.25],
+    "armLength": [0.80, 1.28],
+    "legLength": [0.78, 1.30],
+    "shoulderWidth": [0.75, 1.40],
+    "waistWidth": [0.70, 1.35],
+    "legThickness": [0.72, 1.40],
+    "bladeLength": [0.65, 1.55],
+    "bladeWidth": [0.70, 1.45],
+    "bladeThickness": [0.70, 1.50],
+    "eyeScale": [0.75, 1.35],
+    "mouthScale": [0.70, 1.40],
+    "ahogeScale": [0.00, 1.60]
+  },
+  "presets": {
+    "default": {
+      "label": "Default",
+      "proportions": {
+        "headScale": 1.0,
+        "torsoLength": 1.0,
+        "armLength": 1.0,
+        "legLength": 1.0,
+        "bladeLength": 1.0,
+        "bladeWidth": 1.0,
+        "bladeThickness": 1.0
+      },
+      "faceScales": {
+        "eyeScale": 1.0,
+        "mouthScale": 1.0,
+        "ahogeScale": 1.0
+      }
+    },
+    "chibi": {
+      "label": "Chibi",
+      "proportions": {
+        "headScale": 1.32,
+        "torsoLength": 0.88,
+        "armLength": 0.86,
+        "legLength": 0.82,
+        "bladeLength": 0.90,
+        "bladeWidth": 1.12,
+        "bladeThickness": 1.06
+      },
+      "faceScales": {
+        "eyeScale": 1.18,
+        "mouthScale": 1.08,
+        "ahogeScale": 1.20
+      }
+    },
+    "tall": {
+      "label": "Tall Heroic",
+      "proportions": {
+        "headScale": 0.92,
+        "torsoLength": 1.10,
+        "armLength": 1.10,
+        "legLength": 1.16,
+        "shoulderWidth": 1.12,
+        "waistWidth": 0.92,
+        "legThickness": 1.04,
+        "bladeLength": 1.12,
+        "bladeWidth": 1.0,
+        "bladeThickness": 1.0
+      },
+      "faceScales": {
+        "eyeScale": 0.95,
+        "mouthScale": 0.98,
+        "ahogeScale": 1.0
+      }
+    },
+    "heavy": {
+      "label": "Heavy Greatsword",
+      "proportions": {
+        "headScale": 1.0,
+        "torsoLength": 1.0,
+        "armLength": 1.0,
+        "legLength": 1.0,
+        "bladeLength": 1.32,
+        "bladeWidth": 1.28,
+        "bladeThickness": 1.30
+      },
+      "faceScales": {
+        "eyeScale": 1.0,
+        "mouthScale": 1.0,
+        "ahogeScale": 1.0
+      }
+    }
+  }
+}

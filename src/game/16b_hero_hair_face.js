@@ -1434,10 +1434,11 @@
 
     // ---- MAIN RENDER: CANVAS2D FACE DECALS + FLOATING BROWS + ROUND GLASSES + FULL R16 HAIR ----
     function render(mHead, hs, elapsed, p, state) {
+      const st = state || {};
+      if (st.solidMannequin || (st.layerVis && st.layerVis.hairFace === false)) return;
       const headSize = hs || 0.2477;
       const t = elapsed || 0.0;
       const pl = p || {};
-      const st = state || {};
       const fe = Object.assign({}, DEFAULT_CONFIG.faceEngine, st.faceEngine || {});
       const sc = Object.assign({}, DEFAULT_CONFIG.hairSculpt, st.hairSculpt || {});
       const useGrad = st.hairGradient !== undefined ? !!st.hairGradient : DEFAULT_CONFIG.hairGradient;
@@ -2130,7 +2131,7 @@
       }
 
       // ---- 3F) AHOGE (Hair_AhogeMain + Hair_AhogeSub, grpAhoge pivot [hs*0.05, hs*0.62, hs*0.01]) ----
-      if (showAhoge) {
+      if (showAhoge && sc.ahogeScale > 0.001) {
         const aS = sc.ahogeScale;
         const ahX = hsW * sc.ahogeX;
         const ahY = hsW * sc.ahogeY + crownYOff;

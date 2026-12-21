@@ -1956,7 +1956,10 @@
         : ((arcBeat0 && arcBeat0.stage === stage && arcBeat0.moveSeq === curMoveSeq) ? arcBeat0 : null);
       const cxRef = liveArc ? (p.x + liveArc.offX) : p.x;
       const czRef = liveArc ? (p.z + liveArc.offZ) : p.z;
-      const range = liveArc ? (liveArc.radius * 0.96) : Math.min(hit.range || 1.65, 1.85);
+      const bladeLenMul = (heroSys && typeof heroSys.getModelProportions === "function")
+        ? (heroSys.getModelProportions().bladeLength || 1.0)
+        : 1.0;
+      const range = liveArc ? (liveArc.radius * 0.96) : (Math.min(hit.range || 1.65, 1.85) * bladeLenMul);
       // Forward-elongated ellipse hitbox (spins stay 360° circular)
       const isWideSpin = hit.vfxKind === "spin" || hit.vfxKind === "whirlwind" || hit.vfxKind === "whirlwind_fin";
       // Narrow forward-pointing ellipse pushed ahead of the hero (back edge near heels, long forward reach)

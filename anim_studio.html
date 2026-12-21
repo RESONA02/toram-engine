@@ -339,20 +339,21 @@
     /* Right Dock: Tabbed Inspector */
     .tab-bar {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 4px;
-      padding: 6px 8px;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 3px;
+      padding: 5px 6px;
       background: var(--panel);
       border-bottom: 1px solid var(--border);
       flex-shrink: 0;
     }
     .tab-btn {
-      height: 25px;
+      height: 24px;
+      padding: 0 2px;
       background: var(--panel-2);
       color: var(--muted);
       border: 1px solid var(--border);
       border-radius: 5px;
-      font: 500 11px var(--sans);
+      font: 500 10.5px var(--sans);
       cursor: pointer;
       transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
     }
@@ -442,11 +443,290 @@
 
     ::-webkit-scrollbar { width: 7px; height: 7px; }
     ::-webkit-scrollbar-track { background: transparent; }
+    /* =========================================================================
+       GODOT / BLENDER STYLE MODEL WORKSPACE (body.ws-model)
+       ========================================================================= */
+    body.ws-model .anim-only { display: none !important; }
+    body:not(.ws-model) .model-only { display: none !important; }
+    body.ws-model .timeline-dock { display: none !important; }
+    body.ws-model .center-split { grid-template-rows: 1fr; }
+    body.ws-model .vp-hud-bl { display: none !important; }
+    body.ws-model .vp-hud-tl { display: none !important; }
+    body.ws-model .vp-hud-tr { display: none !important; }
+
+    .ws-switch {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .ws-btn {
+      height: 24px;
+      padding: 0 12px;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--muted);
+      font: 500 11px var(--sans);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+    }
+    .ws-btn svg { width: 13px; height: 13px; }
+    .ws-btn:hover { color: var(--text); }
+    .ws-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #eef4ff;
+    }
+
+    /* Scene Outliner Tree */
+    .ol-tree {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .ol-group-hdr {
+      font: 600 9.5px var(--mono);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 6px 6px 3px;
+    }
+    .ol-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 26px;
+      padding: 0 6px;
+      border-radius: 5px;
+      font-size: 11px;
+      color: #d6d9e2;
+      border: 1px solid transparent;
+      transition: background 0.12s ease;
+    }
+    .ol-row.indent { padding-left: 18px; }
+    .ol-row:hover { background: var(--panel-2); }
+    .ol-row.dim { color: var(--muted); }
+    .ol-row-l { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+    .ol-row-l svg { width: 13px; height: 13px; color: #8c96a8; flex-shrink: 0; }
+    .ol-eye {
+      width: 22px;
+      height: 20px;
+      border: none;
+      background: transparent;
+      color: #a8b2c4;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+    .ol-eye:hover { background: rgba(255,255,255,0.06); color: var(--text); }
+    .ol-eye.off { color: #525763; }
+    .ol-eye svg { width: 13px; height: 13px; }
+
+    /* Viewport Floating Pills (Model Workspace) */
+    .vp-pill {
+      position: absolute;
+      z-index: 12;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      background: rgba(22, 22, 26, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      backdrop-filter: blur(6px);
+    }
+    .vp-cam-pill { top: 10px; left: 10px; }
+    .vp-shade-pill { top: 10px; right: 10px; }
+    .vp-model-stats {
+      bottom: 10px;
+      left: 10px;
+      padding: 4px 10px;
+      gap: 10px;
+      font: 500 10.5px var(--mono);
+      color: #cfd4de;
+    }
+    .vp-model-stats b { color: var(--text); font-weight: 600; }
+    .vp-pbtn {
+      height: 22px;
+      padding: 0 6px;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      background: transparent;
+      color: #b4bac6;
+      font: 500 10px var(--sans);
+      cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    }
+    .vp-pbtn:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+    .vp-pbtn.active { background: var(--accent-soft); border-color: var(--accent); color: #eef4ff; }
+    .vp-sep { width: 1px; height: 14px; background: var(--border); margin: 0 2px; }
+
+    /* Collapsible Godot / Blender Inspector Sections */
+    .mdl-insp-wrap {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+    }
+    .mdl-insp-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .prop-sec {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .prop-hdr {
+      width: 100%;
+      height: 27px;
+      padding: 0 8px;
+      border: none;
+      background: var(--panel-2);
+      color: #dfe2ea;
+      font: 600 10.5px var(--sans);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border);
+    }
+    .prop-hdr:hover { background: var(--panel-3); }
+    .prop-hdr-l { display: inline-flex; align-items: center; gap: 5px; }
+    .prop-chev { width: 12px; height: 12px; color: var(--muted); transition: transform 0.14s ease; }
+    .prop-sec.collapsed .prop-chev { transform: rotate(-90deg); }
+    .prop-sec.collapsed .prop-hdr { border-bottom-color: transparent; }
+    .prop-sec.collapsed .prop-body { display: none; }
+    .prop-body {
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    /* Blender-Style Compact Numeric Slider Row */
+    .b-row {
+      display: grid;
+      grid-template-columns: 88px 1fr 18px;
+      align-items: center;
+      gap: 6px;
+      height: 21px;
+    }
+    .b-lbl {
+      font-size: 10.5px;
+      color: #b5b9c4;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .b-track {
+      position: relative;
+      height: 19px;
+      background: #141418;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 6px;
+    }
+    .b-track:hover { border-color: var(--border-strong); }
+    .b-fill {
+      position: absolute;
+      top: 0; left: 0; bottom: 0;
+      background: rgba(78, 140, 255, 0.24);
+      pointer-events: none;
+    }
+    .b-val {
+      position: relative;
+      z-index: 1;
+      font: 500 10px var(--mono);
+      color: #eceef3;
+      pointer-events: none;
+    }
+    .b-range {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: ew-resize;
+      z-index: 2;
+      margin: 0;
+    }
+    .b-rst {
+      width: 18px;
+      height: 18px;
+      border: none;
+      background: transparent;
+      color: #666c78;
+      border-radius: 3px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      font-size: 11px;
+    }
+    .b-rst:hover { color: var(--text); background: var(--panel-3); }
+    .b-rst.dirty { color: var(--copper); }
+
+    .bio-grid {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 3px 8px;
+      font-size: 10.5px;
+    }
+    .bio-k { color: var(--muted); }
+    .bio-v { font-family: var(--mono); color: #e2e5ed; text-align: right; }
+
+    .insp-footer {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1fr 1fr;
+      gap: 4px;
+      padding: 7px 8px;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    /* Blender-style 3D Navigation Axis Gizmo (top-right viewport) */
+    #nav-gizmo {
+      position: absolute;
+      top: 44px;
+      right: 12px;
+      width: 108px;
+      height: 108px;
+      z-index: 15;
+      cursor: pointer;
+      touch-action: none;
+      user-select: none;
+    }
+
     ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 99px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.22); }
   </style>
 </head>
-<body>
+<body class="ws-model">
   <div class="app">
     <!-- Topbar -->
     <header class="topbar">
@@ -458,47 +738,117 @@
             <path d="M6.5 11.5L12 10l5.5 1.5"></path>
             <path d="M9 20l3-6.5 3 6.5"></path>
           </svg>
-          <span class="brand-title">Toram Anim Studio</span>
+          <span class="brand-title">Toram Studio</span>
         </div>
-        <select id="move-select" class="ctrl-select" aria-label="Select Combat Move"></select>
         <div class="tb-sep"></div>
-        <button id="btn-play" class="btn primary" type="button" title="Play / Pause [Space]">
+        <div class="ws-switch" role="tablist" aria-label="Workspace Mode">
+          <button class="ws-btn active" data-ws="model" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"></path><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"></path></svg>
+            <span>Model</span>
+          </button>
+          <button class="ws-btn" data-ws="anim" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+            <span>Animation</span>
+          </button>
+        </div>
+        <div class="tb-sep anim-only"></div>
+        <select id="move-select" class="ctrl-select anim-only" aria-label="Select Combat Move"></select>
+        <div class="tb-sep anim-only"></div>
+        <button id="btn-play" class="btn primary anim-only" type="button" title="Play / Pause [Space]">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
           <span>Play</span>
         </button>
-        <button id="btn-freeze" class="btn" type="button" title="Freeze at current t">Freeze</button>
-        <div class="tb-sep"></div>
-        <span class="tb-label">Speed</span>
-        <button class="btn btn-sm spd-btn" data-spd="1.0" type="button">1.0x</button>
-        <button class="btn btn-sm spd-btn active" data-spd="0.5" type="button">0.5x</button>
-        <button class="btn btn-sm spd-btn" data-spd="0.25" type="button">0.25x</button>
-        <button class="btn btn-sm spd-btn" data-spd="0.1" type="button">0.1x</button>
-        <div class="tb-sep"></div>
-        <button id="btn-sound" class="btn btn-sm copper" type="button" title="Toggle Timeline SFX">Sound: ON</button>
+        <button id="btn-freeze" class="btn anim-only" type="button" title="Freeze at current t">Freeze</button>
+        <div class="tb-sep anim-only"></div>
+        <span class="tb-label anim-only">Speed</span>
+        <button class="btn btn-sm spd-btn anim-only" data-spd="1.0" type="button">1.0x</button>
+        <button class="btn btn-sm spd-btn active anim-only" data-spd="0.5" type="button">0.5x</button>
+        <button class="btn btn-sm spd-btn anim-only" data-spd="0.25" type="button">0.25x</button>
+        <button class="btn btn-sm spd-btn anim-only" data-spd="0.1" type="button">0.1x</button>
+        <div class="tb-sep anim-only"></div>
+        <button id="btn-sound" class="btn btn-sm copper anim-only" type="button" title="Toggle Timeline SFX">Sound: ON</button>
       </div>
       <div class="tb-group">
-        <button id="btn-save" class="btn copper" type="button">Save</button>
-        <button id="btn-export" class="btn" type="button">Export .json</button>
-        <div class="tb-sep"></div>
-        <a class="btn" href="./vfx_studio.html" title="Open VFX Studio">VFX Studio</a>
+        <button id="btn-save" class="btn copper anim-only" type="button">Save</button>
+        <button id="btn-export" class="btn anim-only" type="button">Export .json</button>
+        <div class="tb-sep anim-only"></div>
+        <a class="btn anim-only" href="./vfx_studio.html" title="Open VFX Studio">VFX Studio</a>
         <a class="btn" href="./toram_v2_webgpu.html" title="Back to Game">Game</a>
       </div>
     </header>
 
     <!-- Main 3-Column Dock -->
     <main class="workspace">
-      <!-- Left Dock: 12 Moves Outliner + Stage / Camera -->
+      <!-- Left Dock: 12 Moves Outliner (Anim) / Scene Outliner (Model) -->
       <aside class="dock dock-left">
-        <div class="dock-hdr">
+        <div class="dock-hdr anim-only">
           <div class="dock-hdr-l">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>
             <span>Moves (13)</span>
           </div>
           <span id="moves-summary" style="font-family:var(--mono);font-size:9px;">LIVE RIG</span>
         </div>
-        <div id="move-outliner" class="outliner"></div>
+        <div id="move-outliner" class="outliner anim-only"></div>
 
-        <div class="left-section">
+        <!-- Godot/Blender Scene Outliner (Model Workspace) -->
+        <div class="dock-hdr model-only">
+          <div class="dock-hdr-l">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M3 7h6l2 2h10v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"></path></svg>
+            <span>Scene Outliner</span>
+          </div>
+          <span style="font-family:var(--mono);font-size:9px;">RIG</span>
+        </div>
+        <div id="model-outliner" class="ol-tree model-only">
+          <div class="ol-group-hdr">Hero</div>
+          <div class="ol-row">
+            <span class="ol-row-l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="5" r="2.5"></circle><path d="M12 7.5v6.5M8 11h8M9 21l3-7 3 7"></path></svg>Body Mesh</span>
+            <span style="font:500 9px var(--mono);color:var(--muted);">BASE</span>
+          </div>
+          <div class="ol-row indent" data-ol-row="hairFace">
+            <span class="ol-row-l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 14c0-5 3.6-9 8-9s8 4 8 9"></path><circle cx="12" cy="14" r="4"></circle></svg>Hair &amp; Face</span>
+            <button class="ol-eye off" data-ol="hairFace" type="button" title="Toggle Hair & Face"></button>
+          </div>
+          <div class="ol-row indent" data-ol-row="outfit">
+            <span class="ol-row-l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 4l4 2 4-2 4 3-2 4v9H6v-9L4 7l4-3z"></path></svg>Outfit &amp; Armor</span>
+            <button class="ol-eye off" data-ol="outfit" type="button" title="Toggle Outfit"></button>
+          </div>
+          <div class="ol-row indent" data-ol-row="weapon">
+            <span class="ol-row-l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"></path><path d="M13 19l6-6"></path></svg>Weapon (R/L)</span>
+            <button class="ol-eye off" data-ol="weapon" type="button" title="Toggle Weapon"></button>
+          </div>
+
+          <div class="ol-group-hdr" style="margin-top:8px;">Stage &amp; Guides</div>
+          <div class="ol-row" data-ol-row="dummy">
+            <span class="ol-row-l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="6" r="3"></circle><path d="M6 12h12M12 9v11"></path></svg>Target Dummy</span>
+            <button class="ol-eye off" data-ol="dummy" type="button" title="Toggle Dummy"></button>
+          </div>
+          <div class="ol-row" data-ol-row="grid">
+            <span class="ol-row-l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="18" height="18" rx="1"></rect><path d="M3 9h18M3 15h18M9 3v18M15 3v18"></path></svg>Floor Grid</span>
+            <button class="ol-eye" data-ol="grid" type="button" title="Toggle Grid [G]"></button>
+          </div>
+          <div class="ol-row" data-ol-row="skeleton">
+            <span class="ol-row-l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="5" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="12" cy="19" r="2"></circle><path d="M12 7v3M12 14v3"></path></svg>Skeleton Bones</span>
+            <button class="ol-eye off" data-ol="skeleton" type="button" title="Toggle Skeleton Overlay"></button>
+          </div>
+          <div class="ol-row" data-ol-row="ruler">
+            <span class="ol-row-l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 3v18M7 6h4M7 10h3M7 14h4M7 18h3"></path></svg>Height Ruler</span>
+            <button class="ol-eye" data-ol="ruler" type="button" title="Toggle Height Ruler (cm / heads)"></button>
+          </div>
+          <div class="ol-row" data-ol-row="footprint">
+            <span class="ol-row-l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8"></circle><circle cx="12" cy="12" r="2"></circle></svg>Footprint &amp; CoM</span>
+            <button class="ol-eye" data-ol="footprint" type="button" title="Toggle Footprint & CoM"></button>
+          </div>
+        </div>
+
+        <div class="left-section model-only">
+          <span class="cat-label">Shortcuts</span>
+          <div style="font:500 9.5px var(--mono);color:var(--muted);line-height:1.55;">
+            1 Front · 3 Side · 7 Top · 9 Back<br />
+            5 Ortho · Z Shading · G Grid · R Spin
+          </div>
+        </div>
+
+        <div class="left-section anim-only">
           <span class="cat-label">Overlays</span>
           <label class="chk-row"><span>Blade Arc (3D)</span><input id="chk-arc" type="checkbox" checked /></label>
           <label class="chk-row"><span>Current Slash</span><input id="chk-slash-cur" type="checkbox" checked /></label>
@@ -510,21 +860,22 @@
         </div>
 
         <div class="left-section">
-          <span class="cat-label">Camera Preset</span>
-          <div class="grid-3">
-            <button class="btn btn-sm cam-btn active" data-cam="default" type="button">3/4</button>
-            <button class="btn btn-sm cam-btn" data-cam="front" type="button">Front</button>
-            <button class="btn btn-sm cam-btn" data-cam="side" type="button">Side</button>
-            <button class="btn btn-sm cam-btn" data-cam="top" type="button">Top</button>
-            <button class="btn btn-sm cam-btn" data-cam="back" type="button">Back</button>
-            <button class="btn btn-sm" id="btn-grid-toggle" type="button">Grid</button>
+          <span class="cat-label">Camera &amp; Stage</span>
+          <div style="display:grid;grid-template-columns:1fr auto;gap:4px;align-items:center;">
+            <select id="sel-cam-preset" class="ctrl-select" style="width:100%;height:26px;font-size:11px;" aria-label="Camera Preset">
+              <option value="default" selected>Camera: 3/4</option>
+              <option value="front">Camera: Front</option>
+              <option value="side">Camera: Side</option>
+              <option value="top">Camera: Top</option>
+              <option value="back">Camera: Back</option>
+            </select>
+            <button class="btn btn-sm active" id="btn-grid-toggle" type="button" style="height:26px;padding:0 9px;">Grid</button>
           </div>
-          <span class="cat-label" style="margin-top:4px;">Stage Lighting</span>
-          <div class="grid-3">
-            <button class="btn btn-sm env-btn active" data-env="0" type="button">Studio</button>
-            <button class="btn btn-sm env-btn" data-env="1" type="button">Day</button>
-            <button class="btn btn-sm env-btn" data-env="2" type="button">Night</button>
-          </div>
+          <select id="sel-env-mode" class="ctrl-select" style="width:100%;height:26px;font-size:11px;margin-top:4px;" aria-label="Stage Lighting">
+            <option value="0" selected>Lighting: Studio</option>
+            <option value="1">Lighting: Day</option>
+            <option value="2">Lighting: Night</option>
+          </select>
         </div>
       </aside>
 
@@ -545,6 +896,25 @@
           <div class="vp-hud-tr">
             <button id="btn-fullscreen" class="btn btn-sm" type="button" title="Toggle Fullscreen [F]">Fullscreen</button>
             <button id="btn-reset-cam" class="btn btn-sm" type="button">Reset View</button>
+          </div>
+
+          <!-- Model Workspace Floating Pills (clean, gizmo replaces camera button row) -->
+          <div class="vp-pill vp-cam-pill model-only">
+            <button class="vp-pbtn" id="btn-ortho" type="button" title="Toggle Orthographic [5]">Ortho</button>
+            <div class="vp-sep"></div>
+            <button class="vp-pbtn" id="btn-mws-reset-cam" type="button" title="Reset 3/4 View [0]">Reset</button>
+          </div>
+          <canvas id="nav-gizmo" width="216" height="216" title="Click axis to snap view · Drag to orbit"></canvas>
+          <div class="vp-pill vp-shade-pill model-only">
+            <button class="vp-pbtn shade-btn active" data-shade="solid" type="button" title="Solid Clay Mannequin">Solid</button>
+            <button class="vp-pbtn shade-btn" data-shade="full" type="button" title="Full Character Assets">Full</button>
+            <button class="vp-pbtn shade-btn" data-shade="xray" type="button" title="Solid + Skeleton Bones X-Ray">X-Ray</button>
+          </div>
+          <div id="vp-model-stats" class="vp-pill vp-model-stats model-only">
+            <span>H: <b id="vp-st-h">—</b></span>
+            <span><b id="vp-st-hu">—</b> heads</span>
+            <span id="vp-st-preset">tall</span>
+            <span>Tip <b id="vp-st-tip">1.19 m</b></span>
           </div>
           <div class="vp-hud-bl">
             <span class="vp-badge"><i class="legend-dot" style="background:var(--cyan);"></i>Blade Arc</span>
@@ -582,9 +952,9 @@
         </div>
       </section>
 
-      <!-- Right Dock: Tabbed Inspector -->
+      <!-- Right Dock: Tabbed Inspector (Anim) / Collapsible Properties (Model) -->
       <aside class="dock dock-right">
-        <div class="dock-hdr">
+        <div class="dock-hdr anim-only">
           <div class="dock-hdr-l">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 3v18M3 12h18"></path></svg>
             <span>Inspector</span>
@@ -592,14 +962,101 @@
           <span id="insp-badge" style="font-family:var(--mono);font-size:9px;">KF1</span>
         </div>
 
-        <div class="tab-bar">
+        <div class="tab-bar anim-only">
           <button class="tab-btn active" data-tab="pose" type="button">Pose</button>
           <button class="tab-btn" data-tab="slash" type="button">Slash</button>
           <button class="tab-btn" data-tab="physics" type="button">Physics</button>
           <button class="tab-btn" data-tab="audio" type="button">Audio</button>
+          <button class="tab-btn" data-tab="model" type="button">Model</button>
         </div>
 
-        <div class="insp-scroll">
+        <!-- Godot/Blender Model Workspace Inspector -->
+        <div id="model-inspector" class="mdl-insp-wrap model-only">
+          <div class="dock-hdr">
+            <div class="dock-hdr-l">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"></path></svg>
+              <span>Properties</span>
+            </div>
+            <span id="m-ws-status" style="font-family:var(--mono);font-size:9px;color:var(--ok);">tall</span>
+          </div>
+          <div class="mdl-insp-scroll">
+            <section class="prop-sec">
+              <button class="prop-hdr" type="button">
+                <span class="prop-hdr-l"><svg class="prop-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg>Preset</span>
+              </button>
+              <div class="prop-body">
+                <select id="sel-mws-preset" class="ctrl-select" style="width:100%;height:26px;font-size:11px;" aria-label="Model Preset">
+                  <option value="default">Default</option>
+                  <option value="chibi">Chibi</option>
+                  <option value="tall" selected>Tall Heroic</option>
+                  <option value="heavy">Heavy Sword</option>
+                  <option value="custom">Custom</option>
+                </select>
+              </div>
+            </section>
+
+            <section class="prop-sec">
+              <button class="prop-hdr" type="button">
+                <span class="prop-hdr-l"><svg class="prop-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg>Body Proportions</span>
+                <span style="font:500 9px var(--mono);color:var(--muted);">7</span>
+              </button>
+              <div class="prop-body" id="mws-body-sliders"></div>
+            </section>
+
+            <section class="prop-sec">
+              <button class="prop-hdr" type="button">
+                <span class="prop-hdr-l"><svg class="prop-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg>Blade Geometry</span>
+                <span style="font:500 9px var(--mono);color:var(--muted);">3</span>
+              </button>
+              <div class="prop-body" id="mws-blade-sliders"></div>
+            </section>
+
+            <section class="prop-sec collapsed">
+              <button class="prop-hdr" type="button">
+                <span class="prop-hdr-l"><svg class="prop-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg>Face &amp; Hair Scales</span>
+                <span style="font:500 9px var(--mono);color:var(--muted);">3</span>
+              </button>
+              <div class="prop-body" id="mws-face-sliders"></div>
+            </section>
+
+            <section class="prop-sec">
+              <button class="prop-hdr" type="button">
+                <span class="prop-hdr-l"><svg class="prop-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg>Display &amp; Turntable</span>
+              </button>
+              <div class="prop-body">
+                <div class="grid-3">
+                  <button class="btn btn-sm clay-btn active" data-clay="neutral" type="button">Gray</button>
+                  <button class="btn btn-sm clay-btn" data-clay="sand" type="button">Sand</button>
+                  <button class="btn btn-sm clay-btn" data-clay="charcoal" type="button">Dark</button>
+                </div>
+                <label class="chk-row" style="margin-top:2px;"><span>Auto Turntable [R]</span><input id="chk-turntable" type="checkbox" /></label>
+              </div>
+            </section>
+
+            <section class="prop-sec">
+              <button class="prop-hdr" type="button">
+                <span class="prop-hdr-l"><svg class="prop-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg>Biometrics</span>
+              </button>
+              <div class="prop-body">
+                <div class="bio-grid">
+                  <span class="bio-k">Total Height</span><span class="bio-v" id="bio-h">—</span>
+                  <span class="bio-k">Head Units</span><span class="bio-v" id="bio-hu">—</span>
+                  <span class="bio-k">Upper / Lower Arm</span><span class="bio-v" id="bio-arm">—</span>
+                  <span class="bio-k">Thigh / Shin</span><span class="bio-v" id="bio-leg">—</span>
+                  <span class="bio-k">Blade Tip Reach</span><span class="bio-v" id="bio-tip">—</span>
+                </div>
+              </div>
+            </section>
+          </div>
+          <div class="insp-footer">
+            <button id="btn-mws-save" class="btn btn-sm copper" type="button">Save</button>
+            <button id="btn-mws-copy" class="btn btn-sm" type="button">Copy</button>
+            <button id="btn-mws-export" class="btn btn-sm" type="button">Export</button>
+            <button id="btn-mws-reset" class="btn btn-sm danger" type="button">Reset</button>
+          </div>
+        </div>
+
+        <div class="insp-scroll anim-only">
           <!-- POSE TAB -->
           <div id="tab-pose" class="insp-tab active">
             <div id="pose-sliders"></div>
@@ -756,6 +1213,49 @@
               <button id="btn-aud-copy" class="btn btn-sm" type="button">Copy JSON</button>
             </div>
             <button id="btn-aud-reset" class="btn btn-sm danger" type="button">Reset Audio Defaults</button>
+          </div>
+
+          <!-- MODEL TAB (Body & Greatsword Proportions, synced via hero_model.json + localStorage: toram_hero_model_v1) -->
+          <div id="tab-model" class="insp-tab">
+            <span class="cat-label">Presets</span>
+            <div class="grid-2" id="mdl-preset-grid">
+              <button class="btn btn-sm mdl-preset" data-preset="default" type="button">Default</button>
+              <button class="btn btn-sm mdl-preset" data-preset="chibi" type="button">Chibi</button>
+              <button class="btn btn-sm mdl-preset" data-preset="tall" type="button">Tall Heroic</button>
+              <button class="btn btn-sm mdl-preset" data-preset="heavy" type="button">Heavy Sword</button>
+            </div>
+            <div class="metric-grid" style="margin-top:2px;">
+              <div class="metric-card"><span class="metric-k">Status</span><span id="m-mdl-status" class="metric-v">Default</span></div>
+              <div class="metric-card"><span class="metric-k">Tip Reach</span><span id="m-mdl-reach" class="metric-v">1.08 m</span></div>
+            </div>
+
+            <label class="chk-row" style="margin-top:4px;"><span>Solid Mannequin (No Assets)</span><input id="chk-mdl-solid" type="checkbox" checked /></label>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px;">
+              <span class="cat-label" style="margin:0;">Body Proportions</span>
+              <button class="btn btn-sm mdl-reset-grp" data-grp="body" type="button" style="padding:1px 6px;font-size:10px;">Reset</button>
+            </div>
+            <div id="mdl-sliders-body" style="display:flex;flex-direction:column;gap:5px;"></div>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px;">
+              <span class="cat-label" style="margin:0;">Blade Geometry</span>
+              <button class="btn btn-sm mdl-reset-grp" data-grp="blade" type="button" style="padding:1px 6px;font-size:10px;">Reset</button>
+            </div>
+            <div id="mdl-sliders-blade" style="display:flex;flex-direction:column;gap:5px;"></div>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px;">
+              <span class="cat-label" style="margin:0;">Face &amp; Hair Scales</span>
+              <button class="btn btn-sm mdl-reset-grp" data-grp="face" type="button" style="padding:1px 6px;font-size:10px;">Reset</button>
+            </div>
+            <div id="mdl-sliders-face" style="display:flex;flex-direction:column;gap:5px;"></div>
+
+            <div class="grid-2" style="margin-top:8px;">
+              <button id="btn-mdl-save" class="btn btn-sm copper" type="button">Save to Live</button>
+              <button id="btn-mdl-copy" class="btn btn-sm" type="button">Copy JSON</button>
+            </div>
+            <div class="grid-2">
+              <button id="btn-mdl-export" class="btn btn-sm" type="button">Export JSON</button>
+              <button id="btn-mdl-reset" class="btn btn-sm danger" type="button">Reset Override</button>
+            </div>
           </div>
         </div>
       </aside>
@@ -970,7 +1470,9 @@
         const baseDur = (mv && mv.dur) ? mv.dur : 0.42;
         const durScale = (window.__HEAVY_TUNING__ && window.__HEAVY_TUNING__.durScale) || 1.3;
         const bladeMassKg = hand === "L" ? 1.45 : 1.6;
-        const bladeLenM = hand === "L" ? 1.06 : 1.08;
+        const bladeLenM = hand === "L"
+          ? (hero.getBladeTipOffsetL ? hero.getBladeTipOffsetL() : 1.06)
+          : (hero.getBladeTipOffsetR ? hero.getBladeTipOffsetR() : 1.08);
         const dyn = computeArcDynamics(pts, baseDur * durScale, bladeMassKg, bladeLenM);
         updateMoveDot(s, dyn.snapBack);
       }
@@ -1041,7 +1543,10 @@
       const durScale = (window.__HEAVY_TUNING__ && window.__HEAVY_TUNING__.durScale) || 1.3;
       const dur = baseDur * durScale;
 
-      state.sampledDyn = computeArcDynamics(pts, dur, bladeMassKg, bladeLenM);
+      const dynBladeLenM = hand === "L"
+        ? (hero.getBladeTipOffsetL ? hero.getBladeTipOffsetL() : 1.06)
+        : (hero.getBladeTipOffsetR ? hero.getBladeTipOffsetR() : 1.08);
+      state.sampledDyn = computeArcDynamics(pts, dur, bladeMassKg, dynBladeLenM);
       state.sampled3pt = fitBlade3PtArc(pts, 28);
       updateMoveDot(state.stage, state.sampledDyn.snapBack);
 
@@ -1186,6 +1691,13 @@
 
       const zShift = studio.playerPos.z || 0;
       const shiftZ = (pts) => (zShift === 0 ? pts : pts.map((p) => [p[0], p[1], p[2] + zShift]));
+
+      // Godot / Blender Model Workspace overlay mode (Skeleton bones + Height Ruler + optional Footprint)
+      if (typeof drawNavGizmo === "function") drawNavGizmo();
+      if (document.body.classList.contains("ws-model") && window.__MODEL_WS__) {
+        drawModelWorkspaceOverlays(ctx, w, h, dpr, drawPolyline);
+        return;
+      }
 
       // 1) Actual swept blade arc (cyan)
       if (state.showArc && state.sampledArc.length > 1) {
@@ -1814,6 +2326,810 @@
       resampleCurrentArc();
     }
 
+    function drawModelWorkspaceOverlays(ctx, w, h, dpr, drawPolyline) {
+      const mws = window.__MODEL_WS__;
+      if (!mws || !studio || !hero || !hero.rig) return;
+      const r = hero.rig;
+      const bio = hero.BIO || {};
+
+      // Auto-turntable rotation
+      if (mws.turntable && studio.cam) {
+        studio.cam.yaw += 0.008;
+      }
+
+      // 1) Optional Height Ruler (cm + Head Units) beside hero
+      if (mws.guides.ruler) {
+        const totalH = (bio.headCenterY && bio.headSize) ? (bio.headCenterY + bio.headSize * 0.5) : 1.56;
+        const headH = (bio.headSize && bio.headSize > 0.05) ? bio.headSize : 0.25;
+        const rx = (studio.playerPos.x || 0) - 0.68;
+        const rz = studio.playerPos.z || 0;
+        drawPolyline([[rx, 0, rz], [rx, totalH, rz]], "rgba(180, 190, 210, 0.45)", 1.3);
+        const topTick = projectPoint(studio.vp, [rx, totalH, rz], w, h);
+        const botTick = projectPoint(studio.vp, [rx, 0, rz], w, h);
+        ctx.save();
+        ctx.font = `${Math.round(9.5 * dpr)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        const cmStep = 0.20;
+        for (let y = 0; y <= totalH + 0.01; y += cmStep) {
+          const p0 = projectPoint(studio.vp, [rx - 0.04, y, rz], w, h);
+          const p1 = projectPoint(studio.vp, [rx + 0.03, y, rz], w, h);
+          if (p0 && p1) {
+            ctx.strokeStyle = "rgba(180, 190, 210, 0.50)";
+            ctx.lineWidth = 1 * dpr;
+            ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
+            ctx.fillStyle = "rgba(205, 212, 224, 0.78)";
+            ctx.fillText(Math.round(y * 100) + "cm", p0[0] - 4 * dpr, p0[1]);
+          }
+        }
+        // Horizontal dashed crown height line
+        drawPolyline([[rx, totalH, rz], [(studio.playerPos.x || 0) + 0.25, totalH, rz]], "rgba(78, 140, 255, 0.55)", 1.1, [4, 4]);
+        if (topTick) {
+          ctx.fillStyle = "#8cb4ff";
+          ctx.fillText(`${Math.round(totalH * 100)} cm (${(totalH / headH).toFixed(1)}h)`, topTick[0] - 6 * dpr, topTick[1] - 10 * dpr);
+        }
+        ctx.restore();
+      }
+
+      // 2) Optional Footprint marker
+      if (mws.guides.footprint) {
+        const fx = studio.playerPos.x || 0;
+        const fz = studio.playerPos.z || 0;
+        const ring = [];
+        for (let i = 0; i <= 32; i++) {
+          const a = (i / 32) * Math.PI * 2;
+          ring.push([fx + Math.cos(a) * 0.34, 0.004, fz + Math.sin(a) * 0.34]);
+        }
+        drawPolyline(ring, "rgba(78, 140, 255, 0.38)", 1.2, [5, 4]);
+      }
+
+      // 3) Optional Skeleton Bones & Joint Dots (also forced on in X-Ray mode)
+      if (mws.guides.skeleton || mws.shading === "xray") {
+        const jp = (m) => (m ? [m[12], m[13], m[14]] : null);
+        const bones = [
+          [jp(r.mPelvis), jp(r.mChest), "#5ea8be"],
+          [jp(r.mChest), jp(r.mNeck), "#5ea8be"],
+          [jp(r.mNeck), jp(r.mHead), "#5ea8be"],
+          [jp(r.mChest), jp(r.mShoulderL), "#4e8cff"],
+          [jp(r.mShoulderL), jp(r.mElbowL), "#4e8cff"],
+          [jp(r.mElbowL), jp(r.mHandL), "#4e8cff"],
+          [jp(r.mChest), jp(r.mShoulderR), "#4e8cff"],
+          [jp(r.mShoulderR), jp(r.mElbowR), "#4e8cff"],
+          [jp(r.mElbowR), jp(r.mHandR), "#4e8cff"],
+          [jp(r.mPelvis), jp(r.mHipL), "#b8733a"],
+          [jp(r.mHipL), jp(r.mKneeL), "#b8733a"],
+          [jp(r.mKneeL), jp(r.mFootL), "#b8733a"],
+          [jp(r.mPelvis), jp(r.mHipR), "#b8733a"],
+          [jp(r.mHipR), jp(r.mKneeR), "#b8733a"],
+          [jp(r.mKneeR), jp(r.mFootR), "#b8733a"],
+        ];
+        for (const [a, b, col] of bones) {
+          if (a && b) drawPolyline([a, b], col, 2.0);
+        }
+        const joints = [
+          [jp(r.mPelvis), "#e2a26b"], [jp(r.mChest), "#7ecce0"], [jp(r.mNeck), "#7ecce0"], [jp(r.mHead), "#7ecce0"],
+          [jp(r.mShoulderL), "#8cb4ff"], [jp(r.mElbowL), "#8cb4ff"], [jp(r.mHandL), "#8cb4ff"],
+          [jp(r.mShoulderR), "#8cb4ff"], [jp(r.mElbowR), "#8cb4ff"], [jp(r.mHandR), "#8cb4ff"],
+          [jp(r.mHipL), "#e2a26b"], [jp(r.mKneeL), "#e2a26b"], [jp(r.mFootL), "#e2a26b"],
+          [jp(r.mHipR), "#e2a26b"], [jp(r.mKneeR), "#e2a26b"], [jp(r.mFootR), "#e2a26b"],
+        ];
+        ctx.save();
+        for (const [pt, col] of joints) {
+          if (!pt) continue;
+          const sp = projectPoint(studio.vp, pt, w, h);
+          if (!sp) continue;
+          ctx.fillStyle = "#121214";
+          ctx.beginPath(); ctx.arc(sp[0], sp[1], 4.2 * dpr, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = col;
+          ctx.beginPath(); ctx.arc(sp[0], sp[1], 2.6 * dpr, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    function initModelWorkspace() {
+      const EYE_ON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+      const EYE_OFF_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3l18 18"></path><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path><path d="M9.9 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.1 4.1"></path><path d="M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a10 10 0 0 0 4.2-.9"></path></svg>';
+      const STORAGE_KEY = (hero && hero.HERO_MODEL_STORAGE_KEY) || "toram_hero_model_v1";
+      const base = window.HERO_MODEL_BASE || {
+        version: 1, preset: "tall",
+        proportions: { headScale: 1, torsoLength: 1, armLength: 1, legLength: 1, shoulderWidth: 1, waistWidth: 1, legThickness: 1, bladeLength: 1, bladeWidth: 1, bladeThickness: 1 },
+        faceScales: { eyeScale: 1, mouthScale: 1, ahogeScale: 1 },
+        limits: {},
+        presets: {},
+      };
+
+      const mws = {
+        shading: "solid",
+        turntable: false,
+        layers: { hairFace: false, outfit: false, weapon: false },
+        guides: { dummy: false, grid: true, skeleton: false, ruler: true, footprint: true },
+      };
+      window.__MODEL_WS__ = mws;
+
+      // Apply clean Model Workspace defaults: calm Move #1 paused at F1, hide dummy, Solid Tall Heroic
+      state.playing = false;
+      state.frozen = true;
+      if (typeof syncPlayBtn === "function") syncPlayBtn();
+      if (typeof selectMove === "function") selectMove(1, true);
+      state.t = 0.0;
+      if (typeof applyOverridePose === "function") applyOverridePose();
+      if (studio && typeof studio.setShowDummy === "function") studio.setShowDummy(false);
+      if (hero && typeof hero.setSolidMannequin === "function") hero.setSolidMannequin(true);
+      if (hero && typeof hero.setLayerVis === "function") hero.setLayerVis(mws.layers);
+
+      const syncEyeBtn = (key, on) => {
+        const btn = document.querySelector(`.ol-eye[data-ol="${key}"]`);
+        const row = document.querySelector(`.ol-row[data-ol-row="${key}"]`);
+        if (btn) { btn.innerHTML = on ? EYE_ON_SVG : EYE_OFF_SVG; btn.classList.toggle("off", !on); }
+        if (row) row.classList.toggle("dim", !on);
+      };
+
+      const applyShading = (mode) => {
+        mws.shading = mode;
+        document.querySelectorAll(".shade-btn").forEach((b) => b.classList.toggle("active", b.dataset.shade === mode));
+        if (mode === "full") {
+          mws.layers.hairFace = true; mws.layers.outfit = true; mws.layers.weapon = true;
+          if (hero && hero.setSolidMannequin) hero.setSolidMannequin(false);
+        } else {
+          mws.layers.hairFace = false; mws.layers.outfit = false; mws.layers.weapon = false;
+          if (hero && hero.setSolidMannequin) hero.setSolidMannequin(true);
+        }
+        if (hero && hero.setLayerVis) hero.setLayerVis(mws.layers);
+        syncEyeBtn("hairFace", mws.layers.hairFace);
+        syncEyeBtn("outfit", mws.layers.outfit);
+        syncEyeBtn("weapon", mws.layers.weapon);
+        if (mode === "xray") {
+          mws.guides.skeleton = true;
+          syncEyeBtn("skeleton", true);
+        }
+        setStatus(`Shading: ${mode}`);
+      };
+
+      // Workspace switcher [ Model | Animation ]
+      document.querySelectorAll(".ws-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const isModel = btn.dataset.ws === "model";
+          document.body.classList.toggle("ws-model", isModel);
+          document.querySelectorAll(".ws-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          if (!isModel) {
+            if (studio && studio.setShowDummy) studio.setShowDummy(true);
+            if (studio && studio.setOrtho) studio.setOrtho(false);
+          } else {
+            if (studio && studio.setShowDummy) studio.setShowDummy(mws.guides.dummy);
+          }
+          setTimeout(() => window.dispatchEvent(new Event("resize")), 20);
+        });
+      });
+
+      // Collapsible Inspector sections
+      document.querySelectorAll("#model-inspector .prop-hdr").forEach((hdr) => {
+        hdr.addEventListener("click", () => {
+          hdr.closest(".prop-sec").classList.toggle("collapsed");
+        });
+      });
+
+      // Camera Reset button (axis presets handled by interactive 3D gizmo)
+      const btnMwsResetCam = el("btn-mws-reset-cam");
+      if (btnMwsResetCam) {
+        btnMwsResetCam.addEventListener("click", () => {
+          if (studio && studio.setCameraPreset) studio.setCameraPreset("default");
+          setStatus("Camera: 3/4 Reset");
+        });
+      }
+      const btnOrtho = el("btn-ortho");
+      if (btnOrtho) {
+        btnOrtho.addEventListener("click", () => {
+          const next = !(studio && studio.isOrtho && studio.isOrtho());
+          if (studio && studio.setOrtho) studio.setOrtho(next);
+          btnOrtho.classList.toggle("active", next);
+          setStatus(next ? "Projection: Orthographic" : "Projection: Perspective");
+        });
+      }
+
+      // Shading pills
+      document.querySelectorAll(".shade-btn").forEach((btn) => {
+        btn.addEventListener("click", () => applyShading(btn.dataset.shade));
+      });
+
+      // Clay shade selector
+      document.querySelectorAll(".clay-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".clay-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          if (hero && hero.setClayShade) hero.setClayShade(btn.dataset.clay);
+        });
+      });
+
+      // Turntable toggle
+      const chkSpin = el("chk-turntable");
+      if (chkSpin) chkSpin.addEventListener("change", () => { mws.turntable = chkSpin.checked; });
+
+      // Outliner eye toggles
+      const olHandlers = {
+        hairFace: () => {
+          mws.layers.hairFace = !mws.layers.hairFace;
+          if (mws.layers.hairFace && hero.isSolidMannequin()) { hero.setSolidMannequin(false); }
+          hero.setLayerVis(mws.layers);
+          syncEyeBtn("hairFace", mws.layers.hairFace);
+        },
+        outfit: () => {
+          mws.layers.outfit = !mws.layers.outfit;
+          if (mws.layers.outfit && hero.isSolidMannequin()) { hero.setSolidMannequin(false); }
+          if (!mws.layers.outfit) hero.setSolidMannequin(true);
+          hero.setLayerVis(mws.layers);
+          syncEyeBtn("outfit", mws.layers.outfit);
+        },
+        weapon: () => {
+          mws.layers.weapon = !mws.layers.weapon;
+          hero.setLayerVis(mws.layers);
+          syncEyeBtn("weapon", mws.layers.weapon);
+        },
+        dummy: () => {
+          mws.guides.dummy = !mws.guides.dummy;
+          if (studio && studio.setShowDummy) studio.setShowDummy(mws.guides.dummy);
+          syncEyeBtn("dummy", mws.guides.dummy);
+        },
+        grid: () => {
+          mws.guides.grid = !mws.guides.grid;
+          if (typeof el("btn-grid-toggle").click === "function") el("btn-grid-toggle").click();
+          syncEyeBtn("grid", mws.guides.grid);
+        },
+        skeleton: () => { mws.guides.skeleton = !mws.guides.skeleton; syncEyeBtn("skeleton", mws.guides.skeleton); },
+        ruler: () => { mws.guides.ruler = !mws.guides.ruler; syncEyeBtn("ruler", mws.guides.ruler); },
+        footprint: () => { mws.guides.footprint = !mws.guides.footprint; syncEyeBtn("footprint", mws.guides.footprint); },
+      };
+      for (const k of Object.keys(olHandlers)) {
+        const b = document.querySelector(`.ol-eye[data-ol="${k}"]`);
+        if (b) b.addEventListener("click", olHandlers[k]);
+        syncEyeBtn(k, k in mws.layers ? mws.layers[k] : mws.guides[k]);
+      }
+
+      // Blender-style compact numeric sliders
+      const MWS_GROUPS = {
+        body: [
+          { key: "headScale",     sec: "proportions", label: "Head Scale",     step: 0.01 },
+          { key: "torsoLength",   sec: "proportions", label: "Torso Length",   step: 0.01 },
+          { key: "armLength",     sec: "proportions", label: "Arm Length",     step: 0.01 },
+          { key: "legLength",     sec: "proportions", label: "Leg Length",     step: 0.01 },
+          { key: "shoulderWidth", sec: "proportions", label: "Shoulder Width", step: 0.01 },
+          { key: "waistWidth",    sec: "proportions", label: "Waist Width",    step: 0.01 },
+          { key: "legThickness",  sec: "proportions", label: "Leg Thickness",  step: 0.01 },
+        ],
+        blade: [
+          { key: "bladeLength",    sec: "proportions", label: "Length",    step: 0.01 },
+          { key: "bladeWidth",     sec: "proportions", label: "Width",     step: 0.01 },
+          { key: "bladeThickness", sec: "proportions", label: "Thickness", step: 0.01 },
+        ],
+        face: [
+          { key: "eyeScale",   sec: "faceScales", label: "Eye Scale",   step: 0.01 },
+          { key: "mouthScale", sec: "faceScales", label: "Mouth Scale", step: 0.01 },
+          { key: "ahogeScale", sec: "faceScales", label: "Ahoge Scale", step: 0.01 },
+        ],
+      };
+
+      const uiMap = {};
+      const getCfg = () => hero.getModelConfig ? hero.getModelConfig() : { version: 1, preset: "default", proportions: {}, faceScales: {} };
+      const syncBiometrics = (cfg, savedFlag) => {
+        const bio = hero.BIO || {};
+        const totalH = (bio.headCenterY && bio.headSize) ? (bio.headCenterY + bio.headSize * 0.5) : 1.56;
+        const headH = bio.headSize || 0.25;
+        const tip = hero.getBladeTipOffsetR ? hero.getBladeTipOffsetR() : 1.08;
+        if (el("bio-h")) el("bio-h").textContent = Math.round(totalH * 100) + " cm";
+        if (el("bio-hu")) el("bio-hu").textContent = (totalH / headH).toFixed(2) + " heads";
+        if (el("bio-arm")) el("bio-arm").textContent = `${((bio.upperArmLen || 0.29) * 100).toFixed(1)} / ${((bio.lowerArmLen || 0.21) * 100).toFixed(1)} cm`;
+        if (el("bio-leg")) el("bio-leg").textContent = `${((bio.thighLen || 0.23) * 100).toFixed(1)} / ${((bio.shinLen || 0.31) * 100).toFixed(1)} cm`;
+        if (el("bio-tip")) el("bio-tip").textContent = tip.toFixed(2) + " m";
+        if (el("vp-st-h")) el("vp-st-h").textContent = Math.round(totalH * 100) + " cm";
+        if (el("vp-st-hu")) el("vp-st-hu").textContent = (totalH / headH).toFixed(1);
+        if (el("vp-st-preset")) el("vp-st-preset").textContent = cfg.preset || "custom";
+        if (el("vp-st-tip")) el("vp-st-tip").textContent = tip.toFixed(2) + " m";
+        if (el("m-ws-status")) el("m-ws-status").textContent = savedFlag ? `${cfg.preset}*` : (cfg.preset || "custom");
+        const selMwsP = el("sel-mws-preset");
+        if (selMwsP) selMwsP.value = cfg.preset || "custom";
+      };
+
+      const syncSliders = (cfg, savedFlag) => {
+        const lim = base.limits || {};
+        for (const grp of Object.keys(MWS_GROUPS)) {
+          for (const item of MWS_GROUPS[grp]) {
+            const ref = uiMap[item.key];
+            if (!ref) continue;
+            const b = lim[item.key] || [0.7, 1.4];
+            const v = (cfg[item.sec] && Number.isFinite(cfg[item.sec][item.key])) ? cfg[item.sec][item.key] : 1.0;
+            ref.range.value = String(v);
+            ref.val.textContent = v.toFixed(2);
+            const pct = Math.max(0, Math.min(100, ((v - b[0]) / Math.max(0.001, b[1] - b[0])) * 100));
+            ref.fill.style.width = pct.toFixed(1) + "%";
+            ref.rst.classList.toggle("dirty", Math.abs(v - 1.0) > 0.004);
+          }
+        }
+        syncBiometrics(cfg, savedFlag);
+      };
+
+      const applyCfg = (nextCfg, markSaved) => {
+        if (hero && hero.applyModelProportions) hero.applyModelProportions(nextCfg);
+        syncSliders(getCfg(), markSaved !== undefined ? markSaved : !!localStorage.getItem(STORAGE_KEY));
+      };
+
+      for (const grp of Object.keys(MWS_GROUPS)) {
+        const host = el(`mws-${grp}-sliders`);
+        if (!host) continue;
+        host.innerHTML = "";
+        for (const item of MWS_GROUPS[grp]) {
+          const b = (base.limits && base.limits[item.key]) || [0.70, 1.40];
+          const row = document.createElement("div");
+          row.className = "b-row";
+          const lbl = document.createElement("span");
+          lbl.className = "b-lbl"; lbl.textContent = item.label;
+          const track = document.createElement("div");
+          track.className = "b-track";
+          const fill = document.createElement("div"); fill.className = "b-fill";
+          const val = document.createElement("span"); val.className = "b-val"; val.textContent = "1.00";
+          const range = document.createElement("input");
+          range.type = "range"; range.className = "b-range";
+          range.min = String(b[0]); range.max = String(b[1]); range.step = String(item.step); range.value = "1";
+          range.addEventListener("input", () => {
+            const cur = getCfg();
+            cur.preset = "custom";
+            cur[item.sec][item.key] = parseFloat(range.value);
+            applyCfg(cur, false);
+          });
+          track.appendChild(fill); track.appendChild(val); track.appendChild(range);
+          const rst = document.createElement("button");
+          rst.type = "button"; rst.className = "b-rst"; rst.title = `Reset ${item.label}`; rst.textContent = "↺";
+          rst.addEventListener("click", () => {
+            const cur = getCfg();
+            cur.preset = "custom";
+            cur[item.sec][item.key] = 1.0;
+            applyCfg(cur, false);
+          });
+          row.appendChild(lbl); row.appendChild(track); row.appendChild(rst);
+          host.appendChild(row);
+          uiMap[item.key] = { range, val, fill, rst };
+        }
+      }
+
+      // Preset dropdown
+      const selMwsPreset = el("sel-mws-preset");
+      if (selMwsPreset) {
+        selMwsPreset.addEventListener("change", () => {
+          const pKey = selMwsPreset.value;
+          const p = base.presets && base.presets[pKey];
+          if (!p) return;
+          applyCfg({
+            version: 1, preset: pKey,
+            proportions: Object.assign({}, p.proportions),
+            faceScales: Object.assign({}, p.faceScales),
+          }, false);
+          setStatus(`Model preset: ${p.label || pKey}`);
+        });
+      }
+
+      // Footer buttons
+      el("btn-mws-save").addEventListener("click", () => {
+        const cur = getCfg();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cur, null, 2));
+        syncSliders(cur, true);
+        setStatus("Saved model proportions to localStorage");
+      });
+      el("btn-mws-copy").addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(JSON.stringify(getCfg(), null, 2)); setStatus("Copied JSON"); }
+        catch (_) { setStatus("Clipboard blocked — use Export"); }
+      });
+      el("btn-mws-export").addEventListener("click", () => {
+        const out = Object.assign({}, base, getCfg());
+        const blob = new Blob([JSON.stringify(out, null, 2) + "\n"], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob); a.download = "hero_model.json"; a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+        setStatus("Exported hero_model.json");
+      });
+      el("btn-mws-reset").addEventListener("click", () => {
+        localStorage.removeItem(STORAGE_KEY);
+        const tall = base.presets && base.presets.tall;
+        applyCfg({
+          version: 1, preset: tall ? "tall" : "default",
+          proportions: Object.assign({}, (tall || base).proportions),
+          faceScales: Object.assign({}, (tall || base).faceScales),
+        }, false);
+        setStatus("Reset override");
+      });
+
+      // Blender-style keyboard shortcuts (Model Workspace only)
+      window.addEventListener("keydown", (e) => {
+        if (!document.body.classList.contains("ws-model")) return;
+        if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.target.tagName === "TEXTAREA")) return;
+        const k = e.key.toLowerCase();
+        const setCam = (name) => {
+          const selCam = el("sel-cam-preset");
+          if (selCam) selCam.value = name;
+          if (studio && studio.setCameraPreset) studio.setCameraPreset(name);
+        };
+        if (k === "1") setCam("front");
+        else if (k === "3") setCam("side");
+        else if (k === "7") setCam("top");
+        else if (k === "9") setCam("back");
+        else if (k === "0") setCam("default");
+        else if (k === "5" && btnOrtho) btnOrtho.click();
+        else if (k === "z") {
+          const order = ["solid", "full", "xray"];
+          applyShading(order[(order.indexOf(mws.shading) + 1) % order.length]);
+        } else if (k === "g") olHandlers.grid();
+        else if (k === "r" && chkSpin) { chkSpin.checked = !chkSpin.checked; mws.turntable = chkSpin.checked; }
+      });
+
+      // Blender-style interactive 3D Orientation Gizmo (+X/-X, +Y/-Y, +Z/-Z)
+      initNavGizmo();
+      syncSliders(getCfg(), !!localStorage.getItem(STORAGE_KEY));
+    }
+
+    let _gizmoHover = false;
+    let _gizmoHitId = null;
+    let _gizmoNodes = [];
+
+    function drawNavGizmo() {
+      const c = el("nav-gizmo");
+      if (!c || !studio || !studio.cam) return;
+      const ctx = c.getContext("2d");
+      if (!ctx) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const cssW = 108, cssH = 108;
+      if (c.width !== Math.round(cssW * dpr) || c.height !== Math.round(cssH * dpr)) {
+        c.width = Math.round(cssW * dpr);
+        c.height = Math.round(cssH * dpr);
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cssW, cssH);
+
+      const cx = cssW * 0.5, cy = cssH * 0.5, armLen = 33;
+      const yaw = studio.cam.yaw || 0;
+      const pitch = studio.cam.pitch || 0;
+      const cyw = Math.cos(yaw), syw = Math.sin(yaw);
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+
+      // Project world unit axis vector into camera right (rx), up (ry), and depth (rz: + = toward viewer)
+      const projAxis = (vx, vy, vz) => {
+        const x1 = vx * cyw - vz * syw;
+        const z1 = vx * syw + vz * cyw;
+        const y2 = vy * cp - z1 * sp;
+        const z2 = vy * sp + z1 * cp;
+        return { sx: cx + x1 * armLen, sy: cy - y2 * armLen, z: z2 };
+      };
+
+      // Subtle circular hover backing (exact Blender style)
+      if (_gizmoHover) {
+        ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+        ctx.beginPath();
+        ctx.arc(cx, cy, 46, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const defs = [
+        { id: "side",   label: "X",  pos: true,  v: [ 1,  0,  0], fill: "#e05252", stroke: "#e05252", dim: "rgba(224,82,82,0.28)" },
+        { id: "side_l", label: "",   pos: false, v: [-1,  0,  0], fill: "#e05252", stroke: "#e05252", dim: "rgba(224,82,82,0.22)" },
+        { id: "top",    label: "Y",  pos: true,  v: [ 0,  1,  0], fill: "#7db844", stroke: "#7db844", dim: "rgba(125,184,68,0.28)" },
+        { id: "bottom", label: "",   pos: false, v: [ 0, -1,  0], fill: "#7db844", stroke: "#7db844", dim: "rgba(125,184,68,0.22)" },
+        { id: "front",  label: "Z",  pos: true,  v: [ 0,  0,  1], fill: "#4689e8", stroke: "#4689e8", dim: "rgba(70,137,232,0.28)" },
+        { id: "back",   label: "",   pos: false, v: [ 0,  0, -1], fill: "#4689e8", stroke: "#4689e8", dim: "rgba(70,137,232,0.22)" },
+      ];
+
+      const nodes = defs.map((d) => {
+        const p = projAxis(d.v[0], d.v[1], d.v[2]);
+        return Object.assign({}, d, p);
+      });
+      nodes.sort((a, b) => a.z - b.z);
+      _gizmoNodes = nodes;
+
+      for (const n of nodes) {
+        const isHov = (_gizmoHitId === n.id);
+        const r = n.pos ? (isHov ? 10.5 : 9.5) : (isHov ? 8.5 : 7.5);
+        // Draw axis stem for positive axes
+        if (n.pos) {
+          ctx.strokeStyle = n.fill;
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(n.sx, n.sy);
+          ctx.stroke();
+
+          ctx.globalAlpha = n.z < -0.25 ? 0.55 : 1.0;
+          ctx.fillStyle = n.fill;
+          ctx.beginPath();
+          ctx.arc(n.sx, n.sy, r, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#16161a";
+          ctx.font = "700 10.5px ui-sans-serif, system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(n.label, n.sx, n.sy + 0.5);
+          ctx.globalAlpha = 1.0;
+        } else {
+          ctx.fillStyle = isHov ? n.stroke : n.dim;
+          ctx.strokeStyle = n.stroke;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(n.sx, n.sy, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+    }
+
+    function initNavGizmo() {
+      const c = el("nav-gizmo");
+      if (!c) return;
+      let dragging = false, moved = false, lastX = 0, lastY = 0, startX = 0, startY = 0;
+
+      const pickNode = (mx, my) => {
+        for (let i = _gizmoNodes.length - 1; i >= 0; i--) {
+          const n = _gizmoNodes[i];
+          if (Math.hypot(mx - n.sx, my - n.sy) <= 13) return n.id;
+        }
+        return null;
+      };
+
+      c.addEventListener("pointerenter", () => { _gizmoHover = true; });
+      c.addEventListener("pointerleave", () => { if (!dragging) { _gizmoHover = false; _gizmoHitId = null; } });
+      c.addEventListener("pointerdown", (e) => {
+        dragging = true; moved = false;
+        lastX = startX = e.clientX; lastY = startY = e.clientY;
+        c.setPointerCapture(e.pointerId);
+        e.stopPropagation();
+      });
+      c.addEventListener("pointermove", (e) => {
+        const rect = c.getBoundingClientRect();
+        const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+        if (!dragging) {
+          _gizmoHitId = pickNode(mx, my);
+          return;
+        }
+        const dx = e.clientX - lastX, dy = e.clientY - lastY;
+        lastX = e.clientX; lastY = e.clientY;
+        if (Math.hypot(e.clientX - startX, e.clientY - startY) > 4) moved = true;
+        if (moved && studio && studio.cam) {
+          studio.cam.yaw -= dx * 0.011;
+          studio.cam.pitch = Math.max(-0.55, Math.min(1.50, studio.cam.pitch + dy * 0.011));
+        }
+      });
+      c.addEventListener("pointerup", (e) => {
+        if (!dragging) return;
+        dragging = false;
+        const rect = c.getBoundingClientRect();
+        const hit = pickNode(e.clientX - rect.left, e.clientY - rect.top);
+        if (!moved && hit && studio && studio.setCameraPreset) {
+          studio.setCameraPreset(hit);
+          setStatus(`View: ${hit.toUpperCase()}`);
+        }
+        e.stopPropagation();
+      });
+    }
+
+    function initModelTab() {
+      const STORAGE_KEY = (hero && hero.HERO_MODEL_STORAGE_KEY) || "toram_hero_model_v1";
+      const base = (window.HERO_MODEL_BASE) || {
+        version: 1,
+        preset: "default",
+        proportions: { headScale: 1, torsoLength: 1, armLength: 1, legLength: 1, bladeLength: 1, bladeWidth: 1, bladeThickness: 1 },
+        faceScales: { eyeScale: 1, mouthScale: 1, ahogeScale: 1 },
+        limits: {
+          headScale: [0.78, 1.45], torsoLength: [0.82, 1.25], armLength: [0.80, 1.28], legLength: [0.78, 1.30],
+          bladeLength: [0.65, 1.55], bladeWidth: [0.70, 1.45], bladeThickness: [0.70, 1.50],
+          eyeScale: [0.75, 1.35], mouthScale: [0.70, 1.40], ahogeScale: [0.00, 1.60],
+        },
+        presets: {},
+      };
+      const lim = base.limits || {};
+      const GROUPS = {
+        body: [
+          { key: "headScale",   sec: "proportions", label: "Head Scale",    step: 0.01 },
+          { key: "torsoLength", sec: "proportions", label: "Torso Length",  step: 0.01 },
+          { key: "armLength",   sec: "proportions", label: "Arm Length",    step: 0.01 },
+          { key: "legLength",   sec: "proportions", label: "Leg Length",    step: 0.01 },
+        ],
+        blade: [
+          { key: "bladeLength",    sec: "proportions", label: "Blade Length",    step: 0.01 },
+          { key: "bladeWidth",     sec: "proportions", label: "Blade Width",     step: 0.01 },
+          { key: "bladeThickness", sec: "proportions", label: "Blade Thickness", step: 0.01 },
+        ],
+        face: [
+          { key: "eyeScale",   sec: "faceScales", label: "Eye Scale",   step: 0.01 },
+          { key: "mouthScale", sec: "faceScales", label: "Mouth Scale", step: 0.01 },
+          { key: "ahogeScale", sec: "faceScales", label: "Ahoge Scale", step: 0.01 },
+        ],
+      };
+
+      const sliderEls = {};
+      const valEls = {};
+
+      function getCurrentCfg() {
+        return (hero && typeof hero.getModelConfig === "function")
+          ? hero.getModelConfig()
+          : { version: 1, preset: "default", proportions: Object.assign({}, base.proportions), faceScales: Object.assign({}, base.faceScales) };
+      }
+
+      function syncModelUI(cfg, savedFlag) {
+        for (const grp of Object.keys(GROUPS)) {
+          for (const item of GROUPS[grp]) {
+            const v = (cfg[item.sec] && Number.isFinite(cfg[item.sec][item.key])) ? cfg[item.sec][item.key] : 1.0;
+            if (sliderEls[item.key]) sliderEls[item.key].value = String(v);
+            if (valEls[item.key]) valEls[item.key].textContent = v.toFixed(2) + "x";
+          }
+        }
+        const reach = (hero && typeof hero.getBladeTipOffsetR === "function") ? hero.getBladeTipOffsetR() : 1.08;
+        const reachEl = el("m-mdl-reach");
+        if (reachEl) reachEl.textContent = reach.toFixed(2) + " m";
+        const stEl = el("m-mdl-status");
+        if (stEl) {
+          const pName = cfg.preset || "custom";
+          stEl.textContent = savedFlag ? (pName + " (Saved)") : pName;
+          stEl.className = "metric-v" + (savedFlag ? " ok" : "");
+        }
+        document.querySelectorAll(".mdl-preset").forEach((b) => {
+          b.classList.toggle("active", b.dataset.preset === cfg.preset);
+        });
+      }
+
+      function applyAndRefresh(nextCfg, markSaved) {
+        if (hero && typeof hero.applyModelProportions === "function") {
+          hero.applyModelProportions(nextCfg);
+        }
+        const cur = getCurrentCfg();
+        const hasSaved = !!localStorage.getItem(STORAGE_KEY);
+        syncModelUI(cur, markSaved !== undefined ? markSaved : hasSaved);
+        if (typeof sampleAllMovesForSnap === "function") sampleAllMovesForSnap();
+        if (typeof resampleCurrentMove === "function") resampleCurrentMove();
+      }
+
+      // Build grouped sliders with Safe Min/Max readouts
+      for (const grp of Object.keys(GROUPS)) {
+        const host = el("mdl-sliders-" + grp);
+        if (!host) continue;
+        host.innerHTML = "";
+        for (const item of GROUPS[grp]) {
+          const bounds = lim[item.key] || [0.70, 1.40];
+          const row = document.createElement("div");
+          row.style.cssText = "display:flex;flex-direction:column;gap:2px;";
+          const top = document.createElement("div");
+          top.style.cssText = "display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-dim);";
+          const lbl = document.createElement("span");
+          lbl.textContent = item.label;
+          const val = document.createElement("span");
+          val.style.cssText = "font-family:var(--mono,ui-monospace,monospace);font-size:11px;color:var(--text);";
+          val.textContent = "1.00x";
+          top.appendChild(lbl);
+          top.appendChild(val);
+
+          const inp = document.createElement("input");
+          inp.type = "range";
+          inp.min = String(bounds[0]);
+          inp.max = String(bounds[1]);
+          inp.step = String(item.step);
+          inp.value = "1";
+          inp.style.width = "100%";
+          inp.addEventListener("input", () => {
+            const cur = getCurrentCfg();
+            cur.preset = "custom";
+            cur[item.sec][item.key] = parseFloat(inp.value);
+            applyAndRefresh(cur, false);
+          });
+
+          const limLbl = document.createElement("div");
+          limLbl.style.cssText = "display:flex;justify-content:space-between;font-family:var(--mono,ui-monospace,monospace);font-size:9px;color:var(--muted,#6e7480);";
+          limLbl.innerHTML = `<span>${bounds[0].toFixed(2)}</span><span>${bounds[1].toFixed(2)}</span>`;
+
+          row.appendChild(top);
+          row.appendChild(inp);
+          row.appendChild(limLbl);
+          host.appendChild(row);
+          sliderEls[item.key] = inp;
+          valEls[item.key] = val;
+        }
+      }
+
+      // Preset buttons
+      document.querySelectorAll(".mdl-preset").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const pKey = btn.dataset.preset;
+          const preset = base.presets && base.presets[pKey];
+          if (!preset) return;
+          applyAndRefresh({
+            version: 1,
+            preset: pKey,
+            proportions: Object.assign({}, preset.proportions),
+            faceScales: Object.assign({}, preset.faceScales),
+          }, false);
+          setStatus(`Model preset: ${preset.label || pKey}`);
+        });
+      });
+
+      // Per-group Reset buttons
+      document.querySelectorAll(".mdl-reset-grp").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const grp = btn.dataset.grp;
+          const items = GROUPS[grp];
+          if (!items) return;
+          const cur = getCurrentCfg();
+          cur.preset = "custom";
+          for (const item of items) {
+            cur[item.sec][item.key] = (base[item.sec] && Number.isFinite(base[item.sec][item.key])) ? base[item.sec][item.key] : 1.0;
+          }
+          applyAndRefresh(cur, false);
+          setStatus(`Reset ${grp} proportions`);
+        });
+      });
+
+      // Save to Live Game (localStorage)
+      el("btn-mdl-save").addEventListener("click", () => {
+        const cur = getCurrentCfg();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cur, null, 2));
+        syncModelUI(cur, true);
+        setStatus("Saved model override to localStorage");
+      });
+
+      // Copy JSON
+      el("btn-mdl-copy").addEventListener("click", async () => {
+        const text = JSON.stringify(getCurrentCfg(), null, 2);
+        try {
+          await navigator.clipboard.writeText(text);
+          setStatus("Copied hero_model JSON to clipboard");
+        } catch (_) {
+          setStatus("Clipboard blocked — use Export JSON");
+        }
+      });
+
+      // Export hero_model.json
+      el("btn-mdl-export").addEventListener("click", () => {
+        const out = Object.assign({}, base, getCurrentCfg());
+        const blob = new Blob([JSON.stringify(out, null, 2) + "\n"], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "hero_model.json";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+        setStatus("Exported hero_model.json");
+      });
+
+      // Reset Override
+      el("btn-mdl-reset").addEventListener("click", () => {
+        localStorage.removeItem(STORAGE_KEY);
+        applyAndRefresh({
+          version: 1,
+          preset: "default",
+          proportions: Object.assign({}, base.proportions),
+          faceScales: Object.assign({}, base.faceScales),
+        }, false);
+        setStatus("Cleared model override (Default)");
+      });
+
+      // Solid Mannequin (No Assets) toggle — defaults ON in Anim Studio with Tall Heroic preset
+      const chkSolid = el("chk-mdl-solid");
+      if (chkSolid) {
+        chkSolid.checked = true;
+        chkSolid.addEventListener("change", () => {
+          if (hero && typeof hero.setSolidMannequin === "function") {
+            hero.setSolidMannequin(chkSolid.checked);
+          }
+          setStatus(chkSolid.checked ? "Solid Mannequin: ON (Assets Hidden)" : "Solid Mannequin: OFF (Full Character)");
+        });
+      }
+
+      // Focus Tall Heroic + Solid Mannequin by default inside Anim Studio
+      const tallPreset = base.presets && base.presets.tall;
+      if (tallPreset) {
+        if (hero && typeof hero.setSolidMannequin === "function") hero.setSolidMannequin(true);
+        applyAndRefresh({
+          version: 1,
+          preset: "tall",
+          proportions: Object.assign({}, tallPreset.proportions),
+          faceScales: Object.assign({}, tallPreset.faceScales),
+          solidMannequin: true,
+        }, false);
+      } else {
+        syncModelUI(getCurrentCfg(), !!localStorage.getItem(STORAGE_KEY));
+      }
+    }
+
     function wireEvents() {
       // Tabs
       document.querySelectorAll(".tab-btn").forEach((btn) => {
@@ -1998,13 +3314,17 @@
       });
       el("btn-grid-toggle").classList.add("active");
 
-      document.querySelectorAll(".cam-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          studio.setCameraPreset(btn.dataset.cam);
-          document.querySelectorAll(".cam-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      const selCam = el("sel-cam-preset");
+      if (selCam) {
+        selCam.addEventListener("change", () => {
+          studio.setCameraPreset(selCam.value);
+          setStatus(`View: ${selCam.value.toUpperCase()}`);
         });
+      }
+      el("btn-reset-cam").addEventListener("click", () => {
+        studio.setCameraPreset("default");
+        if (selCam) selCam.value = "default";
       });
-      el("btn-reset-cam").addEventListener("click", () => studio.setCameraPreset("default"));
       const vpWrap = el("anim-canvas").parentElement;
       const toggleFullscreen = () => {
         const fs = vpWrap.classList.toggle("fullscreen");
@@ -2013,12 +3333,12 @@
       };
       el("btn-fullscreen").addEventListener("click", toggleFullscreen);
       window.addEventListener("resize", () => drawSpeedGraph());
-      document.querySelectorAll(".env-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          state.envMode = Number(btn.dataset.env) || 0;
-          document.querySelectorAll(".env-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      const selEnv = el("sel-env-mode");
+      if (selEnv) {
+        selEnv.addEventListener("change", () => {
+          state.envMode = Number(selEnv.value) || 0;
         });
-      });
+      }
 
       // Orbit camera drag & zoom on #anim-canvas
       const cv = el("anim-canvas");
@@ -2396,6 +3716,8 @@
           el("chk-trail").checked = window.__HEAVY_TUNING__.trailEnabled !== false;
         }
         wireEvents();
+        initModelTab();
+        initModelWorkspace();
         renderDummyPartBars();
         refreshAllMoveDots();
         selectStage(13);

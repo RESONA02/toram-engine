@@ -391,6 +391,14 @@
           const spd = tSpeed[i];
           const phase = tPhase[i];
           const localProg = clamp((chargeFracC - startFrac) / Math.max(0.001, arriveFrac - startFrac), 0.0, 1.0);
+          // Early-out before 24-step streamline integration if active window is too short to draw
+          const arcLen = tArcLen[i] * (0.85 + 0.30 * compC);
+          const headU = localProg * (1.0 + arcLen);
+          const tailU = headU - arcLen;
+          const startU = clamp(tailU, 0.0, 1.0);
+          const endU = clamp(headU, 0.0, 1.0);
+          if (endU - startU < 0.04) continue;
+
           const baseRad = tRadius[i] * (1.0 - compC * 0.16);
           const baseH = tHeight[i];
           const ang = tAngle[i] + Math.sin(chargeFracC * 1.45 * spd + phase * 6.2831853) * 0.22;
@@ -558,15 +566,6 @@
             streamY[s] = curY;
             streamZ[s] = curZ;
           }
-
-          // One-shot sliding window [headU - arcLen .. headU] completing absorption by arriveFrac <= 0.84
-          const arcLen = tArcLen[i] * (0.85 + 0.30 * compC);
-          const headU = localProg * (1.0 + arcLen);
-          const tailU = headU - arcLen;
-
-          const startU = clamp(tailU, 0.0, 1.0);
-          const endU = clamp(headU, 0.0, 1.0);
-          if (endU - startU < 0.04) continue;
 
           // Color ramp: orange/gold early, shifting leading tips toward blazing cream-gold [1.0, 0.94, 0.68] as comp -> 1.0
           const tipHotMix = clamp((compC - 0.18) / 0.82, 0.0, 1.0);

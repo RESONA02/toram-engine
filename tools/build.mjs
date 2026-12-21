@@ -39,6 +39,11 @@ function assemble() {
   JSON.parse(cfgRaw); // validate JSON syntax strictly
   const cfgBlock = `  const CFG = Object.freeze(${cfgRaw});`;
 
+  // 2b) Frozen HERO_MODEL_BASE JSON
+  const heroModelRaw = stripOneTrailingNewline(readUtf8(manifest.heroModelConfig));
+  JSON.parse(heroModelRaw); // validate JSON syntax strictly
+  const heroModelBlock = `  const HERO_MODEL_BASE = Object.freeze(${heroModelRaw});`;
+
   // 3) WGSL shader registry
   const shadersManifest = JSON.parse(readUtf8(manifest.shadersManifest));
   const wgslObj = {};
@@ -65,6 +70,7 @@ function assemble() {
     ["@@INLINE_STYLE@@", styleBlock],
     ["@@INLINE_BOOT_HUD@@", bootHudBlock],
     ["@@INLINE_CFG@@", cfgBlock],
+    ["@@INLINE_HERO_MODEL@@", heroModelBlock],
     ["@@INLINE_WGSL@@", wgslBlock],
     ["@@INLINE_AUDIO@@", audioBlock],
     ["@@INLINE_JS_MODULES@@", jsBlock],

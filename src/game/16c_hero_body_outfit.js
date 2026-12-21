@@ -399,7 +399,7 @@
       };
     },
 
-    computeSkeletonPlan(heightCm, bodyWidth, headUnitsTall = 5.7, bodyType = "Female", legSculpt = null) {
+    computeSkeletonPlan(heightCm, bodyWidth, headUnitsTall = 5.7, bodyType = "Female", legSculpt = null, modelProps = null) {
       const baseH = Math.max(120, Math.min(165, heightCm)) / 100;
       const bw = bodyWidth;
       const isMale = bodyType === "Male";
@@ -407,7 +407,13 @@
       const headH = baseH / heads;
       const headR = headH * 0.5;
       const ls = legSculpt || LEG_SCULPT_DEFAULTS;
-      const legLenS = Math.max(0.7, Math.min(1.4, Number(ls.legLength) || LEG_SCULPT_DEFAULTS.legLength));
+      const mp = modelProps || {};
+      const legLenS = Math.max(0.7, Math.min(1.4, Number(mp.legLength ?? ls.legLength) || LEG_SCULPT_DEFAULTS.legLength));
+      const torsoLenS = Math.max(0.75, Math.min(1.35, Number(mp.torsoLength) || 1.0));
+      const armLenS = Math.max(0.75, Math.min(1.35, Number(mp.armLength) || 1.0));
+      const shoulderWS = Math.max(0.70, Math.min(1.45, Number(mp.shoulderWidth) || 1.0));
+      const waistWS = Math.max(0.65, Math.min(1.40, Number(mp.waistWidth) || 1.0));
+      const legThkS = Math.max(0.65, Math.min(1.45, Number(mp.legThickness) || 1.0));
       const kneePos = Math.max(0.35, Math.min(0.65, Number(ls.kneeHeight) || LEG_SCULPT_DEFAULTS.kneeHeight));
       const bootHS = Math.max(0.65, Math.min(1.55, Number(ls.bootHeight) || LEG_SCULPT_DEFAULTS.bootHeight));
       const hipWS = Math.max(0.7, Math.min(1.5, Number(ls.hipWidth) || LEG_SCULPT_DEFAULTS.hipWidth));
@@ -418,8 +424,8 @@
       const ankleY = baseAnkleY * bootHS;
       const pelvisY = ankleY + (basePelvisY - baseAnkleY) * legLenS;
       const kneeY = ankleY + (pelvisY - ankleY) * kneePos;
-      const chinY = pelvisY + baseTorsoSpan;
-      const torsoSpan = baseTorsoSpan;
+      const torsoSpan = baseTorsoSpan * torsoLenS;
+      const chinY = pelvisY + torsoSpan;
       const H = chinY + headH;
       const waistY = pelvisY + torsoSpan * (isMale ? 0.2 : 0.145);
       const chestY = pelvisY + torsoSpan * (isMale ? 0.66 : 0.66);
@@ -427,11 +433,11 @@
       const neckY = shoulderY + headH * 0.06;
       const headCenterY = chinY + headR;
 
-      const shoulderHalfW = headR * (isMale ? 1.7 : 1.14) * bw;
-      const waistHalfW = headR * (isMale ? 0.98 : 0.72) * bw;
-      const hipHalfW = headR * (isMale ? 1.12 : 1.06) * bw * hipWS;
+      const shoulderHalfW = headR * (isMale ? 1.7 : 1.14) * bw * shoulderWS;
+      const waistHalfW = headR * (isMale ? 0.98 : 0.72) * bw * waistWS;
+      const hipHalfW = headR * (isMale ? 1.12 : 1.06) * bw * hipWS * Math.sqrt(legThkS);
 
-      const armTotal = shoulderY - pelvisY + baseH * (isMale ? 0.045 : 0.078);
+      const armTotal = (shoulderY - pelvisY + baseH * (isMale ? 0.045 : 0.078)) * armLenS;
       const upperArmLen = armTotal * 0.51;
       const forearmLen = armTotal * 0.49;
       const thighLen = pelvisY - kneeY;
@@ -1047,7 +1053,8 @@
     const ls = overrides && overrides.legSculpt
       ? Object.assign({}, LEG_SCULPT_DEFAULTS, overrides.legSculpt)
       : LEG_SCULPT_DEFAULTS;
-    const sk = Biometrics.computeSkeletonPlan(cfg.heightCm, cfg.bodyWidth, cfg.headUnitsTall, cfg.bodyType, ls);
+    const mp = (overrides && overrides.modelProps) || null;
+    const sk = Biometrics.computeSkeletonPlan(cfg.heightCm, cfg.bodyWidth, cfg.headUnitsTall, cfg.bodyType, ls, mp);
     sk.r16 = computeR16Metrics(sk, cfg);
     return sk;
   }
@@ -2236,6 +2243,7 @@
             emissive: pt.emissive,
             inkScale: pt.inkScale * 0.70,
             matMode: classifyMatMode(pt.name),
+            isBlade: !/(hilt|grip|guard|pommel|bolster|collar|ring|rivet|wrap|lanyard|ferrule|tassel)/i.test(pt.name || ""),
           });
         }
       }
@@ -2260,18 +2268,29 @@
       }
     }
 
+    let _activeModelProps = null;
     function renderFlaredGreatsword(handMat, swordPitch, swordRoll, handMatL, swordPitchL, swordRollL) {
       if (!handMat) return;
       ensureObsidianCleaverMeshes();
       const pitch = Number.isFinite(swordPitch) ? swordPitch : Math.PI * 0.46;
       const edgeYaw = Number.isFinite(swordRoll) ? swordRoll : 0.0;
+      const mp = _activeModelProps || null;
+      const bLen = (mp && Number.isFinite(mp.bladeLength)) ? mp.bladeLength : 1.0;
+      const bWid = (mp && Number.isFinite(mp.bladeWidth)) ? mp.bladeWidth : 1.0;
+      const bThk = (mp && Number.isFinite(mp.bladeThickness)) ? mp.bladeThickness : 1.0;
+      const bladePivotY = 0.14;
+      const bladeYComp = bladePivotY * (1.0 - bLen);
       // Right hand: Elucidator (matte obsidian knight sword)
       charMatChild(mSword, handMat, 0.014, -0.048, 0.030, pitch, edgeYaw, 0, 1, 1, 1);
       if (obsSwordParts && obsSwordParts.length > 0 && pushPartCustomMesh) {
         const yShift = !handMatL ? -0.048 : 0.0; // snug right hand under crossguard for 2H grip room
         for (let i = 0; i < obsSwordParts.length; i++) {
           const pt = obsSwordParts[i];
-          pushPartCustomMesh(pt.mId, mSword, 0, yShift, 0, 0, 0, 0, 1, 1, 1, pt.color, pt.rim, pt.emissive, pt.inkScale, pt.matMode);
+          if (pt.isBlade) {
+            pushPartCustomMesh(pt.mId, mSword, 0, yShift + bladeYComp, 0, 0, 0, 0, bWid, bLen, bThk, pt.color, pt.rim, pt.emissive, pt.inkScale, pt.matMode);
+          } else {
+            pushPartCustomMesh(pt.mId, mSword, 0, yShift, 0, 0, 0, 0, 1, 1, 1, pt.color, pt.rim, pt.emissive, pt.inkScale, pt.matMode);
+          }
         }
       }
       // Left hand: Dark Repulser (translucent cyan/aqua crystal sword)
@@ -2281,7 +2300,11 @@
         charMatChild(mSwordL, handMatL, -0.014, -0.048, 0.030, pitchL, edgeYawL, 0, 1, 1, 1);
         for (let i = 0; i < obsSwordPartsL.length; i++) {
           const pt = obsSwordPartsL[i];
-          pushPartCustomMesh(pt.mId, mSwordL, 0, 0, 0, 0, 0, 0, 1, 1, 1, pt.color, pt.rim, pt.emissive, pt.inkScale, pt.matMode);
+          if (pt.isBlade) {
+            pushPartCustomMesh(pt.mId, mSwordL, 0, bladeYComp, 0, 0, 0, 0, bWid, bLen, bThk, pt.color, pt.rim, pt.emissive, pt.inkScale, pt.matMode);
+          } else {
+            pushPartCustomMesh(pt.mId, mSwordL, 0, 0, 0, 0, 0, 0, 1, 1, 1, pt.color, pt.rim, pt.emissive, pt.inkScale, pt.matMode);
+          }
         }
       }
     }
@@ -2294,13 +2317,24 @@
       const LB = sk.limbLengths;
       const r16 = getR16(sk);
       const isMale = r16.isMale;
+      const isSolid = !!(state && state.solidMannequin);
+      const lVis = (state && state.layerVis) || null;
+      const showWeaponLayer = !lVis || lVis.weapon !== false;
+      const showOutfitLayer = !isSolid && (!lVis || lVis.outfit !== false);
+      const clayKey = (state && state.clayShade) || "neutral";
+      const solidCol = clayKey === "sand"
+        ? [0.76, 0.70, 0.62]
+        : (clayKey === "charcoal" ? [0.34, 0.36, 0.40] : [0.72, 0.74, 0.78]);
+      const solidColJoint = clayKey === "sand"
+        ? [0.60, 0.54, 0.47]
+        : (clayKey === "charcoal" ? [0.24, 0.26, 0.30] : [0.56, 0.59, 0.64]);
       const ls = r16.ls;
       const attacking = !!(p && p.attackTimer > 0);
       const swordVisible = !(typeof window !== "undefined" && window.__HIDE_SWORD__) || attacking;
 
       // ---- 3A. PELVIS / LOWER TORSO / BELT / GOLD BUCKLE / HIP POUCH (rig.mPelvis) ----
       const mPelvis = rig.mPelvis;
-      if (mPelvis) {
+      if (mPelvis && showOutfitLayer) {
         const clothPad = 0.020;
         const clothPelvisBotW = Math.max(r16.pelvisBotW + clothPad, r16.clothThighOuterSpan - 0.004);
         const clothPelvisBotD = Math.max(r16.pelvisBotD + r16.legClothPad + 0.002, r16.clothThighTopD + 0.002);
@@ -2333,6 +2367,92 @@
 
         // AO_UnderBelt dark shadow rim
         pushPartBox(mPelvis, 0, beltY - beltH * 0.5 - 0.003, 0, 0, 0, 0, beltW * 0.965, 0.008, beltD * 0.965, PAL.aoShadow, 0.08, 0.0, 0.0, 0.0);
+      }
+
+      const mpLive = (state && state.modelProps) || null;
+      const shWM = (mpLive && Number.isFinite(mpLive.shoulderWidth)) ? mpLive.shoulderWidth : 1.0;
+      const waWM = (mpLive && Number.isFinite(mpLive.waistWidth)) ? mpLive.waistWidth : 1.0;
+      const lgTM = (mpLive && Number.isFinite(mpLive.legThickness)) ? mpLive.legThickness : 1.0;
+      // ---- 3B. SOLID MANNEQUIN SHORT-CIRCUIT (zero outfit/hair/weapon assets) ----
+      if (!showOutfitLayer) {
+        const mPelvisS = rig.mPelvis || rig.mHips;
+        const mTorsoS = rig.mTorso || rig.mChest;
+        const mChestS = rig.mChest || rig.mTorso;
+        const hasSplitS = !!(rig.mTorso && rig.mChest && rig.mTorso !== rig.mChest);
+        const chestOrgYS = hasSplitS ? L.chestY : L.waistY;
+        const waistRelS = L.waistY - chestOrgYS;
+        const shRelS = L.shoulderY - chestOrgYS;
+        if (mPelvisS) {
+          const pelH = Math.max(0.08, L.waistY - L.pelvisY);
+          pushCustomOrBox(mIdLowerTorso, mPelvisS, 0, pelH * 0.5, 0, 0, 0, 0, r16.waistW * waWM, pelH, r16.waistD * (0.85 + 0.15 * waWM), solidCol, 0.20, 0.0, 0.85, 0.0);
+        }
+        if (mTorsoS && hasSplitS) {
+          pushPartBox(mTorsoS, 0, 0.068, 0, 0, 0, 0, r16.waistW * waWM, 0.142, r16.waistD * (0.85 + 0.15 * waWM), solidCol, 0.20, 0.0, 0.85, 0.0);
+        }
+        if (mChestS) {
+          const torsoH = hasSplitS ? 0.262 : (r16.upperTorsoH + 0.004);
+          const torsoY = hasSplitS ? -0.028 : r16.upperTorsoY;
+          pushCustomOrBox(mIdShirt, mChestS, 0, torsoY, 0, 0, 0, 0, r16.shoulderTopW * shWM, torsoH, r16.shoulderTopD * (0.88 + 0.12 * shWM), solidCol, 0.22, 0.0, 0.90, 0.0);
+          const mNeckP = rig.mNeck || mChestS;
+          const neckRefY = rig.mNeck ? 0.0 : shRelS;
+          const neckBaseY = neckRefY + (r16.neckTopY + r16.neckBotY) * 0.5;
+          pushCustomOrBox(mIdNeck, mNeckP, 0, neckBaseY, 0, 0, 0, 0, r16.neckW, r16.neckH, r16.neckW * 0.96, solidCol, 0.20, 0.0, 0.70, 0.0);
+        }
+        if (rig.mHead) {
+          const hs = r16.headSize;
+          pushCustomOrBox(mIdHead, rig.mHead, 0, 0, 0, 0, 0, 0, hs * 0.92, hs * 0.92, hs * 0.88, solidCol, 0.22, 0.0, 0.90, 0.0);
+        }
+        const aw = r16.armW, ad = r16.armD, uL = r16.uArmLen, lL = r16.lowerArmLen, ov = r16.overlap;
+        for (let side = 0; side < 2; side++) {
+          const mSh = side === 0 ? rig.mShoulderL : rig.mShoulderR;
+          const mEl = side === 0 ? rig.mElbowL : rig.mElbowR;
+          const mHd = side === 0 ? rig.mHandL : rig.mHandR;
+          const mUA = side === 0 ? mIdUpperArmL : mIdUpperArmR;
+          const mLA = side === 0 ? mIdLowerArmL : mIdLowerArmR;
+          if (mSh) {
+            pushPartSphere(mSh, 0, 0, 0, 0, 0, 0, aw * 0.66, aw * 0.66, ad * 0.66, solidColJoint, 0.16, 0.0, 0.4, 0.0);
+            const uBH = Math.max(0.09, uL * 0.90) + ov;
+            pushCustomOrBox(mUA, mSh, 0, -(uBH - ov) * 0.5 + aw * 0.12, 0, 0, 0, 0, aw * 0.82, uBH, ad * 0.82, solidCol, 0.20, 0.0, 0.85, 0.0);
+          }
+          if (mEl) {
+            pushPartSphere(mEl, 0, 0, 0, 0, 0, 0, aw * 0.58, aw * 0.58, ad * 0.58, solidColJoint, 0.16, 0.0, 0.4, 0.0);
+            pushCustomOrBox(mLA, mEl, 0, -lL * 0.5 + ov * 0.14, 0, 0, 0, 0, aw * 0.68, Math.max(0.08, lL) + ov * 0.35, ad * 0.72, solidCol, 0.20, 0.0, 0.85, 0.0);
+          }
+          if (mHd) {
+            pushPartBox(mHd, 0, -0.032, 0, 0, 0, 0, aw * 0.62, 0.064, ad * 0.52, solidColJoint, 0.18, 0.0, 0.7, 0.0);
+          }
+        }
+        const lw = r16.legW * lgTM, ld = r16.legD * lgTM, tL = LB.thighLen, sL = LB.shinLen;
+        const uLH = Math.max(0.14, tL) + ov * 0.6;
+        const lLH = Math.max(0.14, sL) + ov * 0.5;
+        const fH = r16.footH, fL = r16.footLen;
+        for (let side = 0; side < 2; side++) {
+          const mHp = side === 0 ? rig.mHipL : rig.mHipR;
+          const mKn = side === 0 ? rig.mKneeL : rig.mKneeR;
+          const mFt = side === 0 ? rig.mFootL : rig.mFootR;
+          const mUL = side === 0 ? mIdUpperLegL : mIdUpperLegR;
+          if (mHp) {
+            pushPartSphere(mHp, 0, 0, 0, 0, 0, 0, lw * 0.68, 0.064, ld * 0.68, solidColJoint, 0.16, 0.0, 0.4, 0.0);
+            pushCustomOrBox(mUL, mHp, 0, -(uLH - ov * 0.3) * 0.5, 0, 0, 0, 0, lw * 0.86, uLH, ld * 0.86, solidCol, 0.20, 0.0, 0.85, 0.0);
+          }
+          if (mKn) {
+            pushPartSphere(mKn, 0, 0, 0, 0, 0, 0, lw * 0.60, lw * 0.60, ld * 0.60, solidColJoint, 0.16, 0.0, 0.4, 0.0);
+            pushCustomOrBox(mIdLowerLeg, mKn, 0, -lLH * 0.5, 0, 0, 0, 0, lw * 0.72, lLH, ld * 0.72, solidCol, 0.20, 0.0, 0.85, 0.0);
+          }
+          if (mFt) {
+            const footLocalY = -(fH - ov * 0.5) * 0.5;
+            pushPartBox(mFt, 0, footLocalY, fL * 0.18, 0, 0, 0, lw * 0.86, fH, fL * 0.94, solidColJoint, 0.18, 0.0, 0.85, 0.0);
+          }
+        }
+        if (!isSolid && showWeaponLayer && swordVisible && rig.mHandR) {
+          const swordPitch = state && Number.isFinite(state.swordPitch) ? state.swordPitch : Math.PI * 0.46;
+          const swordPitchL = state && Number.isFinite(state.swordPitchL) ? state.swordPitchL : (swordPitch * 0.96);
+          const swordRollL = state && Number.isFinite(state.swordRollL) ? state.swordRollL : -(state.swordRoll || 0.0);
+          const leftHandForSword = (state && state.twoHandSingleSword) ? null : rig.mHandL;
+          _activeModelProps = state.modelProps || null;
+          renderFlaredGreatsword(rig.mHandR, swordPitch, state.swordRoll || 0.0, leftHandForSword, swordPitchL, swordRollL);
+        }
+        return;
       }
 
       // ---- 3B. UPPER TORSO / ADVENTURER VEST SHIRT / COLLAR / LAPELS / TIE / BUTTONS / POCKET ----
@@ -2577,11 +2697,12 @@
       }
 
       // ---- 3H. HERO FLARED GREATSWORD ON rig.mHandR ----
-      if (swordVisible && rig.mHandR) {
+      if (showWeaponLayer && swordVisible && rig.mHandR) {
         const swordPitch = state && Number.isFinite(state.swordPitch) ? state.swordPitch : Math.PI * 0.46;
         const swordPitchL = state && Number.isFinite(state.swordPitchL) ? state.swordPitchL : (swordPitch * 0.96);
         const swordRollL = state && Number.isFinite(state.swordRollL) ? state.swordRollL : -(state.swordRoll || 0.0);
         const leftHandForSword = (state && state.twoHandSingleSword) ? null : rig.mHandL;
+        _activeModelProps = state.modelProps || null;
         renderFlaredGreatsword(rig.mHandR, swordPitch, state.swordRoll || 0.0, leftHandForSword, swordPitchL, swordRollL);
       }
     }

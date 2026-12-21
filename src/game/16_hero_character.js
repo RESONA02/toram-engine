@@ -527,6 +527,109 @@
       if (sk.footLen === undefined)       sk.footLen       = R.footLen ?? LB.footLen ?? fallbackBIO.footLen;
     }
 
+    // ---- HERO MODEL PROPORTIONS (Single source: HERO_MODEL_BASE + localStorage override) ----
+    const HERO_MODEL_STORAGE_KEY = "toram_hero_model_v1";
+    const HERO_MODEL_LIMITS = Object.freeze({
+      headScale: [0.78, 1.45],
+      torsoLength: [0.82, 1.25],
+      armLength: [0.80, 1.28],
+      legLength: [0.78, 1.30],
+      shoulderWidth: [0.75, 1.40],
+      waistWidth: [0.70, 1.35],
+      legThickness: [0.72, 1.40],
+      bladeLength: [0.65, 1.55],
+      bladeWidth: [0.70, 1.45],
+      bladeThickness: [0.70, 1.50],
+      eyeScale: [0.75, 1.35],
+      mouthScale: [0.70, 1.40],
+      ahogeScale: [0.00, 1.60],
+    });
+    const HERO_MODEL_DEFAULT_BASE = Object.freeze({
+      version: 1,
+      preset: "default",
+      proportions: Object.freeze({
+        headScale: 1.0,
+        torsoLength: 1.0,
+        armLength: 1.0,
+        legLength: 1.0,
+        shoulderWidth: 1.0,
+        waistWidth: 1.0,
+        legThickness: 1.0,
+        bladeLength: 1.0,
+        bladeWidth: 1.0,
+        bladeThickness: 1.0,
+      }),
+      faceScales: Object.freeze({
+        eyeScale: 1.0,
+        mouthScale: 1.0,
+        ahogeScale: 1.0,
+      }),
+    });
+    const _modelBaseRef = (typeof HERO_MODEL_BASE !== "undefined" && HERO_MODEL_BASE)
+      ? HERO_MODEL_BASE
+      : ((typeof window !== "undefined" && window.HERO_MODEL_BASE) ? window.HERO_MODEL_BASE : HERO_MODEL_DEFAULT_BASE);
+    function clampModelNum(key, v, fallback) {
+      const lim = HERO_MODEL_LIMITS[key];
+      const n = Number(v);
+      const val = Number.isFinite(n) ? n : (Number.isFinite(fallback) ? fallback : 1.0);
+      return lim ? clamp(val, lim[0], lim[1]) : val;
+    }
+    const modelProps = {
+      headScale: 1.0,
+      torsoLength: 1.0,
+      armLength: 1.0,
+      legLength: 1.0,
+      shoulderWidth: 1.0,
+      waistWidth: 1.0,
+      legThickness: 1.0,
+      bladeLength: 1.0,
+      bladeWidth: 1.0,
+      bladeThickness: 1.0,
+      eyeScale: 1.0,
+      mouthScale: 1.0,
+      ahogeScale: 1.0,
+      preset: "default",
+    };
+    function _readSavedHeroModelCfg() {
+      let ov = null;
+      try {
+        const raw = (typeof localStorage !== "undefined") ? localStorage.getItem(HERO_MODEL_STORAGE_KEY) : null;
+        if (raw) ov = JSON.parse(raw);
+      } catch (_) {}
+      const bp = (_modelBaseRef && _modelBaseRef.proportions) || {};
+      const bf = (_modelBaseRef && _modelBaseRef.faceScales) || {};
+      const op = (ov && ov.proportions) || {};
+      const of = (ov && ov.faceScales) || {};
+      return {
+        preset: (ov && typeof ov.preset === "string") ? ov.preset : ((_modelBaseRef && _modelBaseRef.preset) || "default"),
+        proportions: {
+          headScale: clampModelNum("headScale", op.headScale ?? bp.headScale, 1.0),
+          torsoLength: clampModelNum("torsoLength", op.torsoLength ?? bp.torsoLength, 1.0),
+          armLength: clampModelNum("armLength", op.armLength ?? bp.armLength, 1.0),
+          legLength: clampModelNum("legLength", op.legLength ?? bp.legLength, 1.0),
+          shoulderWidth: clampModelNum("shoulderWidth", op.shoulderWidth ?? bp.shoulderWidth, 1.0),
+          waistWidth: clampModelNum("waistWidth", op.waistWidth ?? bp.waistWidth, 1.0),
+          legThickness: clampModelNum("legThickness", op.legThickness ?? bp.legThickness, 1.0),
+          bladeLength: clampModelNum("bladeLength", op.bladeLength ?? bp.bladeLength, 1.0),
+          bladeWidth: clampModelNum("bladeWidth", op.bladeWidth ?? bp.bladeWidth, 1.0),
+          bladeThickness: clampModelNum("bladeThickness", op.bladeThickness ?? bp.bladeThickness, 1.0),
+        },
+        faceScales: {
+          eyeScale: clampModelNum("eyeScale", of.eyeScale ?? bf.eyeScale, 1.0),
+          mouthScale: clampModelNum("mouthScale", of.mouthScale ?? bf.mouthScale, 1.0),
+          ahogeScale: clampModelNum("ahogeScale", of.ahogeScale ?? bf.ahogeScale, 1.0),
+        },
+      };
+    }
+    const _baseHeadSize = sk.headSize;
+    const _baseLandmarks = {
+      ankleY: sk.ankleY, kneeY: sk.kneeY, pelvisY: sk.pelvisY, waistY: sk.waistY,
+      chestY: sk.chestY, shoulderY: sk.shoulderY, neckY: sk.neckY, headCenterY: sk.headCenterY,
+      upperArmLen: sk.upperArmLen, lowerArmLen: sk.lowerArmLen, thighLen: sk.thighLen, shinLen: sk.shinLen,
+    };
+    const _animFaceEngineRef = { eyeScale: 1.0, mouthScale: 1.0 };
+    const _animHairSculptRef = { ahogeScale: 1.0 };
+
     // Exact 1:1 Reference Palette (toram_morning_hq_grass.html state + buildR16BlockyCharacter)
     const PAL = Object.freeze({
       skin: hexToRgb3("#f7cbb0"),
@@ -898,7 +1001,85 @@
       return pose;
     }
 
-    const restHipY = sk.pelvisY;
+    let restHipY = sk.pelvisY;
+    function applyModelProportions(cfg) {
+      const srcP = (cfg && cfg.proportions) || cfg || {};
+      const srcF = (cfg && cfg.faceScales) || cfg || {};
+      modelProps.headScale = clampModelNum("headScale", srcP.headScale, modelProps.headScale);
+      modelProps.torsoLength = clampModelNum("torsoLength", srcP.torsoLength, modelProps.torsoLength);
+      modelProps.armLength = clampModelNum("armLength", srcP.armLength, modelProps.armLength);
+      modelProps.legLength = clampModelNum("legLength", srcP.legLength, modelProps.legLength);
+      modelProps.shoulderWidth = clampModelNum("shoulderWidth", srcP.shoulderWidth, modelProps.shoulderWidth);
+      modelProps.waistWidth = clampModelNum("waistWidth", srcP.waistWidth, modelProps.waistWidth);
+      modelProps.legThickness = clampModelNum("legThickness", srcP.legThickness, modelProps.legThickness);
+      modelProps.bladeLength = clampModelNum("bladeLength", srcP.bladeLength, modelProps.bladeLength);
+      modelProps.bladeWidth = clampModelNum("bladeWidth", srcP.bladeWidth, modelProps.bladeWidth);
+      modelProps.bladeThickness = clampModelNum("bladeThickness", srcP.bladeThickness, modelProps.bladeThickness);
+      modelProps.eyeScale = clampModelNum("eyeScale", srcF.eyeScale, modelProps.eyeScale);
+      modelProps.mouthScale = clampModelNum("mouthScale", srcF.mouthScale, modelProps.mouthScale);
+      modelProps.ahogeScale = clampModelNum("ahogeScale", srcF.ahogeScale, modelProps.ahogeScale);
+      if (cfg && typeof cfg.preset === "string") modelProps.preset = cfg.preset;
+
+      const bodyMod = (typeof window !== "undefined") ? window.ToramHeroBodyOutfit : null;
+      const computed = (bodyMod && typeof bodyMod.computeSkeleton === "function")
+        ? bodyMod.computeSkeleton({
+            headScale: modelProps.headScale,
+            modelProps: {
+              legLength: modelProps.legLength,
+              torsoLength: modelProps.torsoLength,
+              armLength: modelProps.armLength,
+              shoulderWidth: modelProps.shoulderWidth,
+              waistWidth: modelProps.waistWidth,
+              legThickness: modelProps.legThickness,
+            },
+          })
+        : null;
+      if (computed) {
+        const L = computed.landmarksY || {};
+        const LB = computed.limbLengths || {};
+        const R = computed.r16 || {};
+        if (sk.landmarksY && computed.landmarksY) Object.assign(sk.landmarksY, computed.landmarksY);
+        if (sk.limbLengths && computed.limbLengths) Object.assign(sk.limbLengths, computed.limbLengths);
+        if (sk.r16 && computed.r16) Object.assign(sk.r16, computed.r16);
+        sk.ankleY = L.ankleY ?? _baseLandmarks.ankleY;
+        sk.kneeY = L.kneeY ?? _baseLandmarks.kneeY;
+        sk.pelvisY = L.pelvisY ?? _baseLandmarks.pelvisY;
+        sk.waistY = L.waistY ?? _baseLandmarks.waistY;
+        sk.chestY = L.chestY ?? _baseLandmarks.chestY;
+        sk.shoulderY = L.shoulderY ?? _baseLandmarks.shoulderY;
+        sk.neckY = L.neckY ?? _baseLandmarks.neckY;
+        sk.headCenterY = L.headCenterY ?? _baseLandmarks.headCenterY;
+        sk.headSize = (R.headSize ?? _baseHeadSize) * modelProps.headScale;
+        sk.upperArmLen = LB.upperArmLen ?? (_baseLandmarks.upperArmLen * modelProps.armLength);
+        sk.lowerArmLen = R.lowerArmLen ?? LB.lowerArmLen ?? (_baseLandmarks.lowerArmLen * modelProps.armLength);
+        sk.thighLen = LB.thighLen ?? (_baseLandmarks.thighLen * modelProps.legLength);
+        sk.shinLen = LB.shinLen ?? (_baseLandmarks.shinLen * modelProps.legLength);
+      } else {
+        sk.pelvisY = _baseLandmarks.ankleY + (_baseLandmarks.pelvisY - _baseLandmarks.ankleY) * modelProps.legLength;
+        sk.thighLen = _baseLandmarks.thighLen * modelProps.legLength;
+        sk.shinLen = _baseLandmarks.shinLen * modelProps.legLength;
+        sk.waistY = sk.pelvisY + (_baseLandmarks.waistY - _baseLandmarks.pelvisY) * modelProps.torsoLength;
+        sk.chestY = sk.pelvisY + (_baseLandmarks.chestY - _baseLandmarks.pelvisY) * modelProps.torsoLength;
+        sk.shoulderY = sk.pelvisY + (_baseLandmarks.shoulderY - _baseLandmarks.pelvisY) * modelProps.torsoLength;
+        sk.neckY = sk.pelvisY + (_baseLandmarks.neckY - _baseLandmarks.pelvisY) * modelProps.torsoLength;
+        sk.headSize = _baseHeadSize * modelProps.headScale;
+        sk.upperArmLen = _baseLandmarks.upperArmLen * modelProps.armLength;
+        sk.lowerArmLen = _baseLandmarks.lowerArmLen * modelProps.armLength;
+      }
+      restHipY = sk.pelvisY;
+      _animFaceEngineRef.eyeScale = modelProps.eyeScale;
+      _animFaceEngineRef.mouthScale = modelProps.mouthScale;
+      _animHairSculptRef.ahogeScale = modelProps.ahogeScale;
+      if (typeof animState !== "undefined" && animState) {
+        animState.modelProps = modelProps;
+        animState.faceEngine = _animFaceEngineRef;
+        animState.hairSculpt = _animHairSculptRef;
+        if (cfg && typeof cfg.solidMannequin === "boolean") {
+          animState.solidMannequin = cfg.solidMannequin;
+        }
+      }
+      return modelProps;
+    }
     const targetPose = makePoseBuffer(restHipY);
     const curPose = makePoseBuffer(restHipY);
     const strikePhase = { windup: 0, strike: 0, arcPeak: 0, follow: 0, recover: 0 };
@@ -930,6 +1111,7 @@
     const _ikSmoothL = new Float32Array(5);
     const _ikSmoothR = new Float32Array(5);
     let _ikSmoothInit = false;
+    let _smoothPlantCorr = 0.0;
     let _ikBlend = 0.0;
     let prevHeavyStage = 0;
     let _kfClipActive = false;
@@ -2480,23 +2662,25 @@
         handLWorld[0] = mHandL[12]; handLWorld[1] = mHandL[13]; handLWorld[2] = mHandL[14];
       }
       handRWorld[0] = mHandR[12]; handRWorld[1] = mHandR[13]; handRWorld[2] = mHandR[14];
+      const tipOffR = 0.14 + 0.94 * (modelProps.bladeLength || 1.0);
       swordBaseWorld[0] = mSword[12] + mSword[4] * 0.14;
       swordBaseWorld[1] = mSword[13] + mSword[5] * 0.14;
       swordBaseWorld[2] = mSword[14] + mSword[6] * 0.14;
-      swordTipWorld[0]  = mSword[12] + mSword[4] * 1.08;
-      swordTipWorld[1]  = mSword[13] + mSword[5] * 1.08;
-      swordTipWorld[2]  = mSword[14] + mSword[6] * 1.08;
+      swordTipWorld[0]  = mSword[12] + mSword[4] * tipOffR;
+      swordTipWorld[1]  = mSword[13] + mSword[5] * tipOffR;
+      swordTipWorld[2]  = mSword[14] + mSword[6] * tipOffR;
       // Left-hand Dark Repulser (1.06m crystal blade) exact transform parity with 16c_hero_body_outfit.js
       if (mHandL) {
         const pitchL = Number.isFinite(cp.swordPitchL) ? cp.swordPitchL : ((Number.isFinite(cp.swordPitch) ? cp.swordPitch : Math.PI * 0.46) * 0.96);
         const rollL = Number.isFinite(cp.swordRollL) ? cp.swordRollL : -(cp.swordRoll || 0.0);
         charMatChild(mSwordL, mHandL, -0.014, -0.048, 0.030, pitchL, rollL, 0.0, 1, 1, 1);
+        const tipOffL = 0.14 + 0.92 * (modelProps.bladeLength || 1.0);
         swordBaseWorldL[0] = mSwordL[12] + mSwordL[4] * 0.14;
         swordBaseWorldL[1] = mSwordL[13] + mSwordL[5] * 0.14;
         swordBaseWorldL[2] = mSwordL[14] + mSwordL[6] * 0.14;
-        swordTipWorldL[0]  = mSwordL[12] + mSwordL[4] * 1.06;
-        swordTipWorldL[1]  = mSwordL[13] + mSwordL[5] * 1.06;
-        swordTipWorldL[2]  = mSwordL[14] + mSwordL[6] * 1.06;
+        swordTipWorldL[0]  = mSwordL[12] + mSwordL[4] * tipOffL;
+        swordTipWorldL[1]  = mSwordL[13] + mSwordL[5] * tipOffL;
+        swordTipWorldL[2]  = mSwordL[14] + mSwordL[6] * tipOffL;
       }
     }
 
@@ -3016,10 +3200,12 @@
         _ikBlend = 0.0;
       }
 
+      let renderHipY = curPose.hipY;
       // 3b) Exact 1:1 Ground-Plant Foot Correction & Anti-Sink Terrain Guard (boots NEVER sink below terrain on any move!)
       const _peOvActive = !!(window.__POSE_EDITOR_OVERRIDE__ && window.__POSE_EDITOR_OVERRIDE__.active);
       // Active on ALL grounded states (idle / walk / run / combat) — previously idle & locomotion skipped this and
       // boots sank ~4.5cm into the bare-dirt spawn clearing where no grass hides the feet.
+      // Use temporary renderHipY (NEVER mutate curPose.hipY) to avoid dampVal <-> ground-plant vertical bounce loops.
       const shouldGroundPlant = !_peOvActive && !_kfClipHasLegs && !_isAirborneLeapOrFlip && p.grounded && (p.y || 0) <= 1e-4;
       if (shouldGroundPlant) {
         const sy = squashState.y || 1.0;
@@ -3039,15 +3225,25 @@
           (mFootL[13] - surfLY) - bootDropL,
           (mFootR[13] - surfRY) - bootDropR
         );
-        if (!ikApplied && Math.abs(minBootAboveGround) > 5e-4) {
-          const corr = clamp(minBootAboveGround / Math.max(0.5, sy), -0.45, 0.45);
-          curPose.hipY -= corr;
-          computeRigMatrices(p, curPose.hipY);
+        if (!ikApplied) {
+          const rawCorr = clamp(minBootAboveGround / Math.max(0.5, sy), -0.45, 0.45);
+          // Smooth downward grounding so swinging feet during sword carry walk/run never bounce the pelvis
+          const gpRate = rawCorr < _smoothPlantCorr ? 26.0 : 9.0;
+          _smoothPlantCorr = dampVal(_smoothPlantCorr, rawCorr, dt, gpRate);
+          if (Math.abs(_smoothPlantCorr) > 5e-4) {
+            renderHipY -= _smoothPlantCorr;
+            computeRigMatrices(p, renderHipY);
+          }
         } else if (ikApplied && minBootAboveGround < -0.003) {
+          _smoothPlantCorr = 0.0;
           const lift = clamp(minBootAboveGround / Math.max(0.5, sy), -0.35, 0.0);
-          curPose.hipY -= lift;
-          computeRigMatrices(p, curPose.hipY);
+          renderHipY -= lift;
+          computeRigMatrices(p, renderHipY);
+        } else {
+          _smoothPlantCorr = 0.0;
         }
+      } else {
+        _smoothPlantCorr = 0.0;
       }
 
       // 3b-hard) Hard Floor Collision Anti-Sink Guard (prevents feet from EVER penetrating terrain/studio floor,
@@ -3073,8 +3269,8 @@
         );
         if (minPen < -0.0005) {
           const liftFc = clamp(minPen / Math.max(0.5, syFc), -0.60, 0.0);
-          curPose.hipY -= liftFc;
-          computeRigMatrices(p, curPose.hipY);
+          renderHipY -= liftFc;
+          computeRigMatrices(p, renderHipY);
         }
       }
 
@@ -3088,7 +3284,8 @@
         const minTipY = swordGroundY + minClear;
         if (swordTipWorld[1] < minTipY) {
           const pen = minTipY - swordTipWorld[1];
-          const pitchLift = Math.asin(clamp(pen / 1.08, 0.0, 0.95));
+          const tipOffR = 0.14 + 0.94 * (modelProps.bladeLength || 1.0);
+          const pitchLift = Math.asin(clamp(pen / tipOffR, 0.0, 0.95));
           const liftedPitch = curPose.swordPitch - pitchLift;
           if (bladeRecoilSpring && animState.attacking && !(_moveDefIk && _moveDefIk.allowGroundBladeKiss)) {
             bladeRecoilSpring.impulse(-pitchLift * 2.4);
@@ -3097,9 +3294,9 @@
           swordBaseWorld[0] = mSword[12] + mSword[4] * 0.14;
           swordBaseWorld[1] = mSword[13] + mSword[5] * 0.14;
           swordBaseWorld[2] = mSword[14] + mSword[6] * 0.14;
-          swordTipWorld[0]  = mSword[12] + mSword[4] * 1.08;
-          swordTipWorld[1]  = mSword[13] + mSword[5] * 1.08;
-          swordTipWorld[2]  = mSword[14] + mSword[6] * 1.08;
+          swordTipWorld[0]  = mSword[12] + mSword[4] * tipOffR;
+          swordTipWorld[1]  = mSword[13] + mSword[5] * tipOffR;
+          swordTipWorld[2]  = mSword[14] + mSword[6] * tipOffR;
           curPose.swordPitch = liftedPitch;
           swordClamped = true;
           if (animState.twoHandSingleSword && animState.twoHandLocked && !animState.unarmedMode) {
@@ -3117,16 +3314,17 @@
         const minTipYL = swordGroundYL + minClearL;
         if (swordTipWorldL[1] < minTipYL) {
           const penL = minTipYL - swordTipWorldL[1];
-          const pitchLiftL = Math.asin(clamp(penL / 1.06, 0.0, 0.95));
+          const tipOffL = 0.14 + 0.92 * (modelProps.bladeLength || 1.0);
+          const pitchLiftL = Math.asin(clamp(penL / tipOffL, 0.0, 0.95));
           finalPitchL = basePitchForL - pitchLiftL;
           const curRollL = Number.isFinite(curPose.swordRollL) ? curPose.swordRollL : -(curPose.swordRoll || 0.0);
           charMatChild(mSwordL, mHandL, -0.014, -0.048, 0.030, finalPitchL, curRollL, 0.0, 1, 1, 1);
           swordBaseWorldL[0] = mSwordL[12] + mSwordL[4] * 0.14;
           swordBaseWorldL[1] = mSwordL[13] + mSwordL[5] * 0.14;
           swordBaseWorldL[2] = mSwordL[14] + mSwordL[6] * 0.14;
-          swordTipWorldL[0]  = mSwordL[12] + mSwordL[4] * 1.06;
-          swordTipWorldL[1]  = mSwordL[13] + mSwordL[5] * 1.06;
-          swordTipWorldL[2]  = mSwordL[14] + mSwordL[6] * 1.06;
+          swordTipWorldL[0]  = mSwordL[12] + mSwordL[4] * tipOffL;
+          swordTipWorldL[1]  = mSwordL[13] + mSwordL[5] * tipOffL;
+          swordTipWorldL[2]  = mSwordL[14] + mSwordL[6] * tipOffL;
           swordClampedL = true;
         }
       }
@@ -3209,6 +3407,8 @@
       if (faceDecalRenderer) faceDecalRenderer.upload();
     }
 
+    // Apply saved/default Hero Model Proportions at startup (zero per-frame GC)
+    applyModelProportions(_readSavedHeroModelCfg());
     engine.registerUpdate(updateHero);
     if (typeof engine.registerShadowPass === "function" && typeof batcher.drawShadow === "function") {
       engine.registerShadowPass((shadowPass) => {
@@ -3241,6 +3441,54 @@
       setSwordHidden(hidden) { window.__HIDE_SWORD__ = !!hidden; },
       isSwordHidden() { return !!window.__HIDE_SWORD__; },
       getHeavyAnimDebug() { return _heavyAnimDebug; },
+      applyModelProportions,
+      getModelProportions() { return modelProps; },
+      getModelConfig() {
+        return {
+          version: 1,
+          preset: modelProps.preset || "default",
+          proportions: {
+            headScale: modelProps.headScale,
+            torsoLength: modelProps.torsoLength,
+            armLength: modelProps.armLength,
+            legLength: modelProps.legLength,
+            shoulderWidth: modelProps.shoulderWidth,
+            waistWidth: modelProps.waistWidth,
+            legThickness: modelProps.legThickness,
+            bladeLength: modelProps.bladeLength,
+            bladeWidth: modelProps.bladeWidth,
+            bladeThickness: modelProps.bladeThickness,
+          },
+          faceScales: {
+            eyeScale: modelProps.eyeScale,
+            mouthScale: modelProps.mouthScale,
+            ahogeScale: modelProps.ahogeScale,
+          },
+        };
+      },
+      resetModelProportions() { return applyModelProportions(_modelBaseRef || HERO_MODEL_DEFAULT_BASE); },
+      getBladeTipOffsetR() { return 0.14 + 0.94 * (modelProps.bladeLength || 1.0); },
+      getBladeTipOffsetL() { return 0.14 + 0.92 * (modelProps.bladeLength || 1.0); },
+      setSolidMannequin(on) {
+        animState.solidMannequin = !!on;
+        return animState.solidMannequin;
+      },
+      isSolidMannequin() { return !!animState.solidMannequin; },
+      setLayerVis(partial) {
+        if (!animState.layerVis) animState.layerVis = { outfit: true, hairFace: true, weapon: true };
+        if (partial && typeof partial === "object") Object.assign(animState.layerVis, partial);
+        return animState.layerVis;
+      },
+      getLayerVis() {
+        return animState.layerVis || { outfit: true, hairFace: true, weapon: true };
+      },
+      setClayShade(key) {
+        animState.clayShade = (key === "sand" || key === "charcoal") ? key : "neutral";
+        return animState.clayShade;
+      },
+      getClayShade() { return animState.clayShade || "neutral"; },
+      HERO_MODEL_LIMITS,
+      HERO_MODEL_STORAGE_KEY,
       sampleClipBladeArc(stage, hand, u0, u1, outArr, count, outMeta) {
         const clip = window.__KEYFRAME_CLIPS__ && window.__KEYFRAME_CLIPS__[stage];
         const pNow = (engine.inputCam && engine.inputCam.playerPos) ? engine.inputCam.playerPos : null;

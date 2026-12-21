@@ -41,14 +41,20 @@ export function loadScript(src) {
 }
 
 export async function loadLiveGlobals() {
-  const [cfgRes, vfxSrcRes, ...shaderRes] = await Promise.all([
+  const [cfgRes, heroModelRes, vfxSrcRes, ...shaderRes] = await Promise.all([
     fetch("./src/config/game_config.json"),
+    fetch("./src/config/hero_model.json"),
     fetch("./src/game/18_combat_vfx.js"),
     ...Object.values(SHADER_FILES).map((u) => fetch(u)),
   ]);
   if (!cfgRes.ok) throw new Error("Failed to fetch game_config.json");
   const cfg = await cfgRes.json();
   window.CFG = Object.freeze(cfg);
+
+  if (heroModelRes.ok) {
+    const heroModelBase = await heroModelRes.json();
+    window.HERO_MODEL_BASE = Object.freeze(heroModelBase);
+  }
 
   const wgsl = {};
   const keys = Object.keys(SHADER_FILES);
@@ -1629,10 +1635,12 @@ export async function createAnimStudioEngine(canvas) {
   };
 
   function setCameraPreset(name) {
-    if (name === "front") { cam.yaw = 0.0; cam.pitch = 0.14; cam.dist = 3.5; cam.target = [0, 0.92, 0]; }
-    else if (name === "side") { cam.yaw = Math.PI * 0.5; cam.pitch = 0.12; cam.dist = 3.5; cam.target = [0, 0.92, 0]; }
-    else if (name === "top") { cam.yaw = 0.0; cam.pitch = 1.28; cam.dist = 4.4; cam.target = [0, 0.4, 0]; }
-    else if (name === "back") { cam.yaw = Math.PI; cam.pitch = 0.18; cam.dist = 3.6; cam.target = [0, 0.92, 0]; }
+    if (name === "front") { cam.yaw = 0.0; cam.pitch = 0.04; cam.dist = 3.5; cam.target = [0, 0.92, 0]; }
+    else if (name === "side") { cam.yaw = Math.PI * 0.5; cam.pitch = 0.04; cam.dist = 3.5; cam.target = [0, 0.92, 0]; }
+    else if (name === "side_l") { cam.yaw = -Math.PI * 0.5; cam.pitch = 0.04; cam.dist = 3.5; cam.target = [0, 0.92, 0]; }
+    else if (name === "top") { cam.yaw = 0.0; cam.pitch = 1.48; cam.dist = 4.2; cam.target = [0, 0.65, 0]; }
+    else if (name === "bottom") { cam.yaw = 0.0; cam.pitch = -0.38; cam.dist = 3.6; cam.target = [0, 0.92, 0]; }
+    else if (name === "back") { cam.yaw = Math.PI; cam.pitch = 0.06; cam.dist = 3.6; cam.target = [0, 0.92, 0]; }
     else { cam.yaw = 0.55; cam.pitch = 0.24; cam.dist = 3.65; cam.target = [0, 0.92, 0]; }
   }
 
@@ -1713,7 +1721,19 @@ export async function createAnimStudioEngine(canvas) {
     cam.forward[0] = fx / fl; cam.forward[1] = fy / fl; cam.forward[2] = fz / fl;
 
     const aspect = curW / Math.max(1, curH);
-    mat4PerspectiveZO(proj, (42 * Math.PI) / 180, aspect, 0.1, 120.0);
+    if (cam.ortho) {
+      const halfH = Math.max(0.25, cam.dist * Math.tan((21 * Math.PI) / 180));
+      const halfW = halfH * aspect;
+      const n = -40.0, f = 80.0;
+      proj.fill(0);
+      proj[0] = 1 / halfW;
+      proj[5] = 1 / halfH;
+      proj[10] = -1 / (f - n);
+      proj[14] = -n / (f - n);
+      proj[15] = 1;
+    } else {
+      mat4PerspectiveZO(proj, (42 * Math.PI) / 180, aspect, 0.1, 120.0);
+    }
     mat4LookAt(view, cam.eye, cam.target, [0, 1, 0]);
     mat4Mul(vp, proj, view);
     mat4Invert(invVp, vp);
@@ -2177,13 +2197,16 @@ export async function createAnimStudioEngine(canvas) {
     }
 
     // 3) Draw real 3D wooden Training Dummy with spring-wobble & hit-flash
-    if (opts.showDummy3D !== false) {
+    const inModelWs = (typeof document !== "undefined" && document.body && document.body.classList.contains("ws-model"));
+    if (opts.showDummy3D !== false && dummyState.visible !== false) {
       if (Number.isFinite(opts.dummyZ)) dummyState.z = opts.dummyZ;
       updateAndDrawDummy(pass, dt);
     }
 
-    // 4) Draw Stage 13 Inferno Fireball 3D VFX (charge -> flight -> detonation)
-    drawFireballStudioVfx(pass, opts.stage, opts.t, dummyState.z, elapsed, opts.handLWorld);
+    // 4) Draw Stage 13 Inferno Fireball 3D VFX (hidden in clean Model Workspace)
+    if (!inModelWs) {
+      drawFireballStudioVfx(pass, opts.stage, opts.t, dummyState.z, elapsed, opts.handLWorld);
+    }
 
     pass.end();
     device.queue.submit([enc.finish()]);
@@ -2195,6 +2218,9 @@ export async function createAnimStudioEngine(canvas) {
     playerPos,
     vp,
     setCameraPreset,
+    setOrtho(on) { cam.ortho = !!on; return !!cam.ortho; },
+    isOrtho() { return !!cam.ortho; },
+    setShowDummy(on) { dummyState.visible = !!on; return !!dummyState.visible; },
     renderFrame,
     dummyState,
     impulseDummy,

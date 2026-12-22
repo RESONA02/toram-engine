@@ -685,16 +685,21 @@
 
           const isCopper = pr.matName.indexOf("Copper") >= 0;
           const isCore = pr.matName.indexOf("Core") >= 0;
-          const aoStrength = isCopper ? 0.48 : (isCore ? 0.44 : 0.66);
-          const rimStrength = isCore ? 0.16 : (isCopper ? 0.30 : 0.24);
+          const aoStrength = isCopper ? 0.48 : 0.66;
+          const rimStrength = isCopper ? 0.30 : 0.24;
+          const baseR = isCore ? 0.491 : pr.baseColor[0];
+          const baseG = isCore ? 0.503 : pr.baseColor[1];
+          const baseB = isCore ? 0.509 : pr.baseColor[2];
+          const metal = isCore ? 0.0 : pr.metallic;
+          const rough = isCore ? 0.55 : pr.roughness;
           const matBuf = device.createBuffer({
             label: "SkinnedGlbMat_" + i,
             size: 32,
             usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
           });
           const matData = new Float32Array([
-            pr.baseColor[0], pr.baseColor[1], pr.baseColor[2], pr.baseColor[3],
-            pr.metallic, pr.roughness, aoStrength, rimStrength,
+            baseR, baseG, baseB, pr.baseColor[3],
+            metal, rough, aoStrength, rimStrength,
           ]);
           device.queue.writeBuffer(matBuf, 0, matData);
 

@@ -1,0 +1,210 @@
+{
+  "mesh_audit": {
+    "verts": 1284,
+    "edges": 2564,
+    "faces": 1282,
+    "quads": 1282,
+    "tris": 0,
+    "ngons": 0,
+    "euler_V_minus_E_plus_F": 2,
+    "tris_when_triangulated": 2564,
+    "non_manifold_edges": 0,
+    "boundary_edges": 0,
+    "zero_area_faces": 0,
+    "concave_quads": 0,
+    "warped_quads_gt40deg": 26,
+    "max_quad_warp_deg": 83.6,
+    "uv_zero_area_faces": 0,
+    "uv_flipped_faces": 0,
+    "uv_overlapping_tri_pairs": 0,
+    "uv_texel_density_max_min_ratio": 7.13,
+    "max_sym_err_mm": 0.0,
+    "uv_layers": [
+      "UVMap"
+    ],
+    "z_min_m": 0.0,
+    "z_max_m": 1.884,
+    "height_m": 1.884,
+    "apose_span_cm": 94.2,
+    "slices_cm_W_D_Back_Front": {
+      "Head_Cranium_1.80_1.84": [
+        17.2,
+        22.8,
+        -5.6,
+        17.2
+      ],
+      "Head_Ears_1.73_1.77": [
+        19.6,
+        25.3,
+        -6.4,
+        18.9
+      ],
+      "Jaw_1.66_1.69": [
+        15.6,
+        24.2,
+        -6.8,
+        17.4
+      ],
+      "Neck_Mid_1.59_1.62": [
+        17.2,
+        18.4,
+        -8.8,
+        9.6
+      ],
+      "Deltoid_1.41_1.45": [
+        69.8,
+        36.8,
+        -16.4,
+        20.4
+      ],
+      "Chest_Core_1.35_1.39": [
+        42.8,
+        38.0,
+        -16.2,
+        21.8
+      ],
+      "Lat_Core_1.30_1.34": [
+        42.8,
+        33.6,
+        -15.2,
+        18.4
+      ],
+      "Ribcage_1.24_1.29": [
+        39.6,
+        34.6,
+        -13.2,
+        21.4
+      ],
+      "Waist_Core_1.12_1.20": [
+        34.4,
+        28.6,
+        -8.2,
+        20.4
+      ],
+      "Iliac_1.03_1.07": [
+        35.2,
+        28.6,
+        -9.0,
+        19.6
+      ],
+      "Pelvis_Hip_0.89_0.98": [
+        40.6,
+        28.4,
+        -11.0,
+        17.4
+      ],
+      "Upper_Thigh_L_0.78_0.81": [
+        20.2,
+        25.2,
+        -6.4,
+        18.8
+      ],
+      "Mid_Thigh_L_0.68_0.72": [
+        19.5,
+        23.9,
+        -6.4,
+        17.5
+      ],
+      "Knee_L_0.51_0.55": [
+        12.4,
+        18.5,
+        -4.2,
+        14.3
+      ],
+      "Calf_L_0.36_0.44": [
+        15.8,
+        17.9,
+        -8.6,
+        9.3
+      ],
+      "Ankle_L_0.16_0.19": [
+        10.0,
+        12.8,
+        -6.8,
+        6.0
+      ],
+      "Foot_L_0.00_0.06": [
+        14.7,
+        30.5,
+        -7.3,
+        23.2
+      ],
+      "Forearm_Peak_L_1.10_1.15": [
+        15.5,
+        17.8,
+        -2.7,
+        15.1
+      ],
+      "Wrist_L_0.94_0.98": [
+        7.8,
+        11.0,
+        8.9,
+        19.9
+      ]
+    }
+  },
+  "rig_bones_total": 65,
+  "rig_deform_bones": 64,
+  "weight_audit": {
+    "max_deform_weights_per_vert": 4,
+    "max_weight_norm_err": 0.0
+  },
+  "driver_audit": {
+    "key_blocks[\"Elbow_Flex_90.L\"].value": {
+      "valid": true,
+      "expr_len": 71
+    },
+    "key_blocks[\"Elbow_Flex_130.L\"].value": {
+      "valid": true,
+      "expr_len": 35
+    },
+    "key_blocks[\"Elbow_Flex_90.R\"].value": {
+      "valid": true,
+      "expr_len": 71
+    },
+    "key_blocks[\"Elbow_Flex_130.R\"].value": {
+      "valid": true,
+      "expr_len": 35
+    }
+  },
+  "glb_audit": {
+    "file_bytes": 461348,
+    "gltf_version": 2,
+    "mesh_name": "Hero_Heavy_QuadBase",
+    "vertex_count_exported": 5104,
+    "tri_count_exported": 2564,
+    "attributes": [
+      "JOINTS_0",
+      "NORMAL",
+      "POSITION",
+      "TEXCOORD_0",
+      "WEIGHTS_0"
+    ],
+    "bounds_min_y_up": [
+      -0.4712,
+      0,
+      -0.164
+    ],
+    "bounds_max_y_up": [
+      0.4712,
+      1.884,
+      0.2519
+    ],
+    "skin_joints_count": 65,
+    "morph_targets_count": 5,
+    "morph_target_names": [
+      "Elbow_Flex_90.L",
+      "Elbow_Flex_130.L",
+      "Elbow_Flex_90.R",
+      "Elbow_Flex_130.R",
+      "Hero_Bulk_Berserker"
+    ],
+    "max_glb_weight_sum_err": 0.0,
+    "strict_4_weights_only": true
+  },
+  "exported_files": {
+    "blend": "C:\\Users\\XRAY\\.gemini\\antigravity\\scratch\\toram-engine\\assets\\models\\hero_heavy\\hero_heavy_mannequin.blend",
+    "glb": "C:\\Users\\XRAY\\.gemini\\antigravity\\scratch\\toram-engine\\assets\\models\\hero_heavy\\hero_heavy_mannequin.glb",
+    "audit_json": "C:\\Users\\XRAY\\.gemini\\antigravity\\scratch\\toram-engine\\assets\\models\\hero_heavy\\hero_heavy_audit.json"
+  }
+}

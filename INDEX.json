@@ -4,31 +4,31 @@
   "generatedFrom": "tools/generate_index.mjs",
   "bundle": {
     "path": "toram_v2_webgpu.html",
-    "bytes": 3201125,
-    "sha256": "2b2ea8acf641afb0711305ad795f90d6d683c9652049fea58cb592c81e9f5e9f"
+    "bytes": 3285175,
+    "sha256": "30a0a7cdda27452b0b1afe041a791337e199ec99293069892dda70d1569b344a"
   },
   "counts": {
     "appFiles": 4,
     "engineModules": 21,
-    "gameModules": 23,
-    "shaders": 32,
+    "gameModules": 24,
+    "shaders": 34,
     "audioAssets": 16,
     "plans": 4,
-    "tools": 13
+    "tools": 14
   },
   "app": [
     {
       "path": "src/app/index.template.html",
-      "bytes": 20432,
-      "lines": 385,
-      "sha256": "2c0437b833ce453c",
+      "bytes": 20951,
+      "lines": 390,
+      "sha256": "92a2eebb095f696f",
       "role": "HTML shell with @@INLINE_*@@ build placeholders"
     },
     {
       "path": "src/app/styles.css",
-      "bytes": 16531,
-      "lines": 664,
-      "sha256": "010b0c1e9eae8bca",
+      "bytes": 16972,
+      "lines": 682,
+      "sha256": "420c0983b8ebb54a",
       "role": "Global layout & matte Anti-AI-Slop HUD CSS"
     },
     {
@@ -214,9 +214,9 @@
       "order": 8,
       "category": "engine",
       "path": "src/engine/01_early_z_and_optimizer.js",
-      "lines": 580,
-      "bytes": 18667,
-      "sha256": "e04568eabd90e7ce",
+      "lines": 590,
+      "bytes": 19045,
+      "sha256": "49166ed6b92cacec",
       "role": "Early-Z layers, optimizer, DRS, and LOD controls",
       "topFunctions": [
         "evalLodHysteresis",
@@ -345,9 +345,9 @@
       "order": 15,
       "category": "engine",
       "path": "src/engine/05_engine_core.js",
-      "lines": 1328,
-      "bytes": 56002,
-      "sha256": "6f8ae044ebf12e86",
+      "lines": 1365,
+      "bytes": 57644,
+      "sha256": "ddab82c3f2a80bad",
       "role": "Core game loop, hitstop/combat feel, telemetry, recorder",
       "topFunctions": [],
       "windowGlobals": [
@@ -588,12 +588,25 @@
       "windowGlobals": []
     },
     {
+      "order": 30.5,
+      "category": "game",
+      "path": "src/game/16g_glb_hero_renderer.js",
+      "lines": 1040,
+      "bytes": 44591,
+      "sha256": "074d2442eefb8fef",
+      "role": "Zero-dependency GLB 2.0 binary loader + explicit-layout WebGPU 4-weight skinned hero renderer",
+      "topFunctions": [],
+      "windowGlobals": [
+        "ToramGlbHero"
+      ]
+    },
+    {
       "order": 31,
       "category": "game",
       "path": "src/game/16_hero_character.js",
-      "lines": 3317,
-      "bytes": 169909,
-      "sha256": "9d713743074f0541",
+      "lines": 3620,
+      "bytes": 185869,
+      "sha256": "9bf6516ae4be9132",
       "role": "Hero rig, 39-ch PoseInertializer, Leg IK, ground-plant, blade clamp",
       "topFunctions": [
         "charMatIdentity",
@@ -622,9 +635,9 @@
       "order": 32,
       "category": "game",
       "path": "src/game/16b_hero_hair_face.js",
-      "lines": 2213,
-      "bytes": 94376,
-      "sha256": "35e6206ad6ec2aa1",
+      "lines": 2214,
+      "bytes": 94489,
+      "sha256": "377c5cc720bac881",
       "role": "Hero hair springs, anime face, eyelashes, glasses",
       "topFunctions": [
         "strandHash",
@@ -651,9 +664,9 @@
       "order": 33,
       "category": "game",
       "path": "src/game/16c_hero_body_outfit.js",
-      "lines": 2654,
-      "bytes": 114033,
-      "sha256": "a37977dcf0e646f7",
+      "lines": 2775,
+      "bytes": 121871,
+      "sha256": "c38bbacfcd929799",
       "role": "Hero torso, outfit, boots, and greatsword attachment",
       "topFunctions": [
         "resolveGameHandPoses",
@@ -774,9 +787,9 @@
       "order": 38,
       "category": "game",
       "path": "src/game/18c_fireball_3d.js",
-      "lines": 730,
-      "bytes": 28176,
-      "sha256": "42590dc35f5e8c33",
+      "lines": 729,
+      "bytes": 28167,
+      "sha256": "dfb1839f40fa2858",
       "role": "True 3D displaced anime-cel fireball sphere core + organic magnetic charge & comet trail ribbons.",
       "topFunctions": [],
       "windowGlobals": [
@@ -787,9 +800,9 @@
       "order": 39,
       "category": "game",
       "path": "src/game/18_combat_vfx.js",
-      "lines": 3679,
-      "bytes": 172184,
-      "sha256": "4bf02c076b4a31dc",
+      "lines": 3682,
+      "bytes": 172365,
+      "sha256": "cc29ce982b01dea5",
       "role": "Hit loop, shockwave/thrust VFX, 4x Catmull-Rom blade trail",
       "topFunctions": [
         "createCombatVfxSystem"
@@ -855,9 +868,9 @@
       "order": 42,
       "category": "game",
       "path": "src/game/99_game_bootstrap.js",
-      "lines": 973,
-      "bytes": 44333,
-      "sha256": "40bf62ced3ba2dbb",
+      "lines": 1005,
+      "bytes": 45819,
+      "sha256": "c43e071b67281c18",
       "role": "Bootstrap mounting all world, hero, UI, and engine systems",
       "topFunctions": [],
       "windowGlobals": [
@@ -1293,6 +1306,29 @@
         "vertex:vsRibbon",
         "fragment:fsRibbon"
       ]
+    },
+    {
+      "key": "skinnedGlb",
+      "category": "world",
+      "path": "src/shaders/world/skinned_glb.wgsl",
+      "lines": 186,
+      "bytes": 6923,
+      "sha256": "989ceab0bc0fbe13",
+      "entryPoints": [
+        "vertex:vsMain",
+        "fragment:fsMain"
+      ]
+    },
+    {
+      "key": "skinnedGlbShadow",
+      "category": "world",
+      "path": "src/shaders/world/skinned_glb_shadow.wgsl",
+      "lines": 41,
+      "bytes": 1216,
+      "sha256": "603dde1d44cb4a37",
+      "entryPoints": [
+        "vertex:vsShadow"
+      ]
     }
   ],
   "audio": [
@@ -1423,8 +1459,8 @@
     },
     {
       "path": "tools/build.mjs",
-      "bytes": 5052,
-      "lines": 133
+      "bytes": 5368,
+      "lines": 139
     },
     {
       "path": "tools/build_vfx_library.py",
@@ -1437,9 +1473,14 @@
       "lines": 482
     },
     {
+      "path": "tools/export_r16_hero_obj.mjs",
+      "bytes": 16932,
+      "lines": 469
+    },
+    {
       "path": "tools/generate_index.mjs",
-      "bytes": 13601,
-      "lines": 302
+      "bytes": 13683,
+      "lines": 305
     },
     {
       "path": "tools/ik_curve_solver.mjs",
@@ -1453,8 +1494,8 @@
     },
     {
       "path": "tools/serve.mjs",
-      "bytes": 3344,
-      "lines": 101
+      "bytes": 3375,
+      "lines": 102
     },
     {
       "path": "tools/slash_sandbox.mjs",

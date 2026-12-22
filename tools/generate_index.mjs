@@ -174,11 +174,14 @@ const planFiles = fs.existsSync(path.join(ROOT, "docs/plans"))
     })
   : [];
 
-const toolFiles = fs.readdirSync(path.join(ROOT, "tools")).sort().map((f) => {
-  const rel = `tools/${f}`;
-  const buf = fs.readFileSync(path.join(ROOT, rel));
-  return { path: rel, bytes: buf.length, lines: buf.toString("utf8").split("\n").length };
-});
+const toolFiles = fs.readdirSync(path.join(ROOT, "tools"))
+  .filter((f) => fs.statSync(path.join(ROOT, "tools", f)).isFile())
+  .sort()
+  .map((f) => {
+    const rel = `tools/${f}`;
+    const buf = fs.readFileSync(path.join(ROOT, rel));
+    return { path: rel, bytes: buf.length, lines: buf.toString("utf8").split("\n").length };
+  });
 
 const bundleBuf = fs.readFileSync(path.join(ROOT, manifest.output));
 const indexObj = {

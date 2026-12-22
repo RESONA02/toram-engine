@@ -860,6 +860,38 @@
       });
     }
 
+    // Hero Rig Toggle (GLB Planar Puppet C <-> R16 Procedural)
+    const heroModelBtn = document.getElementById("btn-hero-model");
+    const heroModelLbl = document.getElementById("btn-hero-model-lbl");
+    if (heroModelBtn && hero && typeof hero.setGlbPuppetEnabled === "function" && typeof hero.getGlbPuppetStatus === "function") {
+      const syncHeroModelBtn = () => {
+        const st = hero.getGlbPuppetStatus();
+        const isGlb = !!(st && st.enabled);
+        heroModelBtn.classList.toggle("glb-active", isGlb);
+        heroModelBtn.setAttribute("aria-pressed", isGlb ? "true" : "false");
+        if (heroModelLbl) {
+          if (!isGlb) heroModelLbl.textContent = "Hero: R16";
+          else if (st.ready) heroModelLbl.textContent = "Hero: GLB";
+          else if (st.status === "fallback_r16") heroModelLbl.textContent = "Hero: R16 (Fallback)";
+          else heroModelLbl.textContent = "Hero: GLB...";
+        }
+      };
+      syncHeroModelBtn();
+      // Refresh label once async GLB load completes
+      const _glbPoll = setInterval(() => {
+        syncHeroModelBtn();
+        const st = hero.getGlbPuppetStatus();
+        if (!st || st.ready || st.status === "fallback_r16" || st.status === "unavailable") {
+          clearInterval(_glbPoll);
+        }
+      }, 250);
+      heroModelBtn.addEventListener("click", () => {
+        const st = hero.getGlbPuppetStatus();
+        hero.setGlbPuppetEnabled(!(st && st.enabled));
+        syncHeroModelBtn();
+      });
+    }
+
     // 1:1 Optimizer Preset Cycle Button (Balanced -> Ultra -> Off)
     const optBtn = document.getElementById("btn-opt-preset");
     if (optBtn) {

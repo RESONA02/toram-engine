@@ -58,9 +58,6 @@
       overflow: hidden;
     }
     .tb-group { display: flex; align-items: center; gap: 4px; min-width: 0; }
-    .brand { display: flex; align-items: center; gap: 6px; padding-right: 7px; border-right: 1px solid var(--border); }
-    .brand svg { width: 16px; height: 16px; color: var(--accent); flex-shrink: 0; }
-    .brand-title { font-size: 12px; font-weight: 600; letter-spacing: 0.01em; white-space: nowrap; }
     .tb-sep { width: 1px; height: 16px; background: var(--border-strong); margin: 0 2px; flex-shrink: 0; }
     .tb-label { font: 500 10px var(--mono); color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
 
@@ -731,16 +728,6 @@
     <!-- Topbar -->
     <header class="topbar">
       <div class="tb-group">
-        <div class="brand">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="5" r="2.5"></circle>
-            <path d="M12 7.5v6"></path>
-            <path d="M6.5 11.5L12 10l5.5 1.5"></path>
-            <path d="M9 20l3-6.5 3 6.5"></path>
-          </svg>
-          <span class="brand-title">Toram Studio</span>
-        </div>
-        <div class="tb-sep"></div>
         <div class="ws-switch" role="tablist" aria-label="Workspace Mode">
           <button class="ws-btn active" data-ws="model" type="button">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"></path><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"></path></svg>
@@ -1024,6 +1011,10 @@
                 <span class="prop-hdr-l"><svg class="prop-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg>Display &amp; Turntable</span>
               </button>
               <div class="prop-body">
+                <div class="grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:6px;">
+                  <button class="btn btn-sm hero-rig-btn" data-rig="glb" type="button" style="display:inline-flex;align-items:center;justify-content:center;gap:4px;"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><path d="M8 10h8l-1 6H9l-1-6z"/><path d="M5 11l3-1M19 11l-3-1M10 16l-1 5M14 16l1 5"/></svg>GLB Puppet</button>
+                  <button class="btn btn-sm hero-rig-btn" data-rig="r16" type="button">R16 Rig</button>
+                </div>
                 <div class="grid-3">
                   <button class="btn btn-sm clay-btn active" data-clay="neutral" type="button">Gray</button>
                   <button class="btn btn-sm clay-btn" data-clay="sand" type="button">Sand</button>
@@ -2530,6 +2521,24 @@
       // Shading pills
       document.querySelectorAll(".shade-btn").forEach((btn) => {
         btn.addEventListener("click", () => applyShading(btn.dataset.shade));
+      });
+
+      // Hero Rig toggle (GLB Puppet <-> R16)
+      const syncHeroRigBtns = () => {
+        const st = (hero && typeof hero.getGlbPuppetStatus === "function") ? hero.getGlbPuppetStatus() : null;
+        const isGlb = !!(st && st.enabled);
+        document.querySelectorAll(".hero-rig-btn").forEach((b) => {
+          b.classList.toggle("active", (b.dataset.rig === "glb") === isGlb);
+        });
+      };
+      syncHeroRigBtns();
+      document.querySelectorAll(".hero-rig-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (hero && typeof hero.setGlbPuppetEnabled === "function") {
+            hero.setGlbPuppetEnabled(btn.dataset.rig === "glb");
+          }
+          syncHeroRigBtns();
+        });
       });
 
       // Clay shade selector

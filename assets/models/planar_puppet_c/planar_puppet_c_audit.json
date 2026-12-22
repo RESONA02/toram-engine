@@ -1,0 +1,36 @@
+{
+  "source": "planar_puppet_frame_v2.blend",
+  "mesh_name": "Hero_PlanarPuppet_C",
+  "rig_name": "Planar_Puppet_Rig",
+  "target_height_m": 1.6,
+  "verts": 16192,
+  "polys": 17993,
+  "quads": 13699,
+  "tris": 4294,
+  "ngons": 0,
+  "non_manifold_edges": 0,
+  "concave_quads": 0,
+  "uv_zero_area_faces": 2,
+  "uv_flipped_faces": 0,
+  "total_bones": 54,
+  "deform_bones": 53,
+  "max_deform_weights_per_vert": 1,
+  "max_weight_norm_err": 0.0,
+  "z_min_m": 0.0,
+  "z_max_m": 1.6,
+  "ao_cavity_map_path": "C:\\Users\\XRAY\\.gemini\\antigravity\\scratch\\toram-engine\\assets\\models\\planar_puppet_c\\planar_puppet_c_ao_cavity.png",
+  "ao_cavity_res": [
+    1024,
+    1024
+  ],
+  "ao_cavity_stats": {
+    "min": 0.1634,
+    "mean": 0.6566,
+    "max": 1.0,
+    "bg_pad": 0.86,
+    "mapped_pct": 53.26
+  },
+  "glb_bytes": 2969756,
+  "glb_path": "C:\\Users\\XRAY\\.gemini\\antigravity\\scratch\\toram-engine\\assets\\models\\planar_puppet_c\\planar_puppet_c.glb",
+  "blend_path": "C:\\Users\\XRAY\\.gemini\\antigravity\\scratch\\toram-engine\\assets\\models\\planar_puppet_c\\planar_puppet_c.blend"
+}

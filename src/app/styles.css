@@ -54,6 +54,24 @@ html, body {
   font-weight: 600;
   white-space: nowrap;
 }
+#hud-bar .hud-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #16161a;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #d4d4d8;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+#hud-bar .hud-icon-btn.glb-active {
+  background: rgba(184, 115, 58, 0.16);
+  border-color: #b8733a;
+  color: #f4e8dc;
+}
+#hud-bar .hud-icon-btn svg {
+  flex-shrink: 0;
+  opacity: 0.88;
+}
 #hud-body {
   margin-top: 6px;
   padding-top: 6px;

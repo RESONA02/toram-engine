@@ -444,6 +444,22 @@
       ? createFaceDecalRenderer(device, format, globalBGL, heroSampleCount)
       : null;
 
+    // Optional GPU-skinned GLB Hero Renderer (assets/models/planar_puppet_c/planar_puppet_c.glb)
+    // Auto-loads when served over HTTP; falls back transparently to procedural R16 when offline / ?hero=r16.
+    const _heroQueryMode = (typeof window !== "undefined" && window.location)
+      ? new URLSearchParams(window.location.search).get("hero")
+      : null;
+    const _savedGlbPref = (typeof localStorage !== "undefined")
+      ? localStorage.getItem("toram_hero_glb")
+      : null;
+    let glbPuppetEnabled = (_heroQueryMode !== "r16") && (_savedGlbPref !== "0");
+    const glbHeroRenderer = (window.ToramGlbHero && typeof window.ToramGlbHero.create === "function" && typeof WGSL !== "undefined" && WGSL.skinnedGlb)
+      ? window.ToramGlbHero.create(device, format, globalBGL, shadowPassBGL, heroSampleCount)
+      : null;
+    if (glbHeroRenderer && glbPuppetEnabled && typeof window !== "undefined" && window.location && window.location.protocol !== "file:") {
+      glbHeroRenderer.loadFromUrl(window.ToramGlbHero.DEFAULT_GLB_URL);
+    }
+
     if (typeof window.__USE_HEAVY_ANIM_SOLVER__ === "undefined") {
       window.__USE_HEAVY_ANIM_SOLVER__ = true;
     }
@@ -2497,6 +2513,7 @@
       animState.isHurt = !!(p.hurtTimer > 0);
       animState.isClashPush = !!p.isClashPush;
       const _isFireball13 = ((_peActive && _peOv.stage === 13) || (attacking && p.attackStage === 13));
+      animState.isFireball13 = _isFireball13;
       animState.twoHandLocked = !!(!_isFireball13 && animState.swordVisible && !animState.chainPhase && ((attacking && attackTwoHandLocked) || inCarryPose || dashing || (p.castTimer > 0) || !!p.twoHandLocked));
       animState.swordPitch = cp.swordPitch;
       animState.swordPitchL = Number.isFinite(cp.swordPitchL) ? cp.swordPitchL : ((Number.isFinite(cp.swordPitch) ? cp.swordPitch : Math.PI * 0.46) * 0.96);
@@ -3390,17 +3407,32 @@
         hairFace.updateSprings(dt, elapsed, p, headYawVel);
       }
 
-      // 6) Render Body/Outfit (Specialist 3) and Hair/Face (Specialist 2) with clean fallbacks
-      if (bodyOutfit && typeof bodyOutfit.render === "function") {
-        bodyOutfit.render(rig, sk, elapsed, p, animState);
+      // 6) Render GPU-skinned Planar Puppet C GLB (when loaded & enabled) OR procedural R16 Body/Outfit + Hair/Face
+      const _useGlbPuppet = !!(glbPuppetEnabled && glbHeroRenderer && glbHeroRenderer.isReady());
+      if (_useGlbPuppet) {
+        glbHeroRenderer.updateFromHeroRig(rig, sk, curPose, animState, renderHipY);
+        // Keep greatsword(s) mounted directly on the GLB puppet's hands so grips & trails stay locked
+        const _lVis = animState.layerVis || null;
+        const _showWep = !_lVis || _lVis.weapon !== false;
+        const _swordVis = !(typeof window !== "undefined" && window.__HIDE_SWORD__) || !!(p && p.attackTimer > 0);
+        const _glbHandR = glbHeroRenderer.getHandWorldMat(true) || rig.mHandR;
+        const _glbHandL = glbHeroRenderer.getHandWorldMat(false) || rig.mHandL;
+        if (_showWep && _swordVis && _glbHandR && bodyOutfit && typeof bodyOutfit.renderFlaredGreatsword === "function") {
+          const _leftHandForSword = (animState.twoHandSingleSword || animState.unarmedMode || animState.isFireball13) ? null : _glbHandL;
+          bodyOutfit.renderFlaredGreatsword(_glbHandR, curPose.swordPitch, curPose.swordRoll || 0.0, _leftHandForSword, finalPitchL, curPose.swordRollL || 0.0);
+        }
       } else {
-        renderFallbackBodyOutfit(rig, sk, elapsed, p, animState);
-      }
+        if (bodyOutfit && typeof bodyOutfit.render === "function") {
+          bodyOutfit.render(rig, sk, elapsed, p, animState);
+        } else {
+          renderFallbackBodyOutfit(rig, sk, elapsed, p, animState);
+        }
 
-      if (hairFace && typeof hairFace.render === "function") {
-        hairFace.render(rig.mHead, sk.headSize, elapsed, p, animState);
-      } else {
-        renderFallbackHairFace(rig.mHead, sk.headSize, elapsed, p, animState);
+        if (hairFace && typeof hairFace.render === "function") {
+          hairFace.render(rig.mHead, sk.headSize, elapsed, p, animState);
+        } else {
+          renderFallbackHairFace(rig.mHead, sk.headSize, elapsed, p, animState);
+        }
       }
 
       batcher.upload();
@@ -3412,17 +3444,26 @@
     engine.registerUpdate(updateHero);
     if (typeof engine.registerShadowPass === "function" && typeof batcher.drawShadow === "function") {
       engine.registerShadowPass((shadowPass) => {
+        if (glbPuppetEnabled && glbHeroRenderer && glbHeroRenderer.isReady()) {
+          glbHeroRenderer.drawShadow(shadowPass);
+        }
         batcher.drawShadow(shadowPass);
       });
     }
     if (useHeroHybrid4x) {
       engine.registerHeroHybridPass((rPass) => {
+        if (glbPuppetEnabled && glbHeroRenderer && glbHeroRenderer.isReady()) {
+          glbHeroRenderer.drawOpaque(rPass);
+        }
         batcher.drawOpaque(rPass);
         if (faceDecalRenderer) faceDecalRenderer.draw(rPass);
         batcher.drawTranslucent(rPass);
       });
     } else {
       engine.registerRenderPass("hero_opaque", engine.EARLY_Z_LAYERS.HERO_PLAYER, (rPass) => {
+        if (glbPuppetEnabled && glbHeroRenderer && glbHeroRenderer.isReady()) {
+          glbHeroRenderer.drawOpaque(rPass);
+        }
         batcher.drawOpaque(rPass);
         if (faceDecalRenderer) faceDecalRenderer.draw(rPass);
       });
@@ -3487,6 +3528,20 @@
         return animState.clayShade;
       },
       getClayShade() { return animState.clayShade || "neutral"; },
+      setGlbPuppetEnabled(on, customUrl) {
+        glbPuppetEnabled = !!on;
+        try {
+          if (typeof localStorage !== "undefined") localStorage.setItem("toram_hero_glb", glbPuppetEnabled ? "1" : "0");
+        } catch (_) {}
+        if (glbPuppetEnabled && glbHeroRenderer && !glbHeroRenderer.isReady()) {
+          glbHeroRenderer.loadFromUrl(customUrl || window.ToramGlbHero.DEFAULT_GLB_URL);
+        }
+        return glbPuppetEnabled;
+      },
+      isGlbPuppetEnabled() { return !!(glbPuppetEnabled && glbHeroRenderer && glbHeroRenderer.isReady()); },
+      getGlbPuppetStatus() {
+        return glbHeroRenderer ? Object.assign({ enabled: glbPuppetEnabled }, glbHeroRenderer.getStatus()) : { enabled: false, status: "unavailable", ready: false };
+      },
       HERO_MODEL_LIMITS,
       HERO_MODEL_STORAGE_KEY,
       sampleClipBladeArc(stage, hand, u0, u1, outArr, count, outMeta) {

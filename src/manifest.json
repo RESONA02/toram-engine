@@ -253,6 +253,11 @@
       "sha256": "2aa72617434ff25caf9c68792a29da45636c635089a052caeddfc4c2d9e8ceaf"
     },
     {
+      "order": 30.5,
+      "category": "game",
+      "path": "src/game/16g_glb_hero_renderer.js"
+    },
+    {
       "order": 31,
       "category": "game",
       "path": "src/game/16_hero_character.js",

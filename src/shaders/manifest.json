@@ -251,5 +251,15 @@
     "key": "fireball3d",
     "category": "world",
     "path": "src/shaders/world/fireball_3d.wgsl"
+  },
+  {
+    "key": "skinnedGlb",
+    "category": "world",
+    "path": "src/shaders/world/skinned_glb.wgsl"
+  },
+  {
+    "key": "skinnedGlbShadow",
+    "category": "world",
+    "path": "src/shaders/world/skinned_glb_shadow.wgsl"
   }
 ]

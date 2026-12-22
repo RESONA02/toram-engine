@@ -53,9 +53,6 @@
       z-index: 20;
     }
     .tb-group { display: flex; align-items: center; gap: 7px; }
-    .brand { display: flex; align-items: center; gap: 7px; padding-right: 8px; border-right: 1px solid var(--border); }
-    .brand svg { width: 16px; height: 16px; color: var(--accent); flex-shrink: 0; }
-    .brand-title { font-size: 12px; font-weight: 600; letter-spacing: 0.01em; white-space: nowrap; }
     .tb-label { font: 500 10px var(--mono); color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
 
     .ctrl-select, .ctrl-num, .ctrl-text {
@@ -563,12 +560,6 @@
   <!-- Top Menu Bar -->
   <header class="topbar">
     <div class="tb-group">
-      <div class="brand">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 3l2.2 6.2L21 12l-6.8 2.8L12 21l-2.2-6.2L3 12l6.8-2.8z"/>
-        </svg>
-        <span class="brand-title">Toram VFX Studio</span>
-      </div>
       <span class="tb-label">Preset</span>
       <select class="ctrl-select" id="preset-select">
         <option value="slash_v6">Void Eclipse Slash</option>
